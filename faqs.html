@@ -10,55 +10,50 @@ permalink: /faqs/
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/kg%20logo.webp?v=20261122" type="image/webp"><link rel="stylesheet" href="/style-shared.css">
 <style>
-/* FAQ accordion: soft lift, animated chevron and smooth answer reveal */
+/* Lightweight KidsGastro FAQ accordion: white surfaces, restrained NHS-style blue accents. */
 #site-page-content details {
-  border: 1px solid rgba(0, 94, 184, .14);
-  border-radius: 12px;
-  margin: 0 0 12px;
+  margin: 0 0 11px;
   overflow: hidden;
+  border: 1px solid #dceaf6;
+  border-radius: 12px;
   background: #fff;
-  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+  transition: border-color .22s ease, box-shadow .22s ease;
 }
-#site-page-content details:hover {
-  border-color: rgba(0, 94, 184, .38);
-  box-shadow: 0 5px 18px rgba(0, 54, 115, .07);
-  transform: translateY(-1px);
-}
+#site-page-content details:hover,
 #site-page-content details[open] {
-  border-color: rgba(0, 94, 184, .42);
-  box-shadow: 0 7px 22px rgba(0, 54, 115, .09);
+  border-color: #8bbbe2;
+  box-shadow: 0 4px 14px rgba(0, 94, 184, .07);
 }
 #site-page-content details > summary {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 17px 19px;
+  gap: 14px;
+  padding: 15px 17px;
   cursor: pointer;
   list-style: none;
   font-weight: 600;
-  transition: color .22s ease, background-color .22s ease;
+  transition: color .2s ease, background-color .2s ease;
 }
 #site-page-content details > summary::-webkit-details-marker { display: none; }
 #site-page-content details > summary::after {
   content: "+";
+  display: grid;
   flex: 0 0 27px;
   width: 27px;
   height: 27px;
-  display: grid;
   place-items: center;
   border-radius: 50%;
   color: #005eb8;
-  background: rgba(0, 94, 184, .08);
+  background: #edf6fd;
   font-size: 21px;
   font-weight: 400;
   line-height: 1;
-  transition: transform .3s cubic-bezier(.2,.8,.2,1), color .25s ease, background-color .25s ease;
+  transition: transform .24s ease, color .2s ease, background-color .2s ease;
 }
 #site-page-content details[open] > summary {
   color: #005eb8;
-  background: rgba(0, 94, 184, .035);
+  background: #f5faff;
 }
 #site-page-content details[open] > summary::after {
   content: "−";
@@ -69,96 +64,100 @@ permalink: /faqs/
 #site-page-content details > div {
   display: grid;
   grid-template-rows: 0fr;
-  padding: 0 19px;
+  padding: 0 17px;
   overflow: hidden;
-  transition: grid-template-rows .38s cubic-bezier(.22,.75,.25,1), padding .3s ease;
+  transition: grid-template-rows .32s cubic-bezier(.22,.75,.25,1), padding .25s ease;
 }
 #site-page-content details[open] > div {
   grid-template-rows: 1fr;
-  padding: 0 19px 17px;
+  padding: 0 17px 15px;
 }
 #site-page-content details > div > p {
   min-height: 0;
   overflow: hidden;
   margin: 0;
   opacity: 0;
-  transform: translateY(-7px);
-  transition: opacity .28s ease .04s, transform .32s ease .02s;
+  transform: translateY(-5px);
+  transition: opacity .22s ease, transform .24s ease;
 }
 #site-page-content details[open] > div > p {
   opacity: 1;
   transform: translateY(0);
 }
-#site-page-content details > summary:focus-visible {
-  outline: 3px solid rgba(0, 94, 184, .35);
-  outline-offset: -3px;
-  border-radius: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  #site-page-content details,
-  #site-page-content details > summary,
-  #site-page-content details > summary::after,
-  #site-page-content details > div,
-  #site-page-content details > div > p {
-    transition: none !important;
-    transform: none !important;
-  }
+#site-page-content details > summary:focus-visible,
+#site-page-content .faq-orbit-arrow:focus-visible,
+#site-page-content .faq-list-toggle input:focus-visible {
+  outline: 3px solid rgba(0, 94, 184, .34);
+  outline-offset: 3px;
 }
 
-/* Horizontal 3D FAQ topic carousel */
+/* FAQ section selector: a smooth, looping horizontal wheel with no decorative background orbits. */
 #site-page-content .faq-orbit-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  margin: 30px 0 14px;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 28px 0 12px;
 }
+#site-page-content .faq-orbit-heading-copy { min-width: 0; }
 #site-page-content .faq-orbit-kicker {
   display: inline-block;
   margin-bottom: 4px;
   color: #005eb8;
   font-size: .75rem;
   font-weight: 700;
-  letter-spacing: .11em;
+  letter-spacing: .1em;
   text-transform: uppercase;
 }
 #site-page-content .faq-orbit-heading-copy p {
   margin: 0;
   color: #526170;
-  font-size: .92rem;
+  font-size: .9rem;
 }
-#site-page-content .faq-orbit-controls {
+#site-page-content .faq-orbit-controls,
+#site-page-content .faq-orbit-nav {
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+}
+#site-page-content .faq-list-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #183247;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+#site-page-content .faq-list-toggle input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #005eb8;
+  cursor: pointer;
 }
 #site-page-content .faq-orbit-arrow {
   display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
+  width: 37px;
+  height: 37px;
   padding: 0;
-  border: 1px solid rgba(0, 94, 184, .2);
+  place-items: center;
+  border: 1px solid #c9dfef;
   border-radius: 50%;
   color: #005eb8;
   background: #fff;
-  box-shadow: 0 4px 12px rgba(0, 54, 115, .08);
-  font-size: 27px;
+  font-size: 25px;
   line-height: 1;
   cursor: pointer;
-  transition: transform .22s ease, color .22s ease, background .22s ease, box-shadow .22s ease;
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease;
 }
-#site-page-content .faq-orbit-arrow:hover:not(:disabled) {
+#site-page-content .faq-orbit-arrow:hover {
+  border-color: #005eb8;
   color: #fff;
   background: #005eb8;
-  box-shadow: 0 7px 18px rgba(0, 94, 184, .2);
-  transform: scale(1.07);
-}
-#site-page-content .faq-orbit-arrow:disabled {
-  opacity: .35;
-  cursor: default;
-  box-shadow: none;
+  transform: scale(1.05);
 }
 #site-page-content .faq-orbit-count {
   min-width: 42px;
@@ -173,9 +172,9 @@ permalink: /faqs/
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 12px 0 22px;
+  padding: 12px 0 21px;
   perspective: 1250px;
-  perspective-origin: 50% 45%;
+  perspective-origin: 50% 44%;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -186,102 +185,105 @@ permalink: /faqs/
 #site-page-content .faq-orbit-track {
   display: flex;
   align-items: stretch;
-  gap: clamp(14px, 2.2vw, 24px);
+  gap: clamp(13px, 2vw, 22px);
   width: max-content;
-  padding-inline: max(6%, calc((100% - 860px) / 2));
+  padding-inline: max(6%, calc((100% - min(86vw, 820px)) / 2));
   transform-style: preserve-3d;
 }
 #site-page-content .faq-orbit-panel {
-  position: relative;
-  isolation: isolate;
-  flex: 0 0 min(88vw, 860px);
   box-sizing: border-box;
+  position: relative;
+  flex: 0 0 min(86vw, 820px);
   min-width: 0;
-  padding: clamp(19px, 3vw, 30px);
-  overflow: hidden;
-  border: 1px solid rgba(0, 94, 184, .15);
-  border-radius: 25px;
-  background:
-    radial-gradient(ellipse at 92% 5%, rgba(0, 94, 184, .09), transparent 34%),
-    radial-gradient(ellipse at 5% 98%, rgba(78, 164, 220, .08), transparent 32%),
-    linear-gradient(145deg, #fff 0%, #fbfdff 58%, #f6faff 100%);
-  box-shadow: 0 17px 45px rgba(0, 45, 95, .12), inset 0 1px 0 rgba(255,255,255,.95);
+  padding: clamp(18px, 2.8vw, 28px);
+  border: 1px solid #d6e7f5;
+  border-radius: 19px;
+  background: linear-gradient(150deg, #fff 0%, #fbfdff 100%);
+  box-shadow: 0 8px 24px rgba(0, 65, 125, .075);
   scroll-snap-align: center;
   transform-style: preserve-3d;
   backface-visibility: hidden;
-  will-change: transform;
-  transition: box-shadow .35s ease, border-color .35s ease, transform .16s linear;
+  transition: transform .12s linear, opacity .12s linear, box-shadow .22s ease;
+  contain: layout style;
 }
-#site-page-content .faq-orbit-panel::before,
-#site-page-content .faq-orbit-panel::after {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  pointer-events: none;
-  border-radius: 50%;
-}
-#site-page-content .faq-orbit-panel::before {
-  top: -118px;
-  right: -92px;
-  width: 290px;
-  height: 290px;
-  border: 1px solid rgba(0, 94, 184, .13);
-  box-shadow: 0 0 0 16px rgba(0, 94, 184, .025), 0 0 0 34px rgba(0, 94, 184, .018), inset 0 0 40px rgba(0, 94, 184, .045);
-  background: radial-gradient(circle at 35% 38%, rgba(255,255,255,.95), rgba(0, 94, 184, .035) 58%, transparent 72%);
-}
-#site-page-content .faq-orbit-panel::after {
-  right: -40px;
-  bottom: -112px;
-  width: 180px;
-  height: 180px;
-  border: 1px solid rgba(0, 94, 184, .09);
-  box-shadow: 0 0 0 12px rgba(0, 94, 184, .018), 0 0 0 25px rgba(0, 94, 184, .012);
-}
+#site-page-content .faq-orbit-panel.is-near { will-change: transform, opacity; }
 #site-page-content .faq-orbit-panel h2 {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 20px;
-  padding: 0 0 14px;
-  border-bottom: 1px solid rgba(0, 94, 184, .13);
-  color: #111820 !important;
-  font-size: clamp(1.12rem, 2vw, 1.42rem);
+  margin: 0 0 17px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid #dceaf6;
+  color: #111820;
+  font-size: clamp(1.08rem, 2vw, 1.38rem);
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: -.015em;
-  text-shadow: none;
-  transform: translateZ(22px);
+  letter-spacing: -.01em;
 }
-#site-page-content .faq-orbit-panel details {
-  position: relative;
-  z-index: 1;
-  background: rgba(255,255,255,.88);
-  transform: translateZ(8px);
-}
+#site-page-content .faq-orbit-panel details { background: #fff; }
 #site-page-content .faq-orbit-panel details:last-child { margin-bottom: 0; }
 #site-page-content .faq-orbit-viewport:focus-visible {
-  outline: 3px solid rgba(0, 94, 184, .35);
+  outline: 3px solid rgba(0, 94, 184, .3);
   outline-offset: 3px;
-  border-radius: 22px;
-}
-@media (max-width: 640px) {
-  #site-page-content .faq-orbit-heading { align-items: flex-end; gap: 10px; }
-  #site-page-content .faq-orbit-heading-copy p { max-width: 245px; font-size: .82rem; }
-  #site-page-content .faq-orbit-controls { gap: 6px; }
-  #site-page-content .faq-orbit-arrow { width: 34px; height: 34px; font-size: 24px; }
-  #site-page-content .faq-orbit-count { min-width: 34px; font-size: .74rem; }
-  #site-page-content .faq-orbit-track { padding-inline: 6%; gap: 13px; }
-  #site-page-content .faq-orbit-panel { flex-basis: 88vw; padding: 17px 14px; border-radius: 20px; }
-  #site-page-content .faq-orbit-panel h2 { margin-bottom: 15px; }
-  #site-page-content .faq-orbit-panel details > summary { padding: 14px 13px; gap: 10px; font-size: .94rem; }
-  #site-page-content .faq-orbit-panel details > div { padding-inline: 13px; }
-  #site-page-content .faq-orbit-panel details[open] > div { padding-bottom: 14px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  #site-page-content .faq-orbit-viewport { scroll-behavior: auto; }
-  #site-page-content .faq-orbit-panel,
-  #site-page-content .faq-orbit-arrow { transition: none !important; }
+  border-radius: 16px;
 }
 
+/* Checkbox switches to one vertically continuous list; original FAQ content is reused, not duplicated. */
+#site-page-content .faq-display.is-list-view .faq-orbit-nav { display: none; }
+#site-page-content .faq-display.is-list-view .faq-orbit-heading-copy p { display: none; }
+#site-page-content .faq-display.is-list-view .faq-orbit-viewport {
+  overflow: visible;
+  padding: 0;
+  perspective: none;
+  scroll-snap-type: none;
+}
+#site-page-content .faq-display.is-list-view .faq-orbit-track {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 15px;
+  width: 100%;
+  padding: 0;
+  transform: none;
+}
+#site-page-content .faq-display.is-list-view .faq-orbit-panel {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: clamp(17px, 2.5vw, 25px);
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(0, 65, 125, .055);
+  scroll-snap-align: none;
+}
+#site-page-content .faq-display.is-list-view .faq-orbit-panel h2 { color: #111820; }
+
+@media (max-width: 640px) {
+  #site-page-content .faq-orbit-heading { align-items: flex-start; gap: 12px; }
+  #site-page-content .faq-orbit-controls { width: 100%; justify-content: space-between; }
+  #site-page-content .faq-list-toggle { font-size: .82rem; }
+  #site-page-content .faq-orbit-nav { gap: 7px; }
+  #site-page-content .faq-orbit-arrow { width: 34px; height: 34px; }
+  #site-page-content .faq-orbit-track { gap: 12px; padding-inline: max(6%, calc((100% - 88vw) / 2)); }
+  #site-page-content .faq-orbit-panel { flex-basis: 88vw; padding: 17px 14px; border-radius: 16px; }
+  #site-page-content .faq-orbit-panel h2 { margin-bottom: 14px; }
+  #site-page-content .faq-orbit-panel details > summary { gap: 10px; padding: 13px 12px; font-size: .93rem; }
+  #site-page-content .faq-orbit-panel details > div { padding-inline: 12px; }
+  #site-page-content .faq-orbit-panel details[open] > div { padding-bottom: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-page-content details,
+  #site-page-content details > summary,
+  #site-page-content details > summary::after,
+  #site-page-content details > div,
+  #site-page-content details > div > p,
+  #site-page-content .faq-orbit-panel,
+  #site-page-content .faq-orbit-arrow {
+    transition: none;
+  }
+  #site-page-content details[open] > summary::after,
+  #site-page-content details > div > p,
+  #site-page-content details[open] > div > p,
+  #site-page-content .faq-orbit-arrow:hover {
+    transform: none;
+  }
+  #site-page-content .faq-orbit-viewport { scroll-behavior: auto; }
+}
 </style>
 <title>Paediatric Gastroenterology FAQs | KidsGastro, Hisar</title><script type="application/ld+json">
 {% raw %}
@@ -625,19 +627,26 @@ permalink: /faqs/
       <span>Family information</span>
       <h1>Paediatric Gastroenterology &amp; Endoscopy FAQs</h1>
       <p>Answers to common questions about children’s digestive symptoms, paediatric gastroenterology consultations, tests, diet and endoscopy.</p>
-      <div class="faq-orbit-heading">
-        <div class="faq-orbit-heading-copy">
-          <span class="faq-orbit-kicker">Browse by topic</span>
-          <p>Swipe or scroll horizontally to explore each FAQ section.</p>
+      <div class="faq-display" id="faq-display">
+        <div class="faq-orbit-heading">
+          <div class="faq-orbit-heading-copy">
+            <span class="faq-orbit-kicker">Browse by topic</span>
+            <p>Swipe horizontally to move around the FAQ topics, or show every section in one list.</p>
+          </div>
+          <div class="faq-orbit-controls">
+            <label class="faq-list-toggle" for="faq-list-mode">
+              <input type="checkbox" id="faq-list-mode" aria-controls="faq-orbit-viewport">
+              <span>Show all FAQs in one list</span>
+            </label>
+            <div class="faq-orbit-nav" aria-label="FAQ section navigation">
+              <button type="button" class="faq-orbit-arrow" data-orbit-step="-1" aria-label="Previous FAQ section">‹</button>
+              <span class="faq-orbit-count" id="faq-orbit-count" aria-live="polite">1 / 6</span>
+              <button type="button" class="faq-orbit-arrow" data-orbit-step="1" aria-label="Next FAQ section">›</button>
+            </div>
+          </div>
         </div>
-        <div class="faq-orbit-controls" aria-label="FAQ section navigation">
-          <button type="button" class="faq-orbit-arrow" data-orbit-step="-1" aria-label="Previous FAQ section" disabled>‹</button>
-          <span class="faq-orbit-count" id="faq-orbit-count" aria-live="polite">1 / 6</span>
-          <button type="button" class="faq-orbit-arrow" data-orbit-step="1" aria-label="Next FAQ section">›</button>
-        </div>
-      </div>
-      <div class="faq-orbit-viewport" id="faq-orbit-viewport" tabindex="0" role="region" aria-label="FAQ sections. Scroll horizontally to move between topics.">
-        <div class="faq-orbit-track">
+        <div class="faq-orbit-viewport" id="faq-orbit-viewport" tabindex="0" role="region" aria-label="FAQ topics carousel. Scroll horizontally to move between topics.">
+          <div class="faq-orbit-track" id="faq-orbit-track">
       <section class="faq-orbit-panel" id="faq-consultation" role="group" aria-roledescription="slide" aria-label="Section 1 of 6: Consultation and Digestive Conditions">
         <h2>Consultation and Digestive Conditions</h2>
       <details>
@@ -896,6 +905,7 @@ permalink: /faqs/
         </div>
       </details>
       </section>
+          </div>
         </div>
       </div>
     </div>
@@ -915,72 +925,188 @@ permalink: /faqs/
 <script>
 (() => {
   const viewport = document.getElementById('faq-orbit-viewport');
-  if (!viewport) return;
-  const panels = Array.from(viewport.querySelectorAll('.faq-orbit-panel'));
+  const track = document.getElementById('faq-orbit-track');
+  const display = document.getElementById('faq-display');
+  const listToggle = document.getElementById('faq-list-mode');
   const counter = document.getElementById('faq-orbit-count');
-  const controls = Array.from(document.querySelectorAll('[data-orbit-step]'));
-  if (!panels.length) return;
+  if (!viewport || !track || !display || !listToggle) return;
 
+  const originalPanels = Array.from(track.querySelectorAll('.faq-orbit-panel'));
+  const sectionCount = originalPanels.length;
+  const controls = Array.from(display.querySelectorAll('[data-orbit-step]'));
+  if (!sectionCount) return;
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+  let allPanels = originalPanels.slice();
+  let clones = [];
   let activeIndex = 0;
+  let settledIndex = 0;
   let framePending = false;
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scrollEndTimer = 0;
+  let isListView = false;
 
-  function setActive(index, withHaptic) {
-    const next = Math.max(0, Math.min(panels.length - 1, index));
-    if (next !== activeIndex) {
-      activeIndex = next;
-      if (withHaptic && navigator.vibrate && !reducedMotion) {
-        try { navigator.vibrate(10); } catch (_) { /* Haptics are optional and browser-dependent. */ }
-      }
-    }
-    if (counter) counter.textContent = `${activeIndex + 1} / ${panels.length}`;
-    controls.forEach(button => {
-      const direction = Number(button.dataset.orbitStep);
-      button.disabled = direction < 0 ? activeIndex === 0 : activeIndex === panels.length - 1;
-    });
+  function centerTarget(panel) {
+    const viewportRect = viewport.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    return viewport.scrollLeft + (panelRect.left + panelRect.width / 2) - (viewportRect.left + viewportRect.width / 2);
   }
 
-  function updateCarousel() {
-    framePending = false;
-    const viewRect = viewport.getBoundingClientRect();
-    const center = viewRect.left + viewRect.width / 2;
-    let nearest = 0;
-    let nearestDistance = Infinity;
+  function jumpTo(panel) {
+    if (!panel || isListView) return;
+    const target = Math.max(0, centerTarget(panel));
+    const oldBehavior = viewport.style.scrollBehavior;
+    viewport.style.scrollBehavior = 'auto';
+    viewport.scrollLeft = target;
+    viewport.style.scrollBehavior = oldBehavior;
+  }
 
-    panels.forEach((panel, index) => {
+  function nearestPanel() {
+    const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+    let nearest = 0;
+    let distance = Infinity;
+    allPanels.forEach((panel, index) => {
       const rect = panel.getBoundingClientRect();
-      const panelCenter = rect.left + rect.width / 2;
-      const distance = panelCenter - center;
-      const relative = Math.max(-1.25, Math.min(1.25, distance / Math.max(rect.width, 1)));
-      const angle = reducedMotion ? 0 : -relative * 17;
-      const scale = reducedMotion ? 1 : 1 - Math.min(Math.abs(relative), 1) * 0.045;
-      const depth = reducedMotion ? 0 : -Math.min(Math.abs(relative), 1) * 22;
-      panel.style.transform = `translateZ(${depth}px) rotateY(${angle}deg) scale(${scale})`;
-      panel.style.opacity = String(1 - Math.min(Math.abs(relative), 1) * 0.12);
-      if (Math.abs(distance) < nearestDistance) {
-        nearestDistance = Math.abs(distance);
+      const currentDistance = Math.abs(rect.left + rect.width / 2 - center);
+      if (currentDistance < distance) {
+        distance = currentDistance;
         nearest = index;
       }
     });
-    setActive(nearest, true);
+    return nearest;
+  }
+
+  function realIndexFromVisual(visualIndex) {
+    if (visualIndex === 0) return sectionCount - 1;
+    if (visualIndex === sectionCount + 1) return 0;
+    return Math.max(0, Math.min(sectionCount - 1, visualIndex - 1));
+  }
+
+  function updateVisuals() {
+    framePending = false;
+    if (isListView) return;
+    const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+    allPanels.forEach(panel => {
+      const rect = panel.getBoundingClientRect();
+      const distance = rect.left + rect.width / 2 - center;
+      const relative = distance / Math.max(viewport.clientWidth * .78, 1);
+      const magnitude = Math.min(Math.abs(relative), 2.3);
+      const angle = reducedMotion ? 0 : Math.max(-24, Math.min(24, -relative * 13));
+      const depth = reducedMotion ? 0 : -magnitude * 34;
+      const scale = reducedMotion ? 1 : 1 - Math.min(magnitude, 1.5) * .035;
+      const opacity = 1 - Math.min(magnitude, 1.5) * .17;
+      panel.style.transform = `translateZ(${depth}px) rotateY(${angle}deg) scale(${scale})`;
+      panel.style.opacity = String(Math.max(.5, opacity));
+      panel.classList.toggle('is-near', magnitude < 1.6);
+    });
+    const visualIndex = nearestPanel();
+    activeIndex = realIndexFromVisual(visualIndex);
+    if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
   }
 
   function requestUpdate() {
-    if (!framePending) {
-      framePending = true;
-      window.requestAnimationFrame(updateCarousel);
+    if (isListView || framePending) return;
+    framePending = true;
+    window.requestAnimationFrame(updateVisuals);
+  }
+
+  function finishScroll() {
+    if (isListView) return;
+    const visualIndex = nearestPanel();
+    const nextIndex = realIndexFromVisual(visualIndex);
+    activeIndex = nextIndex;
+
+    // Boundary panels are exact visual copies. Once one is reached, jump to its
+    // matching original so the next swipe can continue around the loop.
+    if (visualIndex === 0) jumpTo(originalPanels[sectionCount - 1]);
+    else if (visualIndex === sectionCount + 1) jumpTo(originalPanels[0]);
+
+    if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
+    if (activeIndex !== settledIndex) {
+      settledIndex = activeIndex;
+      if (!reducedMotion && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(8); } catch (_) { /* Haptics are optional. */ }
+      }
     }
+    requestUpdate();
+  }
+
+  function onScroll() {
+    requestUpdate();
+    window.clearTimeout(scrollEndTimer);
+    scrollEndTimer = window.setTimeout(finishScroll, 160);
+  }
+
+  function buildLoop() {
+    if (clones.length) return;
+    const before = originalPanels[sectionCount - 1].cloneNode(true);
+    const after = originalPanels[0].cloneNode(true);
+    [before, after].forEach((clone, index) => {
+      clone.removeAttribute('id');
+      clone.dataset.loopClone = index === 0 ? 'last' : 'first';
+      clone.setAttribute('aria-hidden', 'true');
+      clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      clone.querySelectorAll('summary, a, button, input, select, textarea, [tabindex]').forEach(node => node.setAttribute('tabindex', '-1'));
+    });
+    track.insertBefore(before, originalPanels[0]);
+    track.appendChild(after);
+    clones = [before, after];
+    allPanels = [before, ...originalPanels, after];
+    requestAnimationFrame(() => {
+      jumpTo(originalPanels[activeIndex]);
+      requestUpdate();
+    });
+  }
+
+  function removeLoop() {
+    clones.forEach(clone => clone.remove());
+    clones = [];
+    allPanels = originalPanels.slice();
+  }
+
+  function resetPanelVisuals() {
+    originalPanels.forEach(panel => {
+      panel.style.removeProperty('transform');
+      panel.style.removeProperty('opacity');
+      panel.classList.remove('is-near');
+    });
   }
 
   controls.forEach(button => {
     button.addEventListener('click', () => {
-      const next = Math.max(0, Math.min(panels.length - 1, activeIndex + Number(button.dataset.orbitStep)));
-      panels[next].scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+      if (isListView) return;
+      const direction = Number(button.dataset.orbitStep);
+      const visualIndex = nearestPanel();
+      let targetVisual = visualIndex + direction;
+      if (targetVisual < 0) targetVisual = 0;
+      if (targetVisual > sectionCount + 1) targetVisual = sectionCount + 1;
+      const target = allPanels[targetVisual];
+      if (target) viewport.scrollTo({ left: centerTarget(target), behavior: reducedMotion ? 'auto' : 'smooth' });
     });
   });
 
-  viewport.addEventListener('scroll', requestUpdate, { passive: true });
+  viewport.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', requestUpdate, { passive: true });
+
+  listToggle.addEventListener('change', () => {
+    isListView = listToggle.checked;
+    display.classList.toggle('is-list-view', isListView);
+    if (isListView) {
+      window.clearTimeout(scrollEndTimer);
+      const visualIndex = nearestPanel();
+      activeIndex = realIndexFromVisual(visualIndex);
+      settledIndex = activeIndex;
+      removeLoop();
+      resetPanelVisuals();
+      viewport.setAttribute('aria-label', 'All frequently asked questions in one continuous list.');
+      if (counter) counter.textContent = `${sectionCount} sections`;
+    } else {
+      buildLoop();
+      viewport.setAttribute('aria-label', 'FAQ topics carousel. Scroll horizontally to move between topics.');
+      if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
+    }
+  });
+
+  buildLoop();
   requestUpdate();
 })();
 </script>
