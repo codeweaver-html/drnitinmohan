@@ -13,6 +13,7 @@ permalink: /faqs/
 /* Lightweight KidsGastro FAQ accordion: white surfaces, restrained NHS-style blue accents. */
 #site-page-content details {
   margin: 0 0 11px;
+  padding: 0;
   overflow: hidden;
   border: 1px solid #dceaf6;
   border-radius: 12px;
@@ -29,8 +30,11 @@ permalink: /faqs/
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 15px 17px;
+  min-height: 52px;
+  padding: 13px 17px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(0, 94, 184, .12);
   list-style: none;
   font-weight: 600;
   transition: color .2s ease, background-color .2s ease;
@@ -61,28 +65,11 @@ permalink: /faqs/
   background: #005eb8;
   transform: rotate(180deg);
 }
-#site-page-content details > div {
-  display: grid;
-  grid-template-rows: 0fr;
-  padding: 0 17px;
-  overflow: hidden;
-  transition: grid-template-rows .32s cubic-bezier(.22,.75,.25,1), padding .25s ease;
-}
 #site-page-content details[open] > div {
-  grid-template-rows: 1fr;
   padding: 0 17px 15px;
 }
 #site-page-content details > div > p {
-  min-height: 0;
-  overflow: hidden;
   margin: 0;
-  opacity: 0;
-  transform: translateY(-5px);
-  transition: opacity .22s ease, transform .24s ease;
-}
-#site-page-content details[open] > div > p {
-  opacity: 1;
-  transform: translateY(0);
 }
 #site-page-content details > summary:focus-visible,
 #site-page-content .faq-orbit-arrow:focus-visible,
@@ -95,25 +82,10 @@ permalink: /faqs/
 #site-page-content .faq-orbit-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 14px;
-  margin: 28px 0 12px;
-}
-#site-page-content .faq-orbit-heading-copy { min-width: 0; }
-#site-page-content .faq-orbit-kicker {
-  display: inline-block;
-  margin-bottom: 4px;
-  color: #005eb8;
-  font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-#site-page-content .faq-orbit-heading-copy p {
-  margin: 0;
-  color: #526170;
-  font-size: .9rem;
+  margin: 18px 0 12px;
 }
 #site-page-content .faq-orbit-controls,
 #site-page-content .faq-orbit-nav {
@@ -175,8 +147,8 @@ permalink: /faqs/
   padding: 12px 0 21px;
   perspective: 1250px;
   perspective-origin: 50% 44%;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
@@ -184,7 +156,7 @@ permalink: /faqs/
 #site-page-content .faq-orbit-viewport::-webkit-scrollbar { display: none; }
 #site-page-content .faq-orbit-track {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: clamp(13px, 2vw, 22px);
   width: max-content;
   padding-inline: max(6%, calc((100% - min(86vw, 820px)) / 2));
@@ -204,7 +176,6 @@ permalink: /faqs/
   transform-style: preserve-3d;
   backface-visibility: hidden;
   transition: transform .12s linear, opacity .12s linear, box-shadow .22s ease;
-  contain: layout style;
 }
 #site-page-content .faq-orbit-panel.is-near { will-change: transform, opacity; }
 #site-page-content .faq-orbit-panel h2 {
@@ -227,7 +198,6 @@ permalink: /faqs/
 
 /* Checkbox switches to one vertically continuous list; original FAQ content is reused, not duplicated. */
 #site-page-content .faq-display.is-list-view .faq-orbit-nav { display: none; }
-#site-page-content .faq-display.is-list-view .faq-orbit-heading-copy p { display: none; }
 #site-page-content .faq-display.is-list-view .faq-orbit-viewport {
   overflow: visible;
   padding: 0;
@@ -254,7 +224,10 @@ permalink: /faqs/
 #site-page-content .faq-display.is-list-view .faq-orbit-panel h2 { color: #111820; }
 
 @media (max-width: 640px) {
-  #site-page-content .faq-orbit-heading { align-items: flex-start; gap: 12px; }
+  #site-page-content .faq-orbit-heading { align-items: center; gap: 12px; }
+  #site-page-content .faq-orbit-viewport { perspective: none; }
+  #site-page-content .faq-orbit-track { transform-style: flat; }
+  #site-page-content .faq-orbit-panel { backface-visibility: visible; }
   #site-page-content .faq-orbit-controls { width: 100%; justify-content: space-between; }
   #site-page-content .faq-list-toggle { font-size: .82rem; }
   #site-page-content .faq-orbit-nav { gap: 7px; }
@@ -270,15 +243,11 @@ permalink: /faqs/
   #site-page-content details,
   #site-page-content details > summary,
   #site-page-content details > summary::after,
-  #site-page-content details > div,
-  #site-page-content details > div > p,
   #site-page-content .faq-orbit-panel,
   #site-page-content .faq-orbit-arrow {
     transition: none;
   }
   #site-page-content details[open] > summary::after,
-  #site-page-content details > div > p,
-  #site-page-content details[open] > div > p,
   #site-page-content .faq-orbit-arrow:hover {
     transform: none;
   }
@@ -624,15 +593,9 @@ permalink: /faqs/
 <main id="site-main" class="site-main site-page-main">
   <div class="site-container">
     <div class="site-page-content" id="site-page-content" data-searchable>
-      <span>Family information</span>
-      <h1>Paediatric Gastroenterology &amp; Endoscopy FAQs</h1>
-      <p>Answers to common questions about children’s digestive symptoms, paediatric gastroenterology consultations, tests, diet and endoscopy.</p>
+      <h1>FAQs</h1>
       <div class="faq-display" id="faq-display">
         <div class="faq-orbit-heading">
-          <div class="faq-orbit-heading-copy">
-            <span class="faq-orbit-kicker">Browse by topic</span>
-            <p>Swipe horizontally to move around the FAQ topics, or show every section in one list.</p>
-          </div>
           <div class="faq-orbit-controls">
             <label class="faq-list-toggle" for="faq-list-mode">
               <input type="checkbox" id="faq-list-mode" aria-controls="faq-orbit-viewport">
@@ -941,14 +904,53 @@ permalink: /faqs/
   let clones = [];
   let activeIndex = 0;
   let settledIndex = 0;
+  let settledVisualIndex = 0;
+  let settledScrollLeft = 0;
   let framePending = false;
   let scrollEndTimer = 0;
+  let snapFallbackTimer = 0;
+  let snapInProgress = false;
   let isListView = false;
+  let carouselReady = false;
+
+  function vibrate(pattern = 12) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) { /* Haptics are optional. */ }
+    }
+  }
 
   function centerTarget(panel) {
     const viewportRect = viewport.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
     return viewport.scrollLeft + (panelRect.left + panelRect.width / 2) - (viewportRect.left + viewportRect.width / 2);
+  }
+
+  function realIndexFromVisual(visualIndex) {
+    if (visualIndex === 0) return sectionCount - 1;
+    if (visualIndex === sectionCount + 1) return 0;
+    return Math.max(0, Math.min(sectionCount - 1, visualIndex - 1));
+  }
+
+  function updateCounter() {
+    if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
+  }
+
+  function updateViewportHeight(visualIndex = settledVisualIndex) {
+    if (isListView) return;
+    const panel = allPanels[visualIndex];
+    if (!panel) return;
+    const panelHeight = panel.offsetHeight;
+    if (panelHeight > 0) track.style.height = `${panelHeight}px`;
+  }
+
+  function commitVisualIndex(visualIndex, useHaptics = true) {
+    const nextIndex = realIndexFromVisual(visualIndex);
+    if (useHaptics && nextIndex !== settledIndex) vibrate([10, 18, 10]);
+    activeIndex = nextIndex;
+    settledIndex = nextIndex;
+    settledVisualIndex = visualIndex;
+    updateCounter();
+    updateViewportHeight(visualIndex);
   }
 
   function jumpTo(panel) {
@@ -958,6 +960,13 @@ permalink: /faqs/
     viewport.style.scrollBehavior = 'auto';
     viewport.scrollLeft = target;
     viewport.style.scrollBehavior = oldBehavior;
+    settledVisualIndex = allPanels.indexOf(panel);
+    if (settledVisualIndex < 0) settledVisualIndex = activeIndex + 1;
+    settledScrollLeft = viewport.scrollLeft;
+    activeIndex = realIndexFromVisual(settledVisualIndex);
+    settledIndex = activeIndex;
+    updateCounter();
+    updateViewportHeight(settledVisualIndex);
   }
 
   function nearestPanel() {
@@ -975,17 +984,18 @@ permalink: /faqs/
     return nearest;
   }
 
-  function realIndexFromVisual(visualIndex) {
-    if (visualIndex === 0) return sectionCount - 1;
-    if (visualIndex === sectionCount + 1) return 0;
-    return Math.max(0, Math.min(sectionCount - 1, visualIndex - 1));
-  }
-
   function updateVisuals() {
     framePending = false;
     if (isListView) return;
     const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+    const compactViewport = window.matchMedia?.('(max-width: 640px)').matches || false;
     allPanels.forEach(panel => {
+      if (compactViewport) {
+        panel.style.transform = 'none';
+        panel.style.opacity = '1';
+        panel.classList.remove('is-near');
+        return;
+      }
       const rect = panel.getBoundingClientRect();
       const distance = rect.left + rect.width / 2 - center;
       const relative = distance / Math.max(viewport.clientWidth * .78, 1);
@@ -1000,7 +1010,7 @@ permalink: /faqs/
     });
     const visualIndex = nearestPanel();
     activeIndex = realIndexFromVisual(visualIndex);
-    if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
+    updateCounter();
   }
 
   function requestUpdate() {
@@ -1009,35 +1019,72 @@ permalink: /faqs/
     window.requestAnimationFrame(updateVisuals);
   }
 
-  function finishScroll() {
-    if (isListView) return;
-    const visualIndex = nearestPanel();
-    const nextIndex = realIndexFromVisual(visualIndex);
-    activeIndex = nextIndex;
+  function completeSnap() {
+    if (!snapInProgress || isListView) return;
+    snapInProgress = false;
+    window.clearTimeout(scrollEndTimer);
+    window.clearTimeout(snapFallbackTimer);
 
-    // Boundary panels are exact visual copies. Once one is reached, jump to its
-    // matching original so the next swipe can continue around the loop.
-    if (visualIndex === 0) jumpTo(originalPanels[sectionCount - 1]);
-    else if (visualIndex === sectionCount + 1) jumpTo(originalPanels[0]);
-
-    if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
-    if (activeIndex !== settledIndex) {
-      settledIndex = activeIndex;
-      if (!reducedMotion && typeof navigator.vibrate === 'function') {
-        try { navigator.vibrate(8); } catch (_) { /* Haptics are optional. */ }
-      }
+    let visualIndex = nearestPanel();
+    commitVisualIndex(visualIndex, false);
+    if (visualIndex === 0) {
+      jumpTo(originalPanels[sectionCount - 1]);
+    } else if (visualIndex === sectionCount + 1) {
+      jumpTo(originalPanels[0]);
+    } else {
+      settledScrollLeft = viewport.scrollLeft;
     }
     requestUpdate();
+  }
+
+  function snapToVisual(visualIndex) {
+    if (isListView) return;
+    const boundedIndex = Math.max(0, Math.min(sectionCount + 1, visualIndex));
+    const target = allPanels[boundedIndex];
+    if (!target) return;
+
+    commitVisualIndex(boundedIndex);
+    const targetLeft = Math.max(0, centerTarget(target));
+    settledScrollLeft = targetLeft;
+    snapInProgress = true;
+    viewport.scrollTo({ left: targetLeft, behavior: reducedMotion ? 'auto' : 'smooth' });
+
+    if (reducedMotion || Math.abs(targetLeft - viewport.scrollLeft) < 1) {
+      snapInProgress = false;
+      completeInstantBoundary(boundedIndex);
+      return;
+    }
+    window.clearTimeout(snapFallbackTimer);
+    snapFallbackTimer = window.setTimeout(completeSnap, 520);
+  }
+
+  function completeInstantBoundary(visualIndex) {
+    if (visualIndex === 0) jumpTo(originalPanels[sectionCount - 1]);
+    else if (visualIndex === sectionCount + 1) jumpTo(originalPanels[0]);
+    else settledScrollLeft = viewport.scrollLeft;
+    requestUpdate();
+  }
+
+  function finishScroll() {
+    if (isListView || snapInProgress) return;
+    const delta = viewport.scrollLeft - settledScrollLeft;
+    if (Math.abs(delta) < .5) return;
+
+    // Any horizontal movement advances exactly one complete category. This also
+    // catches short trackpad/touch drags that would otherwise leave a partial card.
+    const direction = delta > 0 ? 1 : -1;
+    snapToVisual(settledVisualIndex + direction);
   }
 
   function onScroll() {
     requestUpdate();
     window.clearTimeout(scrollEndTimer);
-    scrollEndTimer = window.setTimeout(finishScroll, 160);
+    scrollEndTimer = window.setTimeout(finishScroll, 130);
   }
 
   function buildLoop() {
     if (clones.length) return;
+    carouselReady = false;
     const before = originalPanels[sectionCount - 1].cloneNode(true);
     const after = originalPanels[0].cloneNode(true);
     [before, after].forEach((clone, index) => {
@@ -1049,10 +1096,12 @@ permalink: /faqs/
     });
     track.insertBefore(before, originalPanels[0]);
     track.appendChild(after);
+    track.style.removeProperty('height');
     clones = [before, after];
     allPanels = [before, ...originalPanels, after];
     requestAnimationFrame(() => {
       jumpTo(originalPanels[activeIndex]);
+      carouselReady = true;
       requestUpdate();
     });
   }
@@ -1061,6 +1110,9 @@ permalink: /faqs/
     clones.forEach(clone => clone.remove());
     clones = [];
     allPanels = originalPanels.slice();
+    track.style.removeProperty('height');
+    settledVisualIndex = activeIndex;
+    settledScrollLeft = viewport.scrollLeft;
   }
 
   function resetPanelVisuals() {
@@ -1075,23 +1127,45 @@ permalink: /faqs/
     button.addEventListener('click', () => {
       if (isListView) return;
       const direction = Number(button.dataset.orbitStep);
-      const visualIndex = nearestPanel();
-      let targetVisual = visualIndex + direction;
-      if (targetVisual < 0) targetVisual = 0;
-      if (targetVisual > sectionCount + 1) targetVisual = sectionCount + 1;
-      const target = allPanels[targetVisual];
-      if (target) viewport.scrollTo({ left: centerTarget(target), behavior: reducedMotion ? 'auto' : 'smooth' });
+      snapToVisual(settledVisualIndex + direction);
+    });
+  });
+
+  // Opening an answer gives a short tactile acknowledgement on devices that
+  // implement the Vibration API; unsupported devices simply ignore it.
+  originalPanels.forEach(panel => {
+    panel.querySelectorAll('details').forEach(item => {
+      const summary = item.querySelector('summary');
+      if (!summary) return;
+      summary.setAttribute('aria-expanded', String(item.open));
+      summary.addEventListener('click', event => {
+        // Explicitly toggle the disclosure. This keeps taps reliable inside
+        // transformed carousel cards on touch browsers.
+        event.preventDefault();
+        item.open = !item.open;
+        summary.setAttribute('aria-expanded', String(item.open));
+        vibrate(12);
+        window.requestAnimationFrame(() => updateViewportHeight());
+      });
     });
   });
 
   viewport.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', requestUpdate, { passive: true });
+  viewport.addEventListener('scrollend', completeSnap, { passive: true });
+  window.addEventListener('resize', () => {
+    if (isListView || !carouselReady) return;
+    jumpTo(allPanels[Math.max(0, Math.min(allPanels.length - 1, settledVisualIndex))]);
+    requestUpdate();
+  }, { passive: true });
 
   listToggle.addEventListener('change', () => {
     isListView = listToggle.checked;
     display.classList.toggle('is-list-view', isListView);
+    vibrate(10);
     if (isListView) {
       window.clearTimeout(scrollEndTimer);
+      window.clearTimeout(snapFallbackTimer);
+      snapInProgress = false;
       const visualIndex = nearestPanel();
       activeIndex = realIndexFromVisual(visualIndex);
       settledIndex = activeIndex;
@@ -1102,7 +1176,7 @@ permalink: /faqs/
     } else {
       buildLoop();
       viewport.setAttribute('aria-label', 'FAQ topics carousel. Scroll horizontally to move between topics.');
-      if (counter) counter.textContent = `${activeIndex + 1} / ${sectionCount}`;
+      updateCounter();
     }
   });
 

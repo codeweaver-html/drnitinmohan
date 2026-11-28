@@ -23,6 +23,59 @@ permalink: /services/
   <link rel="apple-touch-icon" href="/assets/kg%20logo.webp">
   <link rel="stylesheet" href="/style-shared.css">
   <title>Paediatric Gastroenterology Services | KidsGastro, Hisar</title>
+  <style>
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .services-grid article {
+      min-width: 0;
+      padding: clamp(18px, 2.4vw, 26px);
+      border: 1px solid #dceaf5;
+      border-radius: 14px;
+      background: #f8fbfe;
+    }
+    .services-grid article h2 {
+      margin: 0 0 14px;
+      padding: 0;
+      border: 0;
+      color: #123d61;
+      font-size: clamp(1.05rem, 1.8vw, 1.28rem);
+      line-height: 1.35;
+    }
+    .services-grid article ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+    .services-grid article li {
+      margin: 7px 0;
+      color: #455e70;
+      font-size: .9rem;
+      line-height: 1.6;
+      overflow-wrap: break-word;
+    }
+    .services-grid article li::marker { color: #0872c7; }
+    .site-page-content > aside {
+      margin-top: 20px;
+      padding: 20px 22px;
+      border: 1px solid #cfe2f1;
+      border-radius: 14px;
+      background: #edf6fc;
+    }
+    .site-page-content > aside h2 {
+      margin: 0 0 9px;
+      padding: 0;
+      border: 0;
+      font-size: 1.2rem;
+    }
+    .site-page-content > aside p { margin: 0; }
+    @media (max-width: 680px) {
+      .services-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .services-grid article { padding: 18px 16px; }
+    }
+  </style>
 </head>
 <body data-site-page="services">
   <a class="site-skip" href="#site-main">Skip to content</a>
@@ -45,7 +98,7 @@ permalink: /services/
   <main id="site-main" class="site-main site-page-main">
     <div class="site-container">
       <div class="site-page-content" id="site-page-content" data-searchable>
-<span>Services</span><h1>Paediatric investigations and services</h1><p>Dr. Nitin Mohan provides specialist paediatric gastroenterology, hepatology, pancreatic and biliary consultations at Churamani Multispeciality Hospital, Hisar. Relevant diagnostic investigations and procedures help evaluate digestive disorders, liver diseases, pancreatic conditions and biliary tract abnormalities in children.</p><div>
+<h1>Services</h1><div class="services-grid">
 <article><h2>1. Paediatric Gastrointestinal Procedures</h2><ul><li>Upper Gastrointestinal Endoscopy (UGIE)</li><li>Colonoscopy</li><li>Proctosigmoidoscopy</li><li>Endoscopic Variceal Ligation (EVL)</li><li>Endoscopic Dilatation</li><li>Double-Balloon Enteroscopy</li><li>Gastrointestinal Manometry</li><li>Oesophageal pH Monitoring (pH Metry)</li><li>Biofeedback Therapy</li></ul></article>
 <article><h2>2. Paediatric Hepatology Procedures and Investigations</h2><ul><li>FibroScan (Transient Elastography)</li><li>Liver Function Tests (LFT)</li><li>Total and Direct Bilirubin</li><li>AST (SGOT), ALT (SGPT), ALP and GGT</li><li>Serum Albumin and Total Protein</li><li>Serum Bile Acids</li><li>Hepatitis A and E IgM</li><li>Hepatitis B Surface Antigen and HBV DNA Quantification</li><li>Hepatitis C Antibody and HCV RNA Quantification</li><li>Liver Biopsy and Histopathological Examination</li><li>Autoimmune Liver Disease Investigations</li></ul></article>
 <article><h2>3. Pancreatic Investigations</h2><ul><li>Serum Amylase</li><li>Serum Lipase</li><li>CT Pancreatic Protocol, when clinically indicated</li></ul></article>

@@ -49,90 +49,17 @@ body[data-site-page="treatments"] .site-page-content {
   color: var(--kg-ink, #17364c);
 }
 
-/* Clean KidsGastro blue hero: intentionally no decorative circles or rings. */
-.treatments-hero {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(30px, 5vw, 58px);
-  border: 1px solid #07549a;
-  border-bottom: 4px solid #b9dcf5;
-  border-radius: 22px;
-  background: linear-gradient(128deg, #005eb8 0%, #07549a 100%);
-  color: #fff;
-  box-shadow: 0 16px 38px rgba(7, 59, 105, .13);
+.treatments-page-heading {
+  margin: 0 0 clamp(20px, 2.8vw, 30px);
 }
 
-.treatments-eyebrow,
-.treatment-kicker {
-  margin: 0 0 10px;
-  color: #dceeff;
-  font-size: .72rem;
-  font-weight: 800;
-  letter-spacing: .12em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.treatments-hero h1 {
-  max-width: 780px;
-  margin: 0 0 16px;
-  color: #fff;
-  font-size: clamp(2rem, 4.8vw, 3.65rem);
-  font-weight: 800;
-  letter-spacing: -.045em;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
-.treatments-hero .treatments-eyebrow,
-.treatments-hero .treatments-lead {
-  color: #fff;
-}
-
-.treatments-lead {
-  max-width: 760px;
+.treatments-page-heading h1 {
   margin: 0;
-  color: #eaf4fd;
-  font-size: clamp(.96rem, 1.35vw, 1.08rem);
-  line-height: 1.75;
-}
-
-.treatments-jump {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
-  margin-top: 26px;
-}
-
-.treatments-jump a {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, .36);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, .11);
-  color: #fff;
-  font-size: .78rem;
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
-  text-decoration: none;
-  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
-}
-
-.treatments-jump a:hover,
-.treatments-jump a:focus-visible {
-  border-color: rgba(255, 255, 255, .72);
-  background: rgba(255, 255, 255, .22);
-  transform: translateY(-1px);
-}
-
-.treatments-jump a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
+  color: #123d61;
+  font-size: clamp(2rem, 4.5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.16;
 }
 
 .treatment-section {
@@ -146,35 +73,11 @@ body[data-site-page="treatments"] .site-page-content {
 }
 
 .treatment-section-heading {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.treatment-number {
-  display: grid;
-  width: 50px;
-  height: 50px;
-  place-items: center;
-  border: 1px solid #c9dfef;
-  border-radius: 12px;
-  background: #edf6fc;
-  color: #005eb8;
-  font-size: .88rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.treatment-section .treatment-kicker,
-.treatment-when-to-seek .treatment-kicker {
-  margin-bottom: 6px;
-  color: #005eb8;
+  margin-bottom: 22px;
 }
 
 .treatment-section-heading h2 {
-  margin: 0 0 8px;
+  margin: 0;
   padding: 0;
   border: 0;
   color: #123d61;
@@ -183,14 +86,6 @@ body[data-site-page="treatments"] .site-page-content {
   letter-spacing: -.035em;
   line-height: 1.2;
   text-wrap: balance;
-}
-
-.treatment-section-heading p:last-child {
-  max-width: 790px;
-  margin: 0;
-  color: #587083;
-  font-size: .94rem;
-  line-height: 1.65;
 }
 
 .treatment-topic-grid {
@@ -229,7 +124,9 @@ body[data-site-page="treatments"] .site-page-content {
   font-size: .9rem;
   line-height: 1.62;
   padding-left: 2px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 0;
 }
 
 .treatment-topic li::marker {
@@ -237,11 +134,16 @@ body[data-site-page="treatments"] .site-page-content {
 }
 
 .treatment-topic-wide {
+  display: block;
   width: 100%;
+  min-width: 0;
 }
 
 .treatment-topic .treatment-list-columns {
   display: grid;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: clamp(20px, 3vw, 36px);
   row-gap: 0;
@@ -267,7 +169,7 @@ body[data-site-page="treatments"] .site-page-content {
   text-wrap: balance;
 }
 
-.treatment-when-to-seek > p:not(.treatment-kicker) {
+.treatment-when-to-seek > p {
   max-width: 900px;
   color: #455e70;
   line-height: 1.7;
@@ -308,49 +210,18 @@ body[data-site-page="treatments"] .site-page-content {
     padding: 14px 12px;
   }
 
-  .treatments-hero {
-    padding: 32px 27px;
-  }
-
   .treatment-section {
     padding: 25px 22px;
+  }
+
+  .treatment-topic .treatment-list-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 640px) {
   body[data-site-page="treatments"] .site-page-content {
     padding: 8px 0;
-  }
-
-  .treatments-hero {
-    padding: 26px 19px 23px;
-    border-radius: 16px;
-    box-shadow: 0 9px 24px rgba(7, 59, 105, .1);
-  }
-
-  .treatments-hero h1 {
-    margin-bottom: 12px;
-    font-size: clamp(1.8rem, 8vw, 2.35rem);
-    line-height: 1.13;
-  }
-
-  .treatments-lead {
-    font-size: .94rem;
-    line-height: 1.65;
-  }
-
-  .treatments-jump {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 20px;
-  }
-
-  .treatments-jump a {
-    min-height: 42px;
-    padding: 8px 9px;
-    border-radius: 9px;
-    font-size: .73rem;
   }
 
   .treatment-section {
@@ -361,25 +232,12 @@ body[data-site-page="treatments"] .site-page-content {
   }
 
   .treatment-section-heading {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 11px;
-    margin-bottom: 19px;
-  }
-
-  .treatment-number {
-    width: 39px;
-    height: 39px;
-    border-radius: 10px;
-    font-size: .76rem;
+    margin-bottom: 18px;
   }
 
   .treatment-section-heading h2 {
     font-size: 1.34rem;
     line-height: 1.22;
-  }
-
-  .treatment-section-heading p:last-child {
-    font-size: .88rem;
   }
 
   .treatment-topic-grid,
@@ -428,27 +286,6 @@ body[data-site-page="treatments"] .site-page-content {
   }
 }
 
-@media (max-width: 360px) {
-  .treatments-jump {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .treatment-section-heading {
-    grid-template-columns: 35px minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .treatment-number {
-    width: 35px;
-    height: 35px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .treatments-jump a {
-    transition: none;
-  }
-}
 /* ===== END BLOCK: TREATMENTS_PAGE ===== */
 </style>
 </head>
@@ -474,27 +311,11 @@ body[data-site-page="treatments"] .site-page-content {
 <div class="site-container">
 <div class="site-page-content" data-searchable id="site-page-content">
   <div class="treatments-page">
-<header class="treatments-hero">
-<p class="treatments-eyebrow">KidsGastro · Specialist paediatric care</p>
-<h1>Paediatric digestive, liver and nutrition care</h1>
-<p class="treatments-lead">Dr. Nitin Mohan provides specialist care for children with digestive, liver, pancreatic, biliary and nutritional disorders at Churamani Multispeciality Hospital, Hisar.</p>
-<nav aria-label="On this page" class="treatments-jump">
-<a href="#treatment-gastro">Gastroenterology</a>
-<a href="#treatment-liver">Liver diseases</a>
-<a href="#treatment-pancreas">Pancreatic disorders</a>
-<a href="#treatment-biliary">Biliary diseases</a>
-<a href="#treatment-nutrition">Nutrition and growth</a>
-</nav>
+<header class="treatments-page-heading">
+<h1>Treatments</h1>
 </header>
 <section class="treatment-section" id="treatment-gastro">
-<div class="treatment-section-heading">
-<span class="treatment-number">01</span>
-<div>
-<p class="treatment-kicker">Digestive system</p>
-<h2>Paediatric Gastroenterology</h2>
-<p>Conditions affecting the oesophagus, stomach and intestines.</p>
-</div>
-</div>
+<div class="treatment-section-heading"><h2>Paediatric Gastroenterology</h2></div>
 <div class="treatment-topic-grid">
 <article class="treatment-topic">
 <h3>Digestive symptoms and common conditions</h3>
@@ -528,14 +349,7 @@ body[data-site-page="treatments"] .site-page-content {
 </div>
 </section>
 <section class="treatment-section" id="treatment-liver">
-<div class="treatment-section-heading">
-<span class="treatment-number">02</span>
-<div>
-<p class="treatment-kicker">Liver and bile processing</p>
-<h2>Paediatric Hepatology — Liver Diseases</h2>
-<p>Conditions affecting liver function, liver tissue and the body’s ability to process nutrients and waste products.</p>
-</div>
-</div>
+<div class="treatment-section-heading"><h2>Paediatric Hepatology — Liver Diseases</h2></div>
 <div class="treatment-topic-grid">
 <article class="treatment-topic">
 <h3>Jaundice, hepatitis and liver function</h3>
@@ -570,14 +384,7 @@ body[data-site-page="treatments"] .site-page-content {
 </div>
 </section>
 <section class="treatment-section" id="treatment-pancreas">
-<div class="treatment-section-heading">
-<span class="treatment-number">03</span>
-<div>
-<p class="treatment-kicker">Pancreas and digestion</p>
-<h2>Paediatric Pancreatology — Pancreatic Disorders</h2>
-<p>Conditions affecting the pancreas, digestion and nutrient absorption.</p>
-</div>
-</div>
+<div class="treatment-section-heading"><h2>Paediatric Pancreatology — Pancreatic Disorders</h2></div>
 <article class="treatment-topic treatment-topic-wide">
 <ul class="treatment-list-columns">
 <li>Acute pancreatitis</li>
@@ -593,14 +400,7 @@ body[data-site-page="treatments"] .site-page-content {
 </article>
 </section>
 <section class="treatment-section" id="treatment-biliary">
-<div class="treatment-section-heading">
-<span class="treatment-number">04</span>
-<div>
-<p class="treatment-kicker">Gallbladder and bile ducts</p>
-<h2>Paediatric Biliary Tract Diseases</h2>
-<p>Conditions affecting the gallbladder, bile ducts and the flow of bile from the liver to the intestine.</p>
-</div>
-</div>
+<div class="treatment-section-heading"><h2>Paediatric Biliary Tract Diseases</h2></div>
 <article class="treatment-topic treatment-topic-wide">
 <ul class="treatment-list-columns">
 <li>Gallstones and biliary sludge</li>
@@ -618,14 +418,7 @@ body[data-site-page="treatments"] .site-page-content {
 </article>
 </section>
 <section class="treatment-section" id="treatment-nutrition">
-<div class="treatment-section-heading">
-<span class="treatment-number">05</span>
-<div>
-<p class="treatment-kicker">Healthy development</p>
-<h2>Paediatric Nutrition and Growth</h2>
-<p>Conditions affecting a child’s growth, feeding and nutritional health.</p>
-</div>
-</div>
+<div class="treatment-section-heading"><h2>Paediatric Nutrition and Growth</h2></div>
 <article class="treatment-topic treatment-topic-wide">
 <ul class="treatment-list-columns">
 <li>Poor weight gain and growth faltering</li>
@@ -640,7 +433,6 @@ body[data-site-page="treatments"] .site-page-content {
 </article>
 </section>
 <aside aria-labelledby="treatment-when-heading" class="treatment-when-to-seek">
-<p class="treatment-kicker">Guidance for parents</p>
 <h2 id="treatment-when-heading">When should parents seek specialist consultation?</h2>
 <p>Consider a specialist consultation for persistent abdominal pain, recurrent vomiting, chronic diarrhoea, blood in stools, poor weight gain, prolonged jaundice, pale stools or unexplained abnormal liver function tests.</p>
 <div class="treatment-urgent-note">
@@ -682,7 +474,6 @@ body[data-site-page="treatments"] .site-page-content {
     if (element.closest('.video-track, .video-controls')) return 'video_section';
     if (element.closest('#clinic-location, .clinic-map, .kg-rb-clinic-map-actions')) return 'clinic_section';
     if (element.closest('#booking, #appointment-options, .appointment-picker')) return 'booking_section';
-    if (element.closest('.treatments-jump')) return 'treatments_contents';
     if (element.closest('nav')) return 'navigation';
     if (element.closest('main')) return 'page_content';
     return 'site_element';
