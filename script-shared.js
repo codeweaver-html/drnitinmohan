@@ -656,7 +656,9 @@ const SITE_CONFIG = {
     const bookedSlotsByWeekday = { 0:[660,750], 1:[540,1050], 2:[810,1020], 3:[570,1050], 4:[780,1020], 5:[540,1050], 6:[810,1020] };
     function isDialogOpen() { return Boolean(dialog.open || dialog.hasAttribute("open")); }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
-    function allowedWindows(key) { return weekdayForKey(key) === 0 ? [[600,840]] : [[540,840],[960,1080]]; }
+    /* Keep the full published slot range visible on every selectable day.
+       Past slots remain listed but cannot be selected; booked slots stay distinct. */
+    function allowedWindows() { return [[540,840],[960,1080]]; }
     function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
     function asClock(total) {
       const h24 = Math.floor(total / 60), min = total % 60, h = h24 % 12 || 12, period = h24 >= 12 ? "PM" : "AM";
@@ -676,11 +678,9 @@ const SITE_CONFIG = {
       if (!key) return;
       const now = new Date();
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
-      let availableCount = 0;
       let displayedCount = 0;
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
-          if (key === todayKey && mins < currentMinutes && !isBooked(key, mins)) continue;
           const timeText = rangeLabel(mins, mins + 30);
           const option = document.createElement("button");
           option.type = "button";
@@ -690,15 +690,23 @@ const SITE_CONFIG = {
           timeLabel.textContent = timeText;
           option.append(timeLabel);
           displayedCount += 1;
-          if (isBooked(key, mins)) {
-            option.classList.add("is-booked");
+
+          const booked = isBooked(key, mins);
+          const past = key === todayKey && mins < currentMinutes;
+          if (booked || past) {
             option.disabled = true;
             const state = document.createElement("small");
-            state.textContent = "Slot already booked.";
+            if (booked) {
+              option.classList.add("is-booked");
+              state.textContent = "Slot already booked.";
+              option.setAttribute("aria-label", `${timeText}. Slot already booked.`);
+            } else {
+              option.classList.add("is-past");
+              state.textContent = "Time has passed.";
+              option.setAttribute("aria-label", `${timeText}. Time has passed.`);
+            }
             option.append(state);
-            option.setAttribute("aria-label", `${timeText}. Slot already booked.`);
           } else {
-            availableCount += 1;
             option.classList.add("is-available");
             option.setAttribute("aria-pressed", "false");
             option.addEventListener("click", () => {
@@ -715,7 +723,7 @@ const SITE_CONFIG = {
           slotGrid.append(option);
         }
       }
-      if (slotHint && displayedCount) slotHint.textContent = "Enter time.";
+      if (slotHint && displayedCount) slotHint.textContent = "Enter an available time.";
     }
 
     function bookingIssues() {
@@ -869,7 +877,33 @@ const SITE_CONFIG = {
       }
     }
 
+    function installRecaptchaBadgeDismissal() {
+      if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
+      document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
+
+      document.addEventListener("pointerdown", event => {
+        const badge = document.querySelector(".grecaptcha-badge");
+        if (!badge || badge.contains(event.target)) return;
+
+        /* Do not interfere while Google's separate challenge dialog is on screen. */
+        const challengeVisible = Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
+          const rect = frame.getBoundingClientRect();
+          const style = window.getComputedStyle(frame);
+          return style.display !== "none" && style.visibility !== "hidden" &&
+            rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
+        });
+        if (challengeVisible) return;
+
+        /* A tap/click outside the expanded badge returns it to Google's compact
+           footprint without moving it off-screen or interfering with the challenge. */
+        badge.style.width = "70px";
+        badge.style.right = "0px";
+        badge.style.transition = "width 180ms ease, right 180ms ease";
+      }, true);
+    }
+
     function ensureRecaptcha() {
+      installRecaptchaBadgeDismissal();
       if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
       if (recaptchaLoading) return recaptchaLoading;
       recaptchaLoading = new Promise((resolve, reject) => {
@@ -966,7 +1000,7 @@ const SITE_CONFIG = {
         return;
       }
       const start = Number(slotValue);
-      if (!allowedWindows(date).some(([a,b]) => start >= a && start < b) || isBooked(date, start)) {
+      if (!allowedWindows().some(([a,b]) => start >= a && start < b) || isBooked(date, start)) {
         error.textContent = "That appointment time is no longer available. Please choose another time.";
         renderSlots(date);
         return;
