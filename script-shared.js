@@ -488,7 +488,7 @@ const SITE_CONFIG = {
         <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
         <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
         <p id="booking-error" class="site-status" role="status" aria-live="polite"></p>
-        <div class="booking-actions"><button type="button" class="site-button site-button-secondary" data-close-booking>Cancel</button><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue to WhatsApp</button></div>
+        <div class="booking-actions"><button type="button" class="site-button site-button-secondary" data-close-booking>Cancel</button><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
       </form>`
 
     let dialog = document.getElementById("kg-rb-booking-dialog");
@@ -576,6 +576,55 @@ const SITE_CONFIG = {
     let attemptId = 0;
     let activeVerifyController = null;
     let lastOpener = null;
+    let handoffInProgress = false;
+    let whatsappLaunchPending = false;
+    let whatsappNavigationStarted = false;
+
+    let transitionScreen = document.getElementById("kg-whatsapp-transition");
+    if (!transitionScreen) {
+      transitionScreen = document.createElement("div");
+      transitionScreen.id = "kg-whatsapp-transition";
+      transitionScreen.className = "kg-whatsapp-transition";
+      transitionScreen.hidden = true;
+      transitionScreen.setAttribute("role", "status");
+      transitionScreen.setAttribute("aria-live", "polite");
+      transitionScreen.innerHTML = `
+        <div class="kg-whatsapp-transition-content">
+          <img class="kg-whatsapp-transition-logo" src="${asset("assets/kg%20logo.webp")}" alt="KidsGastro" width="144" height="144" decoding="async">
+          <p class="kg-whatsapp-transition-message">
+            Opening WhatsApp
+            <span class="kg-whatsapp-transition-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          </p>
+        </div>`;
+      body.append(transitionScreen);
+    }
+
+    function hideWhatsAppTransition() {
+      whatsappLaunchPending = false;
+      whatsappNavigationStarted = false;
+      handoffInProgress = false;
+      transitionScreen.hidden = true;
+      body.classList.remove("kg-whatsapp-transition-active");
+    }
+
+    function showWhatsAppTransition() {
+      whatsappLaunchPending = true;
+      whatsappNavigationStarted = false;
+      transitionScreen.hidden = false;
+      body.classList.add("kg-whatsapp-transition-active");
+    }
+
+    /* Restore the ordinary homepage when visitors return from WhatsApp. The
+       pagehide cleanup also keeps the hidden transition out of the BFCache snapshot. */
+    window.addEventListener("pagehide", () => {
+      if (whatsappLaunchPending) hideWhatsAppTransition();
+    });
+    window.addEventListener("pageshow", () => {
+      if (whatsappLaunchPending || !transitionScreen.hidden) hideWhatsAppTransition();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (whatsappLaunchPending && !document.hidden && whatsappNavigationStarted) hideWhatsAppTransition();
+    });
 
     let today = new Date();
     let tomorrow = new Date(today);
@@ -707,14 +756,15 @@ const SITE_CONFIG = {
 
     function finishClose() {
       if (isDialogOpen()) return;
-      if (requestInProgress) {
+      if (requestInProgress && !handoffInProgress) {
         attemptId += 1;
         requestInProgress = false;
         if (activeVerifyController) activeVerifyController.abort();
         activeVerifyController = null;
         submit.disabled = false;
-        submit.textContent = "Continue to WhatsApp";
+        submit.textContent = "Continue Booking";
       }
+      if (!handoffInProgress) hideWhatsAppTransition();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
@@ -736,6 +786,7 @@ const SITE_CONFIG = {
 
     function openBooking(opener) {
       if (!siteControlsResolved || !siteBookingEnabled || isDialogOpen()) return;
+      hideWhatsAppTransition();
       lastOpener = opener || null;
       form.reset();
       refreshDateBounds();
@@ -746,7 +797,7 @@ const SITE_CONFIG = {
       }
       requestInProgress = false;
       submit.disabled = false;
-      submit.textContent = "Continue to WhatsApp";
+      submit.textContent = "Continue Booking";
       refreshDateBounds();
       resetRecaptcha();
       renderSlots("");
@@ -910,7 +961,7 @@ const SITE_CONFIG = {
       const issues = bookingIssues();
       if (issues.length) {
         error.textContent = issues[0].message;
-          const firstField = dialog.querySelector(`#${issues[0].id}`);
+        const firstField = dialog.querySelector(`#${issues[0].id}`);
         if (firstField && typeof firstField.focus === "function") firstField.focus();
         return;
       }
@@ -944,11 +995,19 @@ const SITE_CONFIG = {
       const thisAttempt = ++attemptId;
       submit.disabled = true;
       submit.textContent = "Verifying…";
-      error.textContent = "Verifying securely. You can still close this window at any time…";
+      error.textContent = "Verifying securely. Please complete any reCAPTCHA challenge…";
       try {
         const token = await executeRecaptcha();
         if (thisAttempt !== attemptId || !isDialogOpen()) return;
         if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
+
+        /* Keep any Google CAPTCHA challenge usable. Once its token is received,
+           switch to the full-screen handoff while the server verifies the token. */
+        handoffInProgress = true;
+        lastOpener = null;
+        closeBooking();
+        showWhatsAppTransition();
+
         activeVerifyController = new AbortController();
         const response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
           method: "POST",
@@ -957,28 +1016,45 @@ const SITE_CONFIG = {
           signal: activeVerifyController.signal
         });
         activeVerifyController = null;
-        if (thisAttempt !== attemptId || !isDialogOpen()) return;
+        if (thisAttempt !== attemptId || !handoffInProgress) return;
         if (!response.ok) throw new Error("The verification service is temporarily unavailable. Please try again.");
         const verification = await response.json();
-        if (thisAttempt !== attemptId || !isDialogOpen()) return;
+        if (thisAttempt !== attemptId || !handoffInProgress) return;
         if (!verification || verification.success !== true) throw new Error("We could not verify this request. Please try again.");
+
         try { sessionStorage.setItem("kg_pending_appointment_confirmation", JSON.stringify({ patientName, date: dateText, time: timeText, savedAt: Date.now() })); } catch (_) {}
         requestInProgress = false;
         submit.disabled = false;
-        submit.textContent = "Continue to WhatsApp";
-        closeBooking();
+        submit.textContent = "Continue Booking";
+        handoffInProgress = false;
+
+        /* The verification request above yields to rendering; hand off immediately
+           once it succeeds, without adding a fixed delay to the transition. */
+        whatsappNavigationStarted = true;
         window.location.assign(waUrl);
       } catch (reason) {
-        if (thisAttempt === attemptId && isDialogOpen() && (!reason || reason.name !== "AbortError")) {
+        if (thisAttempt === attemptId && (!reason || reason.name !== "AbortError")) {
+          handoffInProgress = false;
+          hideWhatsAppTransition();
+          if (!isDialogOpen()) {
+            try {
+              if (typeof dialog.showModal === "function") dialog.showModal();
+              else dialog.setAttribute("open", "");
+            } catch (_) {
+              dialog.setAttribute("open", "");
+            }
+          }
           error.textContent = reason && reason.message ? reason.message : "Verification failed. Please try again.";
           resetRecaptcha();
+          const nameField = dialog.querySelector("#booking-patient-name");
+          if (nameField && isDialogOpen()) nameField.focus();
         }
       } finally {
         if (thisAttempt === attemptId) {
           requestInProgress = false;
           activeVerifyController = null;
           submit.disabled = false;
-          submit.textContent = "Continue to WhatsApp";
+          submit.textContent = "Continue Booking";
         }
       }
     });

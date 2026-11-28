@@ -406,6 +406,73 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .booking-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
 .booking-actions button { min-width:140px; }
 .recaptcha-slot { min-height:0; margin:0; }
+
+/* ===== WHATSAPP HANDOFF SCREEN ===== */
+body.kg-whatsapp-transition-active { overflow:hidden; }
+.kg-whatsapp-transition {
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:grid;
+  min-height:100vh;
+  min-height:100dvh;
+  place-items:center;
+  padding:24px;
+  background:#fff;
+  color:var(--kg-blue);
+}
+.kg-whatsapp-transition[hidden] { display:none; }
+.kg-whatsapp-transition-content {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:23px;
+  max-width:min(100%,440px);
+  text-align:center;
+  animation:kg-whatsapp-transition-enter 180ms ease-out both;
+}
+.kg-whatsapp-transition-logo {
+  width:clamp(112px,18vw,148px);
+  height:auto;
+  object-fit:contain;
+}
+.kg-whatsapp-transition-message {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:center;
+  gap:5px;
+  margin:0;
+  color:var(--kg-blue);
+  font-size:clamp(.98rem,2.2vw,1.15rem);
+  font-weight:600;
+  line-height:1.5;
+  letter-spacing:-.01em;
+}
+.kg-whatsapp-transition-dots { display:inline-flex; align-items:center; gap:4px; }
+.kg-whatsapp-transition-dots span {
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:currentColor;
+  animation:kg-whatsapp-loading-dot 1.05s ease-in-out infinite;
+}
+.kg-whatsapp-transition-dots span:nth-child(2) { animation-delay:150ms; }
+.kg-whatsapp-transition-dots span:nth-child(3) { animation-delay:300ms; }
+@keyframes kg-whatsapp-transition-enter {
+  from { opacity:0; }
+  to { opacity:1; }
+}
+@keyframes kg-whatsapp-loading-dot {
+  0%,60%,100% { opacity:.35; transform:translateY(0); }
+  30% { opacity:1; transform:translateY(-4px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .kg-whatsapp-transition-content { animation:none; }
+  .kg-whatsapp-transition-dots span { animation:none; opacity:1; }
+}
+/* ===== END WHATSAPP HANDOFF SCREEN ===== */
+
 .kg-date-restriction-dialog { width:min(360px,calc(100vw - 32px)); max-height:80dvh; padding:0; overflow:auto; border:1px solid #dce7f0; border-radius:18px; background:#fff; color:var(--kg-ink); box-shadow:0 22px 65px rgba(0,20,48,.3); }
 .kg-date-restriction-dialog::backdrop { background:rgba(4,24,48,.58); }
 .kg-date-restriction-dialog[open] { display:block; inset:0; margin:auto; }
