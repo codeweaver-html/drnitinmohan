@@ -9,6 +9,280 @@ permalink: /faqs/
 <link rel="canonical" href="https://drnitinmohan.com/faqs/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/kg%20logo.webp?v=20261122" type="image/webp"><link rel="stylesheet" href="/style-shared.css">
+<style>
+/* FAQ accordion: soft lift, animated chevron and smooth answer reveal */
+#site-page-content details {
+  border: 1px solid rgba(0, 94, 184, .14);
+  border-radius: 12px;
+  margin: 0 0 12px;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+#site-page-content details:hover {
+  border-color: rgba(0, 94, 184, .38);
+  box-shadow: 0 5px 18px rgba(0, 54, 115, .07);
+  transform: translateY(-1px);
+}
+#site-page-content details[open] {
+  border-color: rgba(0, 94, 184, .42);
+  box-shadow: 0 7px 22px rgba(0, 54, 115, .09);
+}
+#site-page-content details > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 19px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  transition: color .22s ease, background-color .22s ease;
+}
+#site-page-content details > summary::-webkit-details-marker { display: none; }
+#site-page-content details > summary::after {
+  content: "+";
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #005eb8;
+  background: rgba(0, 94, 184, .08);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1;
+  transition: transform .3s cubic-bezier(.2,.8,.2,1), color .25s ease, background-color .25s ease;
+}
+#site-page-content details[open] > summary {
+  color: #005eb8;
+  background: rgba(0, 94, 184, .035);
+}
+#site-page-content details[open] > summary::after {
+  content: "−";
+  color: #fff;
+  background: #005eb8;
+  transform: rotate(180deg);
+}
+#site-page-content details > div {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0 19px;
+  overflow: hidden;
+  transition: grid-template-rows .38s cubic-bezier(.22,.75,.25,1), padding .3s ease;
+}
+#site-page-content details[open] > div {
+  grid-template-rows: 1fr;
+  padding: 0 19px 17px;
+}
+#site-page-content details > div > p {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-7px);
+  transition: opacity .28s ease .04s, transform .32s ease .02s;
+}
+#site-page-content details[open] > div > p {
+  opacity: 1;
+  transform: translateY(0);
+}
+#site-page-content details > summary:focus-visible {
+  outline: 3px solid rgba(0, 94, 184, .35);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-page-content details,
+  #site-page-content details > summary,
+  #site-page-content details > summary::after,
+  #site-page-content details > div,
+  #site-page-content details > div > p {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Horizontal 3D FAQ topic carousel */
+#site-page-content .faq-orbit-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 30px 0 14px;
+}
+#site-page-content .faq-orbit-kicker {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #005eb8;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+#site-page-content .faq-orbit-heading-copy p {
+  margin: 0;
+  color: #526170;
+  font-size: .92rem;
+}
+#site-page-content .faq-orbit-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+#site-page-content .faq-orbit-arrow {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  padding: 0;
+  border: 1px solid rgba(0, 94, 184, .2);
+  border-radius: 50%;
+  color: #005eb8;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 54, 115, .08);
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .22s ease, color .22s ease, background .22s ease, box-shadow .22s ease;
+}
+#site-page-content .faq-orbit-arrow:hover:not(:disabled) {
+  color: #fff;
+  background: #005eb8;
+  box-shadow: 0 7px 18px rgba(0, 94, 184, .2);
+  transform: scale(1.07);
+}
+#site-page-content .faq-orbit-arrow:disabled {
+  opacity: .35;
+  cursor: default;
+  box-shadow: none;
+}
+#site-page-content .faq-orbit-count {
+  min-width: 42px;
+  color: #344252;
+  font-size: .8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+#site-page-content .faq-orbit-viewport {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 0 22px;
+  perspective: 1250px;
+  perspective-origin: 50% 45%;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+#site-page-content .faq-orbit-viewport::-webkit-scrollbar { display: none; }
+#site-page-content .faq-orbit-track {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(14px, 2.2vw, 24px);
+  width: max-content;
+  padding-inline: max(6%, calc((100% - 860px) / 2));
+  transform-style: preserve-3d;
+}
+#site-page-content .faq-orbit-panel {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 min(88vw, 860px);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(19px, 3vw, 30px);
+  overflow: hidden;
+  border: 1px solid rgba(0, 94, 184, .15);
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 92% 5%, rgba(0, 94, 184, .09), transparent 34%),
+    radial-gradient(ellipse at 5% 98%, rgba(78, 164, 220, .08), transparent 32%),
+    linear-gradient(145deg, #fff 0%, #fbfdff 58%, #f6faff 100%);
+  box-shadow: 0 17px 45px rgba(0, 45, 95, .12), inset 0 1px 0 rgba(255,255,255,.95);
+  scroll-snap-align: center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: box-shadow .35s ease, border-color .35s ease, transform .16s linear;
+}
+#site-page-content .faq-orbit-panel::before,
+#site-page-content .faq-orbit-panel::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  border-radius: 50%;
+}
+#site-page-content .faq-orbit-panel::before {
+  top: -118px;
+  right: -92px;
+  width: 290px;
+  height: 290px;
+  border: 1px solid rgba(0, 94, 184, .13);
+  box-shadow: 0 0 0 16px rgba(0, 94, 184, .025), 0 0 0 34px rgba(0, 94, 184, .018), inset 0 0 40px rgba(0, 94, 184, .045);
+  background: radial-gradient(circle at 35% 38%, rgba(255,255,255,.95), rgba(0, 94, 184, .035) 58%, transparent 72%);
+}
+#site-page-content .faq-orbit-panel::after {
+  right: -40px;
+  bottom: -112px;
+  width: 180px;
+  height: 180px;
+  border: 1px solid rgba(0, 94, 184, .09);
+  box-shadow: 0 0 0 12px rgba(0, 94, 184, .018), 0 0 0 25px rgba(0, 94, 184, .012);
+}
+#site-page-content .faq-orbit-panel h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 20px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid rgba(0, 94, 184, .13);
+  color: #111820 !important;
+  font-size: clamp(1.12rem, 2vw, 1.42rem);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+  text-shadow: none;
+  transform: translateZ(22px);
+}
+#site-page-content .faq-orbit-panel details {
+  position: relative;
+  z-index: 1;
+  background: rgba(255,255,255,.88);
+  transform: translateZ(8px);
+}
+#site-page-content .faq-orbit-panel details:last-child { margin-bottom: 0; }
+#site-page-content .faq-orbit-viewport:focus-visible {
+  outline: 3px solid rgba(0, 94, 184, .35);
+  outline-offset: 3px;
+  border-radius: 22px;
+}
+@media (max-width: 640px) {
+  #site-page-content .faq-orbit-heading { align-items: flex-end; gap: 10px; }
+  #site-page-content .faq-orbit-heading-copy p { max-width: 245px; font-size: .82rem; }
+  #site-page-content .faq-orbit-controls { gap: 6px; }
+  #site-page-content .faq-orbit-arrow { width: 34px; height: 34px; font-size: 24px; }
+  #site-page-content .faq-orbit-count { min-width: 34px; font-size: .74rem; }
+  #site-page-content .faq-orbit-track { padding-inline: 6%; gap: 13px; }
+  #site-page-content .faq-orbit-panel { flex-basis: 88vw; padding: 17px 14px; border-radius: 20px; }
+  #site-page-content .faq-orbit-panel h2 { margin-bottom: 15px; }
+  #site-page-content .faq-orbit-panel details > summary { padding: 14px 13px; gap: 10px; font-size: .94rem; }
+  #site-page-content .faq-orbit-panel details > div { padding-inline: 13px; }
+  #site-page-content .faq-orbit-panel details[open] > div { padding-bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-page-content .faq-orbit-viewport { scroll-behavior: auto; }
+  #site-page-content .faq-orbit-panel,
+  #site-page-content .faq-orbit-arrow { transition: none !important; }
+}
+
+</style>
 <title>Paediatric Gastroenterology FAQs | KidsGastro, Hisar</title><script type="application/ld+json">
 {% raw %}
 {
@@ -351,7 +625,21 @@ permalink: /faqs/
       <span>Family information</span>
       <h1>Paediatric Gastroenterology &amp; Endoscopy FAQs</h1>
       <p>Answers to common questions about children’s digestive symptoms, paediatric gastroenterology consultations, tests, diet and endoscopy.</p>
-      <h2>Consultation and Digestive Conditions</h2>
+      <div class="faq-orbit-heading">
+        <div class="faq-orbit-heading-copy">
+          <span class="faq-orbit-kicker">Browse by topic</span>
+          <p>Swipe or scroll horizontally to explore each FAQ section.</p>
+        </div>
+        <div class="faq-orbit-controls" aria-label="FAQ section navigation">
+          <button type="button" class="faq-orbit-arrow" data-orbit-step="-1" aria-label="Previous FAQ section" disabled>‹</button>
+          <span class="faq-orbit-count" id="faq-orbit-count" aria-live="polite">1 / 6</span>
+          <button type="button" class="faq-orbit-arrow" data-orbit-step="1" aria-label="Next FAQ section">›</button>
+        </div>
+      </div>
+      <div class="faq-orbit-viewport" id="faq-orbit-viewport" tabindex="0" role="region" aria-label="FAQ sections. Scroll horizontally to move between topics.">
+        <div class="faq-orbit-track">
+      <section class="faq-orbit-panel" id="faq-consultation" role="group" aria-roledescription="slide" aria-label="Section 1 of 6: Consultation and Digestive Conditions">
+        <h2>Consultation and Digestive Conditions</h2>
       <details>
         <summary>When should a child see a paediatric gastroenterologist?</summary>
         <div>
@@ -442,7 +730,9 @@ permalink: /faqs/
           <p>The catalogue includes acute, recurrent and chronic pancreatitis, pancreatic insufficiency and cysts, and congenital or genetic pancreatic conditions. Biliary conditions include gallstones, bile duct disorders, choledochal cysts, biliary atresia and cholestasis.</p>
         </div>
       </details>
-      <h2>Urgent Symptoms</h2>
+      </section>
+      <section class="faq-orbit-panel" id="faq-urgent-symptoms" role="group" aria-roledescription="slide" aria-label="Section 2 of 6: Urgent Symptoms">
+        <h2>Urgent Symptoms</h2>
       <details>
         <summary>Which digestive symptoms need urgent medical care?</summary>
         <div>
@@ -461,7 +751,9 @@ permalink: /faqs/
           <p>Seek emergency care straight away. Do not wait for it to pass, induce vomiting, or give food or drink; button batteries and magnets are especially dangerous, and some objects need endoscopic removal.</p>
         </div>
       </details>
-      <h2>Paediatric Endoscopy: Before the Procedure</h2>
+      </section>
+      <section class="faq-orbit-panel" id="faq-endoscopy-before" role="group" aria-roledescription="slide" aria-label="Section 3 of 6: Paediatric Endoscopy: Before the Procedure">
+        <h2>Paediatric Endoscopy: Before the Procedure</h2>
       <details>
         <summary>What is paediatric endoscopy?</summary>
         <div>
@@ -504,7 +796,9 @@ permalink: /faqs/
           <p>Yes. The bowel must be cleared using the prescribed preparation, often with a special diet the day before. Follow the written plan exactly and keep your child hydrated as instructed.</p>
         </div>
       </details>
-      <h2>Paediatric Endoscopy: During and After the Procedure</h2>
+      </section>
+      <section class="faq-orbit-panel" id="faq-endoscopy-after" role="group" aria-roledescription="slide" aria-label="Section 4 of 6: Paediatric Endoscopy: During and After the Procedure">
+        <h2>Paediatric Endoscopy: During and After the Procedure</h2>
       <details>
         <summary>What happens on the day of the endoscopy?</summary>
         <div>
@@ -541,7 +835,9 @@ permalink: /faqs/
           <p>The doctor can usually explain what was seen soon after the procedure. Biopsy reports take longer, typically several days, and are discussed at follow-up.</p>
         </div>
       </details>
-      <h2>Tests, Diet and Follow-up</h2>
+      </section>
+      <section class="faq-orbit-panel" id="faq-tests-diet-follow-up" role="group" aria-roledescription="slide" aria-label="Section 5 of 6: Tests, Diet and Follow-up">
+        <h2>Tests, Diet and Follow-up</h2>
       <details>
         <summary>What other tests might be recommended?</summary>
         <div>
@@ -572,7 +868,9 @@ permalink: /faqs/
           <p>No. It provides general educational information and does not replace individual medical advice, diagnosis or treatment. Consult a qualified healthcare professional for advice specific to your child.</p>
         </div>
       </details>
-      <h2>Clinic and Appointments</h2>
+      </section>
+      <section class="faq-orbit-panel" id="faq-clinic-appointments" role="group" aria-roledescription="slide" aria-label="Section 6 of 6: Clinic and Appointments">
+        <h2>Clinic and Appointments</h2>
       <details>
         <summary>How can I book an appointment?</summary>
         <div>
@@ -597,6 +895,9 @@ permalink: /faqs/
           <p>Not necessarily. Availability may vary by procedure, the child’s age and clinical requirements; contact Churamani Multispeciality Hospital to confirm the specific investigation or procedure.</p>
         </div>
       </details>
+      </section>
+        </div>
+      </div>
     </div>
   </div>
 </main>
@@ -611,4 +912,76 @@ permalink: /faqs/
   </div>
   <div class="viewer-stage"><img alt="" src=""></div>
 </div>
+<script>
+(() => {
+  const viewport = document.getElementById('faq-orbit-viewport');
+  if (!viewport) return;
+  const panels = Array.from(viewport.querySelectorAll('.faq-orbit-panel'));
+  const counter = document.getElementById('faq-orbit-count');
+  const controls = Array.from(document.querySelectorAll('[data-orbit-step]'));
+  if (!panels.length) return;
+
+  let activeIndex = 0;
+  let framePending = false;
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setActive(index, withHaptic) {
+    const next = Math.max(0, Math.min(panels.length - 1, index));
+    if (next !== activeIndex) {
+      activeIndex = next;
+      if (withHaptic && navigator.vibrate && !reducedMotion) {
+        try { navigator.vibrate(10); } catch (_) { /* Haptics are optional and browser-dependent. */ }
+      }
+    }
+    if (counter) counter.textContent = `${activeIndex + 1} / ${panels.length}`;
+    controls.forEach(button => {
+      const direction = Number(button.dataset.orbitStep);
+      button.disabled = direction < 0 ? activeIndex === 0 : activeIndex === panels.length - 1;
+    });
+  }
+
+  function updateCarousel() {
+    framePending = false;
+    const viewRect = viewport.getBoundingClientRect();
+    const center = viewRect.left + viewRect.width / 2;
+    let nearest = 0;
+    let nearestDistance = Infinity;
+
+    panels.forEach((panel, index) => {
+      const rect = panel.getBoundingClientRect();
+      const panelCenter = rect.left + rect.width / 2;
+      const distance = panelCenter - center;
+      const relative = Math.max(-1.25, Math.min(1.25, distance / Math.max(rect.width, 1)));
+      const angle = reducedMotion ? 0 : -relative * 17;
+      const scale = reducedMotion ? 1 : 1 - Math.min(Math.abs(relative), 1) * 0.045;
+      const depth = reducedMotion ? 0 : -Math.min(Math.abs(relative), 1) * 22;
+      panel.style.transform = `translateZ(${depth}px) rotateY(${angle}deg) scale(${scale})`;
+      panel.style.opacity = String(1 - Math.min(Math.abs(relative), 1) * 0.12);
+      if (Math.abs(distance) < nearestDistance) {
+        nearestDistance = Math.abs(distance);
+        nearest = index;
+      }
+    });
+    setActive(nearest, true);
+  }
+
+  function requestUpdate() {
+    if (!framePending) {
+      framePending = true;
+      window.requestAnimationFrame(updateCarousel);
+    }
+  }
+
+  controls.forEach(button => {
+    button.addEventListener('click', () => {
+      const next = Math.max(0, Math.min(panels.length - 1, activeIndex + Number(button.dataset.orbitStep)));
+      panels[next].scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+    });
+  });
+
+  viewport.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('resize', requestUpdate, { passive: true });
+  requestUpdate();
+})();
+</script>
 <script src="/script-shared.js" defer></script></body></html>
