@@ -715,7 +715,7 @@ const SITE_CONFIG = {
                 slot.classList.toggle("is-selected", isSelected);
                 slot.querySelector(".booking-slot-selection")?.remove();
                 if (isSelected) {
-                  const selectedLabel = document.createElement("small");
+                  const selectedLabel = document.createElement("span");
                   selectedLabel.className = "booking-slot-selection";
                   selectedLabel.textContent = "Selected";
                   slot.append(selectedLabel);
@@ -888,6 +888,8 @@ const SITE_CONFIG = {
       if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
       document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
 
+      let badgeToggle = null;
+
       const hasVisibleChallenge = () =>
         Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
           const rect = frame.getBoundingClientRect();
@@ -897,32 +899,71 @@ const SITE_CONFIG = {
         });
 
       const setBadgeExpanded = (badge, expanded) => {
+        if (!badge) return;
         badge.dataset.kgExpanded = String(expanded);
-        badge.style.width = expanded ? "256px" : "70px";
-        badge.style.right = "0px";
-        badge.style.transition = "width 180ms ease, right 180ms ease";
+        if (badge.style.width !== "256px") badge.style.width = "256px";
+        const right = expanded ? "0px" : "-186px";
+        if (badge.style.right !== right) badge.style.right = right;
+        if (badge.style.transition !== "right 180ms ease") badge.style.transition = "right 180ms ease";
+        if (badgeToggle) {
+          badgeToggle.setAttribute("aria-expanded", String(expanded));
+          badgeToggle.setAttribute("aria-label", expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge");
+          badgeToggle.title = expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge";
+        }
       };
 
-      const keepBadgeCollapsedByDefault = () => {
+      const ensureBadgeToggle = () => {
+        if (badgeToggle && badgeToggle.isConnected) return;
+        badgeToggle = document.createElement("button");
+        badgeToggle.type = "button";
+        badgeToggle.className = "kg-recaptcha-badge-toggle";
+        badgeToggle.setAttribute("aria-label", "Expand reCAPTCHA badge");
+        badgeToggle.setAttribute("aria-expanded", "false");
+        badgeToggle.title = "Expand reCAPTCHA badge";
+        badgeToggle.addEventListener("click", event => {
+          event.preventDefault();
+          event.stopPropagation();
+          const badge = document.querySelector(".grecaptcha-badge");
+          if (!badge || hasVisibleChallenge()) return;
+          setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
+        });
+        document.body.append(badgeToggle);
+      };
+
+      const syncBadge = () => {
         const badge = document.querySelector(".grecaptcha-badge");
-        if (badge && badge.dataset.kgExpanded !== "true") setBadgeExpanded(badge, false);
+        if (!badge) {
+          if (badgeToggle) badgeToggle.hidden = true;
+          return;
+        }
+
+        ensureBadgeToggle();
+        setBadgeExpanded(badge, badge.dataset.kgExpanded === "true");
+        const style = window.getComputedStyle(badge);
+        const rect = badge.getBoundingClientRect();
+        badgeToggle.hidden = style.display === "none" || style.visibility === "hidden" ||
+          rect.height === 0 || hasVisibleChallenge();
       };
 
-      keepBadgeCollapsedByDefault();
+      syncBadge();
       if (window.MutationObserver && document.body) {
-        const observer = new MutationObserver(keepBadgeCollapsedByDefault);
-        observer.observe(document.body, { childList: true, subtree: true });
+        const observer = new MutationObserver(syncBadge);
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["style", "class"]
+        });
       }
 
+      /* A click outside the badge closes it. The badge's iframe is cross-origin,
+         so the separate button above the visible symbol handles click/tap toggling. */
       document.addEventListener("click", event => {
         const badge = document.querySelector(".grecaptcha-badge");
-        if (!badge || hasVisibleChallenge()) return;
-
-        if (badge.contains(event.target)) {
-          setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
-        } else if (badge.dataset.kgExpanded === "true") {
-          setBadgeExpanded(badge, false);
-        }
+        if (!badge || badge.dataset.kgExpanded !== "true" || hasVisibleChallenge()) return;
+        if (event.target.closest && event.target.closest(".kg-recaptcha-badge-toggle")) return;
+        if (badge.contains(event.target)) return;
+        setBadgeExpanded(badge, false);
       }, true);
     }
 
