@@ -605,3 +605,48 @@ body[data-site-page="publications"] .site-page-content article p:last-child { ma
   }
 }
 /* ===== END BLOCK: PUBLICATIONS_LIST ===== */
+
+/* ===== BLOCK: SHARED PAGE DISCLAIMERS ===== */
+.kg-page-disclaimer {
+  display: block;
+  max-width: 100%;
+  margin: 24px 0 0;
+  padding: 15px 18px;
+  border: 1px solid #d7e6f2;
+  border-left: 4px solid var(--kg-blue, #005EB8);
+  border-radius: 12px;
+  background: #f4f9fd;
+  color: var(--kg-muted, #5d7080);
+  font-size: .86rem;
+  line-height: 1.65;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.kg-page-disclaimer > :last-child { margin-bottom: 0; }
+.kg-page-disclaimer > p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.kg-page-disclaimer > h2,
+.kg-page-disclaimer > h3 {
+  margin: 0 0 7px;
+  padding: 0;
+  border: 0;
+  color: var(--kg-blue, #005EB8);
+  font-size: .98rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+@media (max-width: 600px) {
+  .kg-page-disclaimer {
+    margin-top: 20px;
+    padding: 13px 14px;
+    font-size: .82rem;
+    border-radius: 10px;
+  }
+}
+/* ===== END BLOCK: SHARED PAGE DISCLAIMERS ===== */
+
