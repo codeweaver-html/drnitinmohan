@@ -655,6 +655,10 @@ const SITE_CONFIG = {
 
     const bookedSlotsByWeekday = { 0:[660,750], 1:[540,1050], 2:[810,1020], 3:[570,1050], 4:[780,1020], 5:[540,1050], 6:[810,1020] };
     function isDialogOpen() { return Boolean(dialog.open || dialog.hasAttribute("open")); }
+    function syncFloatingBookingVisibility() {
+      if (!floatingButton) return;
+      floatingButton.hidden = !feature("whatsappFloat") || isDialogOpen();
+    }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
     /* Keep the full published slot range visible on every selectable day.
        Past slots remain listed but cannot be selected; booked slots stay distinct. */
@@ -780,6 +784,7 @@ const SITE_CONFIG = {
         submit.textContent = "Continue Booking";
       }
       if (!handoffInProgress) hideWhatsAppTransition();
+      syncFloatingBookingVisibility();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
@@ -819,12 +824,16 @@ const SITE_CONFIG = {
       if (options) options.hidden = true;
       if (trigger) trigger.setAttribute("aria-expanded", "false");
       if (typeof setNavOpen === "function") setNavOpen(false);
+      /* Hide the floating WhatsApp shortcut before the form becomes visible,
+         so it cannot overlap any field or the reCAPTCHA area. */
+      if (floatingButton) floatingButton.hidden = true;
       try {
         if (typeof dialog.showModal === "function") dialog.showModal();
         else dialog.setAttribute("open", "");
       } catch (_) {
         dialog.setAttribute("open", "");
       }
+      syncFloatingBookingVisibility();
       ensureRecaptcha().catch(reason => {
         if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
       });
@@ -1329,7 +1338,9 @@ const SITE_CONFIG = {
 
     const floatingBooking = document.getElementById("floating-booking");
     if (floatingBooking) {
-      floatingBooking.hidden = !feature("whatsappFloat");
+      const bookingDialog = document.getElementById("kg-rb-booking-dialog");
+      const bookingDialogOpen = Boolean(bookingDialog && (bookingDialog.open || bookingDialog.hasAttribute("open")));
+      floatingBooking.hidden = !feature("whatsappFloat") || bookingDialogOpen;
       floatingBooking.disabled = !siteBookingEnabled;
       floatingBooking.setAttribute("aria-disabled", String(!siteBookingEnabled));
     }
