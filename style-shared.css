@@ -553,3 +553,55 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { scroll-beh
 }
 /* === end halo === */
 
+
+/* ===== BLOCK: PUBLICATIONS_LIST ===== */
+/* Keep each publication number beside its own title and details. */
+.site-page-content article {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--kg-line);
+}
+.site-page-content article:first-child { padding-top: 8px; }
+.site-page-content article:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.site-page-content article > span {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  margin-top: 2px;
+  border-radius: 12px;
+  background: var(--kg-pale);
+  color: var(--kg-blue);
+  font-size: .84rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.site-page-content article > div { min-width: 0; }
+.site-page-content article h2 {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.1rem, 2vw, 1.45rem);
+}
+.site-page-content article p:last-child { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .site-page-content article {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 11px;
+    padding: 20px 0;
+  }
+  .site-page-content article > span {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: .76rem;
+  }
+}
+/* ===== END BLOCK: PUBLICATIONS_LIST ===== */
