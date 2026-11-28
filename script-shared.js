@@ -713,6 +713,13 @@ const SITE_CONFIG = {
               slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
                 const isSelected = slot === option;
                 slot.classList.toggle("is-selected", isSelected);
+                slot.querySelector(".booking-slot-selection")?.remove();
+                if (isSelected) {
+                  const selectedLabel = document.createElement("small");
+                  selectedLabel.className = "booking-slot-selection";
+                  selectedLabel.textContent = "Selected";
+                  slot.append(selectedLabel);
+                }
                 if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
               });
               timeInput.value = String(mins);
@@ -881,24 +888,41 @@ const SITE_CONFIG = {
       if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
       document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
 
-      document.addEventListener("pointerdown", event => {
-        const badge = document.querySelector(".grecaptcha-badge");
-        if (!badge || badge.contains(event.target)) return;
-
-        /* Do not interfere while Google's separate challenge dialog is on screen. */
-        const challengeVisible = Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
+      const hasVisibleChallenge = () =>
+        Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
           const rect = frame.getBoundingClientRect();
           const style = window.getComputedStyle(frame);
           return style.display !== "none" && style.visibility !== "hidden" &&
             rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
         });
-        if (challengeVisible) return;
 
-        /* A tap/click outside the expanded badge returns it to Google's compact
-           footprint without moving it off-screen or interfering with the challenge. */
-        badge.style.width = "70px";
+      const setBadgeExpanded = (badge, expanded) => {
+        badge.dataset.kgExpanded = String(expanded);
+        badge.style.width = expanded ? "256px" : "70px";
         badge.style.right = "0px";
         badge.style.transition = "width 180ms ease, right 180ms ease";
+      };
+
+      const keepBadgeCollapsedByDefault = () => {
+        const badge = document.querySelector(".grecaptcha-badge");
+        if (badge && badge.dataset.kgExpanded !== "true") setBadgeExpanded(badge, false);
+      };
+
+      keepBadgeCollapsedByDefault();
+      if (window.MutationObserver && document.body) {
+        const observer = new MutationObserver(keepBadgeCollapsedByDefault);
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+
+      document.addEventListener("click", event => {
+        const badge = document.querySelector(".grecaptcha-badge");
+        if (!badge || hasVisibleChallenge()) return;
+
+        if (badge.contains(event.target)) {
+          setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
+        } else if (badge.dataset.kgExpanded === "true") {
+          setBadgeExpanded(badge, false);
+        }
       }, true);
     }
 
