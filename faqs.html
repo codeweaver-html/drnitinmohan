@@ -908,7 +908,6 @@ permalink: /faqs/
   let settledScrollLeft = 0;
   let framePending = false;
   let scrollEndTimer = 0;
-  let snapFallbackTimer = 0;
   let snapInProgress = false;
   let isListView = false;
   let carouselReady = false;
@@ -1023,7 +1022,6 @@ permalink: /faqs/
     if (!snapInProgress || isListView) return;
     snapInProgress = false;
     window.clearTimeout(scrollEndTimer);
-    window.clearTimeout(snapFallbackTimer);
 
     let visualIndex = nearestPanel();
     commitVisualIndex(visualIndex, false);
@@ -1038,7 +1036,7 @@ permalink: /faqs/
   }
 
   function snapToVisual(visualIndex) {
-    if (isListView) return;
+    if (isListView || snapInProgress) return;
     const boundedIndex = Math.max(0, Math.min(sectionCount + 1, visualIndex));
     const target = allPanels[boundedIndex];
     if (!target) return;
@@ -1054,8 +1052,6 @@ permalink: /faqs/
       completeInstantBoundary(boundedIndex);
       return;
     }
-    window.clearTimeout(snapFallbackTimer);
-    snapFallbackTimer = window.setTimeout(completeSnap, 520);
   }
 
   function completeInstantBoundary(visualIndex) {
@@ -1079,7 +1075,13 @@ permalink: /faqs/
   function onScroll() {
     requestUpdate();
     window.clearTimeout(scrollEndTimer);
-    scrollEndTimer = window.setTimeout(finishScroll, 130);
+    // Wait until scrolling has actually gone quiet. A fixed-duration fallback
+    // can fire during a long smooth scroll and interpret its remaining motion
+    // as another swipe, producing multiple category advances from one click.
+    scrollEndTimer = window.setTimeout(() => {
+      if (snapInProgress) completeSnap();
+      else finishScroll();
+    }, 170);
   }
 
   function buildLoop() {
@@ -1125,7 +1127,7 @@ permalink: /faqs/
 
   controls.forEach(button => {
     button.addEventListener('click', () => {
-      if (isListView) return;
+      if (isListView || snapInProgress) return;
       const direction = Number(button.dataset.orbitStep);
       snapToVisual(settledVisualIndex + direction);
     });
@@ -1164,7 +1166,6 @@ permalink: /faqs/
     vibrate(10);
     if (isListView) {
       window.clearTimeout(scrollEndTimer);
-      window.clearTimeout(snapFallbackTimer);
       snapInProgress = false;
       const visualIndex = nearestPanel();
       activeIndex = realIndexFromVisual(visualIndex);
