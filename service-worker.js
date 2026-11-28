@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v37";
+const CACHE_NAME = "kidsgastro-cache-v38";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -74,7 +74,10 @@ async function precacheShell() {
     const url = new URL(file, APP_ROOT);
     try {
       /* Use the normal HTTP cache where possible; don't force duplicate downloads. */
-      const response = await fetch(url.href, { cache: "default", credentials: "same-origin" });
+      const response = await fetch(url.href, {
+        cache: file === "./style-shared.css" ? "reload" : "default",
+        credentials: "same-origin"
+      });
       if (isCacheableResponse(response)) await saveResponse(cache, url.href, response);
     } catch (_) {
       /* Offline at install time or an optional shell file is absent: continue. */
