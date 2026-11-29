@@ -380,7 +380,9 @@ body[data-site-page="blog"] .kg-blog-promo__message {
     }, TRANSITION_MS);
   };
 
+  window.addEventListener("scroll", scheduleTopUpdate, { passive:true });
   window.addEventListener("resize", scheduleTopUpdate, { passive:true });
+  visualViewport?.addEventListener("scroll", scheduleTopUpdate, { passive:true });
   visualViewport?.addEventListener("resize", scheduleTopUpdate, { passive:true });
 
   if ("ResizeObserver" in window) {
