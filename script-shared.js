@@ -1455,9 +1455,20 @@ const SITE_CONFIG = {
     const caption = slot.querySelector('[data-site-copy="photoDescription"]');
     if (!image && !caption) return;
 
-    /* Optional same-origin settings file lets the homepage's existing Photo of
-       the Month card be updated without changing the page markup. The built-in
-       image and copy remain as fallbacks when the file is unavailable or invalid. */
+    /* Keep the HTML image as the guaranteed fallback. A custom settings image
+       is optional and must never leave the Photo of the Month card broken. */
+    const defaultImageSrc = image ? image.getAttribute("src") : "";
+    let customImageApplied = false;
+    if (image) {
+      image.addEventListener("error", () => {
+        if (!customImageApplied) return;
+        customImageApplied = false;
+        if (defaultImageSrc && image.getAttribute("src") !== defaultImageSrc) {
+          image.src = defaultImageSrc;
+        }
+      });
+    }
+
     try {
       const response = await fetch(asset("settings.json"), {
         method: "GET", cache: "no-cache", credentials: "same-origin",
@@ -1470,7 +1481,14 @@ const SITE_CONFIG = {
       const localAssetPath = photoPath.replace(/^\/+/, "");
       const isSafeLocalImage = /^assets\/[A-Za-z0-9_%./-]+\.(?:webp|avif|png|jpe?g)(?:\?v=\d+)?$/i.test(localAssetPath) &&
         !localAssetPath.split("/").includes("..");
-      if (image && isSafeLocalImage) image.src = asset(localAssetPath);
+      if (image && isSafeLocalImage) {
+        const nextImageSrc = asset(localAssetPath);
+        const resolvedNextImageSrc = new URL(nextImageSrc, document.baseURI).href;
+        if (resolvedNextImageSrc !== image.src) {
+          customImageApplied = true;
+          image.src = nextImageSrc;
+        }
+      }
 
       const photoCaption = typeof settings.photoCaption === "string" ? settings.photoCaption.trim() : "";
       if (caption && photoCaption) caption.textContent = photoCaption.slice(0, 180);
