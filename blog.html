@@ -85,6 +85,21 @@ body[data-site-page="blog"] .kg-blog-promo__brand img {
   height:clamp(38px,5.2vw,64px);
   object-fit:contain;
 }
+body[data-site-page="blog"] .kg-blog-promo__portrait {
+  flex:0 0 auto;
+  width:clamp(28px,4.5vw,54px);
+  aspect-ratio:1;
+  overflow:hidden;
+  border:2px solid rgba(255,255,255,.9);
+  border-radius:50%;
+  box-shadow:0 3px 12px rgba(0,0,0,.18);
+}
+body[data-site-page="blog"] .kg-blog-promo__portrait img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
 body[data-site-page="blog"] .kg-blog-promo__vertical-title {
   margin:0;
   color:#fff;
@@ -256,6 +271,7 @@ body[data-site-page="blog"] .kg-blog-promo__message {
 <aside aria-label="New KidsGastro blog announcement" class="kg-blog-promo" hidden="" id="kg-blog-promo">
   <div class="kg-blog-promo__side">
     <p class="kg-blog-promo__vertical-title">New Blog Out!</p>
+    <div class="kg-blog-promo__portrait"><img alt="KidsGastro blog feature" decoding="async" height="54" src="/assets/new-blog-potrait.webp" width="54"/></div>
     <div class="kg-blog-promo__brand"><img alt="KidsGastro logo" decoding="async" height="64" src="/assets/kidsgastro-logo.webp" width="64"/></div>
   </div>
   <div class="kg-blog-promo__bar"><p class="kg-blog-promo__message">Check the top to read!</p></div>
