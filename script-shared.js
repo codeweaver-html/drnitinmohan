@@ -595,19 +595,71 @@ const SITE_CONFIG = {
     if (!transitionScreen) {
       transitionScreen = document.createElement("div");
       transitionScreen.id = "kg-whatsapp-transition";
-      transitionScreen.className = "kg-whatsapp-transition";
-      transitionScreen.hidden = true;
-      transitionScreen.setAttribute("role", "status");
-      transitionScreen.setAttribute("aria-live", "polite");
-      transitionScreen.innerHTML = `
-        <div class="kg-whatsapp-transition-content">
-          <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="144" height="144" decoding="async">
-          <p class="kg-whatsapp-transition-message">
-            Opening WhatsApp
-            <span class="kg-whatsapp-transition-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-          </p>
-        </div>`;
       body.append(transitionScreen);
+    }
+    transitionScreen.className = "kg-whatsapp-transition";
+    transitionScreen.hidden = true;
+    transitionScreen.setAttribute("role", "status");
+    transitionScreen.setAttribute("aria-live", "polite");
+    transitionScreen.setAttribute("aria-label", "Opening WhatsApp");
+    transitionScreen.innerHTML = `
+      <div class="kg-whatsapp-transition-content">
+        <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="112" height="112" decoding="async">
+        <div class="kg-whatsapp-transition-art" aria-hidden="true">
+          <svg viewBox="0 0 180 156" focusable="false">
+            <defs>
+              <radialGradient id="kgWaLamp"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#FFE98A"/><stop offset="1" stop-color="#FFE98A" stop-opacity="0"/></radialGradient>
+              <path id="kgWaOes" d="M64 0C64 26 66 38 74 50"/>
+              <path id="kgWaDuo" d="M78 96C62 96 50 102 50 112C50 120 56 124 66 124"/>
+              <path id="kgWaBowel" d="M66 124C74 118 82 130 90 124S106 118 114 124S130 130 138 124S146 124 148 125C156 126 156 138 148 138C140 144 132 132 124 138S108 144 100 138S84 132 76 138S64 142 60 144"/>
+              <path id="kgWaFull" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124C74 118 82 130 90 124S106 118 114 124S130 130 138 124S146 124 148 125C156 126 156 138 148 138C140 144 132 132 124 138S108 144 100 138S84 132 76 138S64 142 60 144"/>
+            </defs>
+
+            <use href="#kgWaOes" fill="none" stroke="#F2A99F" stroke-width="12.5" stroke-linecap="round"/>
+            <use href="#kgWaOes" fill="none" stroke="#FFD9D2" stroke-width="9" stroke-linecap="round"/>
+
+            <g class="fx stomach">
+              <path d="M68 44C78 30 108 30 120 50C132 72 122 100 98 104C88 106 80 102 76 98L80 90C88 92 94 90 94 84C94 72 82 62 74 54Z" fill="#FFD9D2" stroke="#F2A99F" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M104 44q10 4 14 14M112 80q-6 10-16 14" fill="none" stroke="#F2A99F" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+              <g fill="#7a3b3b"><ellipse class="fx blinkeye" cx="107" cy="66" rx="2" ry="2.4"/><ellipse class="fx blinkeye" cx="117" cy="66" rx="2" ry="2.4"/></g>
+              <path d="M107 73q5 5 10 0" fill="none" stroke="#7a3b3b" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="102" cy="72" r="2.6" fill="#FF8FA6" fill-opacity=".5"/><circle cx="122" cy="72" r="2.6" fill="#FF8FA6" fill-opacity=".5"/>
+            </g>
+
+            <use href="#kgWaDuo" fill="none" stroke="#F2A99F" stroke-width="12" stroke-linecap="round"/>
+            <use href="#kgWaDuo" fill="none" stroke="#FFD9D2" stroke-width="8.5" stroke-linecap="round"/>
+            <use href="#kgWaBowel" fill="none" stroke="#F2A99F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <use href="#kgWaBowel" fill="none" stroke="#FFD9D2" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <use class="flow" href="#kgWaBowel" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="8.5" stroke-dasharray="6 24"/>
+
+            <path pathLength="100" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124" fill="none" stroke="#0B2F55" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 100">
+              <animate attributeName="stroke-dasharray" values="0 100;100 100;100 100" keyTimes="0;.45;1" dur="6s" repeatCount="indefinite"/>
+            </path>
+            <path pathLength="100" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124" fill="none" stroke="#19C3B1" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 100">
+              <animate attributeName="stroke-dasharray" values="0 100;100 100;100 100" keyTimes="0;.45;1" dur="6s" repeatCount="indefinite"/>
+            </path>
+            <g>
+              <circle class="glow" r="13" fill="url(#kgWaLamp)"/><circle r="4" fill="#fff" stroke="#0B2F55" stroke-width="2"/>
+              <animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.45;1" path="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124"/>
+            </g>
+
+            <g opacity="0">
+              <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.25;.3;.93;1" dur="6s" repeatCount="indefinite"/>
+              <circle class="fx ping" r="9" fill="none" stroke="#fff" stroke-width="2.2"/>
+              <rect x="-10" y="-5.5" width="20" height="11" rx="5.5" fill="#FF8A5C" stroke="#0B2F55" stroke-width="1.4"/>
+              <path d="M0-5.5h-4.5a5.5 5.5 0 0 0 0 11H0z" fill="#fff"/>
+              <circle class="glow" cx="6.5" cy="0" r="2" fill="#0B2F55"/>
+              <animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" rotate="auto" keyPoints="0;0;1;1" keyTimes="0;.25;.95;1"><mpath href="#kgWaFull"/></animateMotion>
+            </g>
+          </svg>
+        </div>
+        <p class="kg-whatsapp-transition-message">Opening WhatsApp</p>
+        <span class="kg-whatsapp-transition-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </div>`;
+
+    const transitionSvg = transitionScreen.querySelector("svg");
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches && transitionSvg && typeof transitionSvg.pauseAnimations === "function") {
+      transitionSvg.pauseAnimations();
     }
 
     function hideWhatsAppTransition() {
