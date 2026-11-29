@@ -492,6 +492,7 @@ const SITE_CONFIG = {
       </form>`
 
     let dialog = document.getElementById("kg-rb-booking-dialog");
+    let bookingBackdrop = document.getElementById("kg-booking-backdrop");
     if (!dialog) {
       dialog = document.createElement("dialog");
       dialog.className = "kg-rb-booking-dialog";
@@ -502,6 +503,16 @@ const SITE_CONFIG = {
     } else {
       dialog.innerHTML = bookingMarkup;
     }
+    dialog.setAttribute("aria-modal", "true");
+
+    if (!bookingBackdrop) {
+      bookingBackdrop = document.createElement("div");
+      bookingBackdrop.id = "kg-booking-backdrop";
+      bookingBackdrop.className = "kg-booking-backdrop";
+      bookingBackdrop.hidden = true;
+      dialog.before(bookingBackdrop);
+    }
+    bookingBackdrop.addEventListener("click", () => closeBooking());
 
     let floatingButton = document.getElementById("floating-booking");
     if (!floatingButton) {
@@ -655,6 +666,27 @@ const SITE_CONFIG = {
 
     const bookedSlotsByWeekday = { 0:[660,750], 1:[540,1050], 2:[810,1020], 3:[570,1050], 4:[780,1020], 5:[540,1050], 6:[810,1020] };
     function isDialogOpen() { return Boolean(dialog.open || dialog.hasAttribute("open")); }
+    const hasVisibleCaptchaChallenge = () =>
+      Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
+        const rect = frame.getBoundingClientRect();
+        const style = window.getComputedStyle(frame);
+        return style.display !== "none" && style.visibility !== "hidden" &&
+          rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
+      });
+
+    function showBookingDialog() {
+      bookingBackdrop.hidden = false;
+      body.classList.add("kg-booking-open");
+      try {
+        /* A non-modal dialog stays in the document stacking context, allowing
+           Google's cross-origin challenge iframe to appear above the form. */
+        if (typeof dialog.show === "function") dialog.show();
+        else dialog.setAttribute("open", "");
+      } catch (_) {
+        dialog.setAttribute("open", "");
+      }
+    }
+
     function syncFloatingBookingVisibility() {
       if (!floatingButton) return;
       floatingButton.hidden = !feature("whatsappFloat") || isDialogOpen();
@@ -784,6 +816,8 @@ const SITE_CONFIG = {
         submit.textContent = "Continue Booking";
       }
       if (!handoffInProgress) hideWhatsAppTransition();
+      if (bookingBackdrop) bookingBackdrop.hidden = true;
+      body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -827,12 +861,7 @@ const SITE_CONFIG = {
       /* Hide the floating WhatsApp shortcut before the form becomes visible,
          so it cannot overlap any field or the reCAPTCHA area. */
       if (floatingButton) floatingButton.hidden = true;
-      try {
-        if (typeof dialog.showModal === "function") dialog.showModal();
-        else dialog.setAttribute("open", "");
-      } catch (_) {
-        dialog.setAttribute("open", "");
-      }
+      showBookingDialog();
       syncFloatingBookingVisibility();
       ensureRecaptcha().catch(reason => {
         if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
@@ -874,7 +903,34 @@ const SITE_CONFIG = {
     });
     dialog.addEventListener("click", event => { if (event.target === dialog) closeBooking(); });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && isDialogOpen()) closeBooking();
+      if (!isDialogOpen()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        /* Preserve the existing Escape-close analytics hook as the dialog
+           is intentionally opened non-modally for the Google challenge layer. */
+        dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+        if (isDialogOpen()) closeBooking();
+        return;
+      }
+      if (event.key !== "Tab" || hasVisibleCaptchaChallenge()) return;
+
+      const focusable = Array.from(dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     });
 
     function settlePendingCaptcha(errorValue, tokenValue) {
@@ -899,13 +955,7 @@ const SITE_CONFIG = {
 
       let badgeToggle = null;
 
-      const hasVisibleChallenge = () =>
-        Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
-          const rect = frame.getBoundingClientRect();
-          const style = window.getComputedStyle(frame);
-          return style.display !== "none" && style.visibility !== "hidden" &&
-            rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
-        });
+      const hasVisibleChallenge = hasVisibleCaptchaChallenge;
 
       const setBadgeExpanded = (badge, expanded) => {
         if (!badge) return;
@@ -913,7 +963,8 @@ const SITE_CONFIG = {
         if (badge.style.width !== "256px") badge.style.width = "256px";
         const right = expanded ? "0px" : "-186px";
         if (badge.style.right !== right) badge.style.right = right;
-        if (badge.style.transition !== "right 180ms ease") badge.style.transition = "right 180ms ease";
+        const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
+        if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
         if (badgeToggle) {
           badgeToggle.setAttribute("aria-expanded", String(expanded));
           badgeToggle.setAttribute("aria-label", expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge");
@@ -965,8 +1016,9 @@ const SITE_CONFIG = {
         });
       }
 
-      /* A click outside the badge closes it. The badge's iframe is cross-origin,
-         so the separate button above the visible symbol handles click/tap toggling. */
+      /* The badge's own tap target is the only control that expands it. Once open,
+         a tap anywhere outside the badge collapses it on both touch and desktop.
+         Keep it open while Google's full visual challenge is active. */
       document.addEventListener("click", event => {
         const badge = document.querySelector(".grecaptcha-badge");
         if (!badge || badge.dataset.kgExpanded !== "true" || hasVisibleChallenge()) return;
@@ -1144,14 +1196,7 @@ const SITE_CONFIG = {
         if (thisAttempt === attemptId && (!reason || reason.name !== "AbortError")) {
           handoffInProgress = false;
           hideWhatsAppTransition();
-          if (!isDialogOpen()) {
-            try {
-              if (typeof dialog.showModal === "function") dialog.showModal();
-              else dialog.setAttribute("open", "");
-            } catch (_) {
-              dialog.setAttribute("open", "");
-            }
-          }
+          if (!isDialogOpen()) showBookingDialog();
           error.textContent = reason && reason.message ? reason.message : "Verification failed. Please try again.";
           resetRecaptcha();
           const nameField = dialog.querySelector("#booking-patient-name");
@@ -1397,10 +1442,38 @@ const SITE_CONFIG = {
   /* ===== END BLOCK: PERSISTENT_SITE_CONTROLS ===== */
 
   /* ===== BLOCK: PHOTO_OF_MONTH ===== */
-  function initPhotoOfMonth() {
+  async function initPhotoOfMonth() {
     const slot = document.getElementById("photo-month-slot");
     if (!feature("photoOfMonth")) { if (slot) slot.hidden = true; return; }
-    if (slot) slot.hidden = false;
+    if (!slot) return;
+    slot.hidden = false;
+
+    const image = slot.querySelector("#photo-month-image");
+    const caption = slot.querySelector('[data-site-copy="photoDescription"]');
+    if (!image && !caption) return;
+
+    /* Optional same-origin settings file lets the homepage's existing Photo of
+       the Month card be updated without changing the page markup. The built-in
+       image and copy remain as fallbacks when the file is unavailable or invalid. */
+    try {
+      const response = await fetch(asset("settings.json"), {
+        method: "GET", cache: "no-cache", credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) return;
+      const settings = await response.json();
+
+      const photoPath = typeof settings.photoOfMonth === "string" ? settings.photoOfMonth.trim() : "";
+      const localAssetPath = photoPath.replace(/^\/+/, "");
+      const isSafeLocalImage = /^assets\/[A-Za-z0-9_%./-]+\.(?:webp|avif|png|jpe?g)(?:\?v=\d+)?$/i.test(localAssetPath) &&
+        !localAssetPath.split("/").includes("..");
+      if (image && isSafeLocalImage) image.src = asset(localAssetPath);
+
+      const photoCaption = typeof settings.photoCaption === "string" ? settings.photoCaption.trim() : "";
+      if (caption && photoCaption) caption.textContent = photoCaption.slice(0, 180);
+    } catch (_) {
+      /* Keep the existing homepage photo and description if settings are offline. */
+    }
   }
   /* ===== END BLOCK: PHOTO_OF_MONTH ===== */
 
@@ -1578,7 +1651,7 @@ const SITE_CONFIG = {
       if (!pausedByPointer && !pausedByTouch && !pausedByFocus && timestamp >= pauseUntil) {
         const width = loopWidth();
         if (width > 0) {
-          track.scrollLeft += elapsed * 0.075;
+          track.scrollLeft += elapsed * 0.085;
           if (track.scrollLeft >= width) track.scrollLeft %= width;
         }
       }
