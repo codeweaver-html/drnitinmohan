@@ -696,7 +696,8 @@ const SITE_CONFIG = {
     }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
     /* Keep the full published slot range visible on every selectable day.
-       Past slots remain listed but cannot be selected; booked slots stay distinct. */
+       Once a slot's start time has passed, show it as past even if it was booked.
+       Future booked slots remain distinctly labelled as booked. */
     function allowedWindows() { return [[540,840],[960,1080]]; }
     function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
     function asClock(total) {
@@ -732,17 +733,17 @@ const SITE_CONFIG = {
 
           const booked = isBooked(key, mins);
           const past = key === todayKey && mins < currentMinutes;
-          if (booked || past) {
+          if (past || booked) {
             option.disabled = true;
             const state = document.createElement("small");
-            if (booked) {
-              option.classList.add("is-booked");
-              state.textContent = "Slot already booked.";
-              option.setAttribute("aria-label", `${timeText}. Slot already booked.`);
-            } else {
+            if (past) {
               option.classList.add("is-past");
               state.textContent = "Time has passed.";
               option.setAttribute("aria-label", `${timeText}. Time has passed.`);
+            } else {
+              option.classList.add("is-booked");
+              state.textContent = "Slot already booked.";
+              option.setAttribute("aria-label", `${timeText}. Slot already booked.`);
             }
             option.append(state);
           } else {
