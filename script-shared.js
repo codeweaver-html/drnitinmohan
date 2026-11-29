@@ -261,6 +261,7 @@ const SITE_CONFIG = {
     */
     const patterns = Object.freeze({
       tap: 30,
+      type: 18,
       toggle: [34, 18, 30],
       action: [42, 22, 36]
     });
@@ -281,9 +282,16 @@ const SITE_CONFIG = {
       "select", "input[type=checkbox]", "input[type=radio]", "input[type=range]",
       "input[type=date]", "input[type=time]", "[role=switch]"
     ].join(", ");
+    const textEntrySelector = [
+      "input:not([type])", "input[type=text]", "input[type=email]", "input[type=tel]",
+      "input[type=search]", "input[type=url]", "input[type=password]", "input[type=number]",
+      "textarea", "[contenteditable=true]", "[role=textbox]"
+    ].join(", ");
+    let lastTypingHapticAt = -Infinity;
 
     const isUnavailable = control => Boolean(
-      !control || control.disabled || control.getAttribute("aria-disabled") === "true" ||
+      !control || control.disabled || control.readOnly ||
+      control.getAttribute("aria-disabled") === "true" || control.getAttribute("aria-readonly") === "true" ||
       control.closest("[inert]") || control.closest("[data-loop-clone]")
     );
 
@@ -304,7 +312,22 @@ const SITE_CONFIG = {
       playHaptic(hapticTypeFor(control));
     }, { passive: true });
 
-    /* Inputs vibrate once when their value changes, not on every keystroke. */
+    /* A short, rate-limited pulse accompanies real text entry without turning
+       fast typing into a continuous vibration. This covers static and dynamic
+       dialogs, newsletter fields, and editable controls across every page. */
+    document.addEventListener("input", event => {
+      if (!event.isTrusted || event.isComposing) return;
+      const target = event.target;
+      const control = target && target.closest ? target.closest(textEntrySelector) : null;
+      if (isUnavailable(control)) return;
+
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (now - lastTypingHapticAt < 60) return;
+      lastTypingHapticAt = now;
+      playHaptic("type");
+    }, { passive: true });
+
+    /* Non-text controls vibrate once when their value changes. */
     document.addEventListener("change", event => {
       const target = event.target;
       const control = target && target.closest ? target.closest(changeSelector) : null;
