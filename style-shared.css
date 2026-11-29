@@ -49,6 +49,7 @@ p { margin: 0 0 16px; }
 .site-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 11px 20px; border: 1px solid transparent; border-radius: 999px; font-weight: 700; text-align: center; }
 .site-button-primary { background: var(--kg-yellow); border-color: var(--kg-yellow); color: var(--kg-navy); }
 .site-button-secondary { background: #fff; border-color: var(--kg-line); color: var(--kg-navy); }
+
 .site-text-link { display: inline-flex; align-items: center; gap: 8px; color: var(--kg-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .site-skip { position: absolute; top: 8px; left: 8px; z-index: 10000; padding: 8px 12px; border-radius: 8px; background: #fff; color: var(--kg-blue); transform: translateY(-150%); }
 .site-skip:focus { transform: translateY(0); }

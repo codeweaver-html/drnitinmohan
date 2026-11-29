@@ -902,7 +902,6 @@ permalink: /faqs/
   let allPanels = originalPanels.slice();
   let clones = [];
   let activeIndex = 0;
-  let settledIndex = 0;
   let settledVisualIndex = 0;
   let framePending = false;
   let scrollEndTimer = 0;
@@ -910,10 +909,8 @@ permalink: /faqs/
   let isListView = false;
   let carouselReady = false;
 
-  function vibrate(pattern = 12) {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try { navigator.vibrate(pattern); } catch (_) { /* Haptics are optional. */ }
-    }
+  function vibrate(type = "toggle") {
+    if (typeof window.KGHaptics === "function") window.KGHaptics(type);
   }
 
   function centerTarget(panel) {
@@ -939,11 +936,9 @@ permalink: /faqs/
     if (panelHeight > 0) track.style.height = `${panelHeight}px`;
   }
 
-  function commitVisualIndex(visualIndex, useHaptics = true) {
+  function commitVisualIndex(visualIndex) {
     const nextIndex = realIndexFromVisual(visualIndex);
-    if (useHaptics && nextIndex !== settledIndex) vibrate([10, 18, 10]);
     activeIndex = nextIndex;
-    settledIndex = nextIndex;
     settledVisualIndex = visualIndex;
     updateCounter();
     updateViewportHeight(visualIndex);
@@ -959,7 +954,6 @@ permalink: /faqs/
     settledVisualIndex = allPanels.indexOf(panel);
     if (settledVisualIndex < 0) settledVisualIndex = activeIndex + 1;
     activeIndex = realIndexFromVisual(settledVisualIndex);
-    settledIndex = activeIndex;
     updateCounter();
     updateViewportHeight(settledVisualIndex);
   }
@@ -1029,12 +1023,13 @@ permalink: /faqs/
     requestUpdate();
   }
 
-  function snapToVisual(visualIndex) {
+  function snapToVisual(visualIndex, fromGesture = false) {
     if (isListView || snapInProgress) return;
     const boundedIndex = Math.max(0, Math.min(sectionCount + 1, visualIndex));
     const target = allPanels[boundedIndex];
     if (!target) return;
 
+    if (fromGesture) vibrate("toggle");
     commitVisualIndex(boundedIndex);
     const targetLeft = Math.max(0, centerTarget(target));
     snapInProgress = true;
@@ -1138,7 +1133,7 @@ permalink: /faqs/
 
     // Ignore the synthetic click that some browsers emit after a short swipe.
     suppressClickUntil = Date.now() + 350;
-    snapToVisual(settledVisualIndex + (deltaX < 0 ? 1 : -1));
+    snapToVisual(settledVisualIndex + (deltaX < 0 ? 1 : -1), true);
   }, true);
 
   window.addEventListener('pointercancel', () => { pointerGesture = null; }, true);
@@ -1165,7 +1160,7 @@ permalink: /faqs/
     }
 
     wheelLocked = true;
-    snapToVisual(settledVisualIndex + (delta > 0 ? 1 : -1));
+    snapToVisual(settledVisualIndex + (delta > 0 ? 1 : -1), true);
     wheelResetTimer = window.setTimeout(() => { wheelLocked = false; }, 420);
   }, { passive: false });
 
@@ -1182,7 +1177,6 @@ permalink: /faqs/
         event.preventDefault();
         item.open = !item.open;
         summary.setAttribute('aria-expanded', String(item.open));
-        vibrate(12);
         window.requestAnimationFrame(() => updateViewportHeight());
       });
     });
@@ -1199,13 +1193,11 @@ permalink: /faqs/
   listToggle.addEventListener('change', () => {
     isListView = listToggle.checked;
     display.classList.toggle('is-list-view', isListView);
-    vibrate(10);
     if (isListView) {
       window.clearTimeout(scrollEndTimer);
       snapInProgress = false;
       const visualIndex = nearestPanel();
       activeIndex = realIndexFromVisual(visualIndex);
-      settledIndex = activeIndex;
       removeLoop();
       resetPanelVisuals();
       viewport.setAttribute('aria-label', 'All frequently asked questions in one continuous list.');

@@ -253,19 +253,63 @@ const SITE_CONFIG = {
     }
   }
   function initHeaderFooterHaptics() {
-    if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+    /*
+      One delegated handler covers the shared header/footer and page-level
+      controls, including controls added after initial page rendering. The
+      Vibration API controls pulse duration, not motor intensity; the longer
+      patterns below are intentionally more noticeable than the former 8 ms tap.
+    */
+    const patterns = Object.freeze({
+      tap: 30,
+      toggle: [34, 18, 30],
+      action: [42, 22, 36]
+    });
+
+    const playHaptic = (type = "tap") => {
+      if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return false;
+      const pattern = patterns[type] || patterns.tap;
+      try { return navigator.vibrate(pattern); } catch (_) { return false; }
+    };
+
+    /* Expose the same safe helper for gesture-driven controls such as the FAQ carousel. */
+    window.KGHaptics = playHaptic;
+
     const interactiveSelector = [
-      "#site-header-mount a", "#site-header-mount button", "#site-header-mount summary",
-      "#site-footer-mount a", "#site-footer-mount button", "#site-footer-mount summary",
-      "main a[href]", "main button", "main summary", "main [role=button]",
-      ".floating-booking", ".image-viewer button", "dialog button"
+      "a[href]", "button", "summary", "[role=button]", "[role=tab]", "[role=switch]", "[data-haptic]"
     ].join(", ");
+    const changeSelector = [
+      "select", "input[type=checkbox]", "input[type=radio]", "input[type=range]",
+      "input[type=date]", "input[type=time]", "[role=switch]"
+    ].join(", ");
+
+    const isUnavailable = control => Boolean(
+      !control || control.disabled || control.getAttribute("aria-disabled") === "true" ||
+      control.closest("[inert]") || control.closest("[data-loop-clone]")
+    );
+
+    const hapticTypeFor = control => {
+      if (control.matches(
+        ".site-nav-trigger, .floating-booking, #appointment-trigger, #booking-submit, " +
+        ".appointment-option, .newsletter-submit, .faq-orbit-arrow, .site-back-to-top, " +
+        "#back-to-top, [data-haptic=action]"
+      )) return "action";
+      if (control.matches("summary, [role=switch], [role=tab], [data-haptic=toggle]")) return "toggle";
+      return "tap";
+    };
 
     document.addEventListener("click", event => {
       const target = event.target;
       const control = target && target.closest ? target.closest(interactiveSelector) : null;
-      if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
-      try { navigator.vibrate(8); } catch (_) {}
+      if (isUnavailable(control)) return;
+      playHaptic(hapticTypeFor(control));
+    }, { passive: true });
+
+    /* Inputs vibrate once when their value changes, not on every keystroke. */
+    document.addEventListener("change", event => {
+      const target = event.target;
+      const control = target && target.closest ? target.closest(changeSelector) : null;
+      if (isUnavailable(control)) return;
+      playHaptic(control.matches("input[type=checkbox], input[type=radio], [role=switch]") ? "toggle" : "tap");
     }, { passive: true });
   }
 
