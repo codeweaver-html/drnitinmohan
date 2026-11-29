@@ -56,8 +56,41 @@ permalink: /services/
       line-height: 1.6;
       overflow-wrap: break-word;
     }
+    .services-endoscopy-feature {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(230px, 290px);
+      align-items: center;
+      gap: clamp(18px, 4vw, 36px);
+      margin: 20px 0 30px;
+      padding: clamp(20px, 3vw, 30px);
+      border: 1px solid #dceaf5;
+      border-radius: 18px;
+      background: #fff;
+    }
+    .services-endoscopy-feature h2 {
+      margin: 0 0 12px;
+      color: var(--kg-blue, #005EB8);
+      font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+      line-height: 1.3;
+    }
+    .services-endoscopy-feature .services-endoscopy-copy > p:last-child {
+      margin: 0;
+      color: #455e70;
+      font-size: .9rem;
+      line-height: 1.7;
+    }
+    .services-endoscopy-visual { min-width: 0; margin: 0; text-align: center; }
+    .services-endoscopy-visual figcaption {
+      margin-top: 9px;
+      color: var(--kg-muted, #5d7080);
+      font-size: .72rem;
+      line-height: 1.45;
+    }
     .services-grid article li::marker { color: #0872c7; }
     @media (max-width: 680px) {
+      .services-endoscopy-feature { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+      .services-endoscopy-visual { grid-row: 2; }
+      .kg-endoscopy-animation { width: min(100%, 320px); }
       .services-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
       .services-grid article { padding: 18px 16px; }
     }
@@ -84,7 +117,68 @@ permalink: /services/
   <main id="site-main" class="site-main site-page-main">
     <div class="site-container">
       <div class="site-page-content" id="site-page-content" data-searchable>
-<h1>Services</h1><div class="services-grid">
+<h1>Services</h1>
+<section class="services-endoscopy-feature" aria-labelledby="services-endoscopy-heading">
+  <div class="services-endoscopy-copy">
+    <p class="site-eyebrow">Paediatric gastrointestinal procedures</p>
+    <h2 id="services-endoscopy-heading">A visual guide to gastrointestinal endoscopy</h2>
+    <p>This animation illustrates the endoscope&rsquo;s path through the oesophagus, stomach and bowel during selected gastrointestinal procedures.</p>
+  </div>
+  <figure class="services-endoscopy-visual">
+    <div class="kg-endoscopy-animation">
+      <svg viewBox="0 0 180 156" focusable="false" role="img" aria-labelledby="kg-endoscopy-title kg-endoscopy-description">
+            <title id="kg-endoscopy-title">Animated gastrointestinal endoscopy illustration</title>
+            <desc id="kg-endoscopy-description">An endoscope travels down the oesophagus, through the stomach and into the bowel.</desc>
+            <defs>
+              <radialGradient id="kgEndoscopyLamp"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#FFE98A"/><stop offset="1" stop-color="#FFE98A" stop-opacity="0"/></radialGradient>
+              <path id="kgEndoscopyOes" d="M64 0C64 26 66 38 74 50"/>
+              <path id="kgEndoscopyDuo" d="M78 96C62 96 50 102 50 112C50 120 56 124 66 124"/>
+              <path id="kgEndoscopyBowel" d="M66 124C74 118 82 130 90 124S106 118 114 124S130 130 138 124S146 124 148 125C156 126 156 138 148 138C140 144 132 132 124 138S108 144 100 138S84 132 76 138S64 142 60 144"/>
+              <path id="kgEndoscopyFull" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124C74 118 82 130 90 124S106 118 114 124S130 130 138 124S146 124 148 125C156 126 156 138 148 138C140 144 132 132 124 138S108 144 100 138S84 132 76 138S64 142 60 144"/>
+            </defs>
+
+            <use href="#kgEndoscopyOes" fill="none" stroke="#F2A99F" stroke-width="12.5" stroke-linecap="round"/>
+            <use href="#kgEndoscopyOes" fill="none" stroke="#FFD9D2" stroke-width="9" stroke-linecap="round"/>
+
+            <g class="fx stomach">
+              <path d="M68 44C78 30 108 30 120 50C132 72 122 100 98 104C88 106 80 102 76 98L80 90C88 92 94 90 94 84C94 72 82 62 74 54Z" fill="#FFD9D2" stroke="#F2A99F" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M104 44q10 4 14 14M112 80q-6 10-16 14" fill="none" stroke="#F2A99F" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+              <g fill="#7a3b3b"><ellipse class="fx blinkeye" cx="107" cy="66" rx="2" ry="2.4"/><ellipse class="fx blinkeye" cx="117" cy="66" rx="2" ry="2.4"/></g>
+              <path d="M107 73q5 5 10 0" fill="none" stroke="#7a3b3b" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="102" cy="72" r="2.6" fill="#FF8FA6" fill-opacity=".5"/><circle cx="122" cy="72" r="2.6" fill="#FF8FA6" fill-opacity=".5"/>
+            </g>
+
+            <use href="#kgEndoscopyDuo" fill="none" stroke="#F2A99F" stroke-width="12" stroke-linecap="round"/>
+            <use href="#kgEndoscopyDuo" fill="none" stroke="#FFD9D2" stroke-width="8.5" stroke-linecap="round"/>
+            <use href="#kgEndoscopyBowel" fill="none" stroke="#F2A99F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <use href="#kgEndoscopyBowel" fill="none" stroke="#FFD9D2" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <use class="flow" href="#kgEndoscopyBowel" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="8.5" stroke-dasharray="6 24"/>
+
+            <path pathLength="100" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124" fill="none" stroke="#0B2F55" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="0 100">
+              <animate attributeName="stroke-dasharray" values="0 100;100 100;100 100" keyTimes="0;.45;1" dur="6s" repeatCount="indefinite"/>
+            </path>
+            <path pathLength="100" d="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124" fill="none" stroke="#19C3B1" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 100">
+              <animate attributeName="stroke-dasharray" values="0 100;100 100;100 100" keyTimes="0;.45;1" dur="6s" repeatCount="indefinite"/>
+            </path>
+            <g>
+              <circle class="glow" r="13" fill="url(#kgEndoscopyLamp)"/><circle r="4" fill="#fff" stroke="#0B2F55" stroke-width="2"/>
+              <animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.45;1" path="M64 0C64 26 66 38 74 50C86 62 100 78 94 88C90 94 82 96 78 96C62 96 50 102 50 112C50 120 56 124 66 124"/>
+            </g>
+
+            <g opacity="0">
+              <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.25;.3;.93;1" dur="6s" repeatCount="indefinite"/>
+              <circle class="fx ping" r="9" fill="none" stroke="#fff" stroke-width="2.2"/>
+              <rect x="-10" y="-5.5" width="20" height="11" rx="5.5" fill="#FF8A5C" stroke="#0B2F55" stroke-width="1.4"/>
+              <path d="M0-5.5h-4.5a5.5 5.5 0 0 0 0 11H0z" fill="#fff"/>
+              <circle class="glow" cx="6.5" cy="0" r="2" fill="#0B2F55"/>
+              <animateMotion dur="6s" repeatCount="indefinite" calcMode="linear" rotate="auto" keyPoints="0;0;1;1" keyTimes="0;.25;.95;1"><mpath href="#kgEndoscopyFull"/></animateMotion>
+            </g>
+          </svg>
+    </div>
+    <figcaption>Illustrative animation of gastrointestinal endoscopy</figcaption>
+  </figure>
+</section>
+<div class="services-grid">
 <article><h2>1. Paediatric Gastrointestinal Procedures</h2><ul><li>Upper Gastrointestinal Endoscopy (UGIE)</li><li>Colonoscopy</li><li>Proctosigmoidoscopy</li><li>Endoscopic Variceal Ligation (EVL)</li><li>Endoscopic Dilatation</li><li>Double-Balloon Enteroscopy</li><li>Gastrointestinal Manometry</li><li>Oesophageal pH Monitoring (pH Metry)</li><li>Biofeedback Therapy</li></ul></article>
 <article><h2>2. Paediatric Hepatology Procedures and Investigations</h2><ul><li>FibroScan (Transient Elastography)</li><li>Liver Function Tests (LFT)</li><li>Total and Direct Bilirubin</li><li>AST (SGOT), ALT (SGPT), ALP and GGT</li><li>Serum Albumin and Total Protein</li><li>Serum Bile Acids</li><li>Hepatitis A and E IgM</li><li>Hepatitis B Surface Antigen and HBV DNA Quantification</li><li>Hepatitis C Antibody and HCV RNA Quantification</li><li>Liver Biopsy and Histopathological Examination</li><li>Autoimmune Liver Disease Investigations</li></ul></article>
 <article><h2>3. Pancreatic Investigations</h2><ul><li>Serum Amylase</li><li>Serum Lipase</li><li>CT Pancreatic Protocol, when clinically indicated</li></ul></article>

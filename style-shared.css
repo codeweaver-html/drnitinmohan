@@ -472,38 +472,43 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   height:auto;
   object-fit:contain;
 }
-.kg-whatsapp-transition-art {
+/* ===== PERMANENT ENDOSCOPY ILLUSTRATION ===== */
+.kg-endoscopy-animation {
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:10px 18px;
+  width:min(100%,270px);
+  min-height:210px;
+  margin-inline:auto;
+  padding:14px 18px;
   border-radius:24px;
   background:#005EB8;
-  box-shadow:0 8px 22px rgba(0,94,184,.28);
+  box-shadow:0 8px 22px rgba(0,94,184,.22);
 }
-.kg-whatsapp-transition-art svg {
+.kg-endoscopy-animation svg {
   display:block;
   width:min(230px,72vw);
   height:auto;
   overflow:visible;
 }
-.kg-whatsapp-transition-art .fx { transform-box:fill-box; transform-origin:center; }
-.kg-whatsapp-transition-art .glow { animation:kg-whatsapp-art-glow .8s ease-in-out infinite alternate; }
-@keyframes kg-whatsapp-art-glow { to { opacity:.5; } }
-.kg-whatsapp-transition-art .flow { animation:kg-whatsapp-art-flow 1.2s linear infinite; }
-@keyframes kg-whatsapp-art-flow { to { stroke-dashoffset:-30; } }
-.kg-whatsapp-transition-art .stomach { animation:kg-whatsapp-art-churn 2s ease-in-out infinite alternate; }
-@keyframes kg-whatsapp-art-churn { to { transform:scale(1.04,.97); } }
-.kg-whatsapp-transition-art .ping { animation:kg-whatsapp-art-ping 1.2s ease-out infinite; }
-@keyframes kg-whatsapp-art-ping {
+.kg-endoscopy-animation .fx { transform-box:fill-box; transform-origin:center; }
+.kg-endoscopy-animation .glow { animation:kg-endoscopy-art-glow .8s ease-in-out infinite alternate; }
+@keyframes kg-endoscopy-art-glow { to { opacity:.5; } }
+.kg-endoscopy-animation .flow { animation:kg-endoscopy-art-flow 1.2s linear infinite; }
+@keyframes kg-endoscopy-art-flow { to { stroke-dashoffset:-30; } }
+.kg-endoscopy-animation .stomach { animation:kg-endoscopy-art-churn 2s ease-in-out infinite alternate; }
+@keyframes kg-endoscopy-art-churn { to { transform:scale(1.04,.97); } }
+.kg-endoscopy-animation .ping { animation:kg-endoscopy-art-ping 1.2s ease-out infinite; }
+@keyframes kg-endoscopy-art-ping {
   0% { transform:scale(.3); opacity:.9; }
   100% { transform:scale(2); opacity:0; }
 }
-.kg-whatsapp-transition-art .blinkeye { animation:kg-whatsapp-art-blink 3s infinite; }
-@keyframes kg-whatsapp-art-blink {
+.kg-endoscopy-animation .blinkeye { animation:kg-endoscopy-art-blink 3s infinite; }
+@keyframes kg-endoscopy-art-blink {
   0%,92%,100% { transform:scaleY(1); }
   96% { transform:scaleY(.1); }
 }
+/* ===== END PERMANENT ENDOSCOPY ILLUSTRATION ===== */
 .kg-whatsapp-transition-message {
   margin:0;
   color:var(--kg-blue);
@@ -539,11 +544,11 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
 }
 @media (prefers-reduced-motion:reduce) {
   .kg-whatsapp-transition-content { animation:none; }
-  .kg-whatsapp-transition-art .glow,
-  .kg-whatsapp-transition-art .flow,
-  .kg-whatsapp-transition-art .stomach,
-  .kg-whatsapp-transition-art .ping,
-  .kg-whatsapp-transition-art .blinkeye,
+  .kg-endoscopy-animation .glow,
+  .kg-endoscopy-animation .flow,
+  .kg-endoscopy-animation .stomach,
+  .kg-endoscopy-animation .ping,
+  .kg-endoscopy-animation .blinkeye,
   .kg-whatsapp-transition-dots span { animation:none; }
   .kg-whatsapp-transition-dots span { opacity:1; }
 }
