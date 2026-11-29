@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v50";
+const CACHE_NAME = "kidsgastro-cache-v51";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -209,6 +209,33 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(networkFirst(request, event));
+    return;
+  }
+
+  /* Always verify the homepage Photo of the Month against the network first.
+     This prevents an older cached copy of the same versioned URL from masking
+     the current file. The previous cached image remains an offline fallback. */
+  const photoOfMonthPath = new URL("./assets/kidsgastro-event-nov.webp", APP_ROOT).pathname;
+  if (url.pathname === photoOfMonthPath && request.destination === "image") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok) {
+          await saveResponse(cache, request, response);
+          return response;
+        }
+        return (await cache.match(request)) || response;
+      } catch (_) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        return new Response("This image is unavailable while offline.", {
+          status: 504,
+          statusText: "Gateway Timeout",
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
     return;
   }
 
