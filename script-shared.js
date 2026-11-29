@@ -50,7 +50,7 @@ const SITE_CONFIG = {
     { label: "Publication", path: "/publications/" },
     { label: "Testimonials", path: "/testimonials/" },
     { label: "Gallery", path: "/gallery/" },
-    { label: "Contact Us", homeAnchor: "site-footer-mount" }
+    { label: "Contact Us", path: "/contact/" }
   ],
   content: {
     announcement: "OFFLINE APPOINTMENTS AVAILABLE RIGHT NOW. CLICK THE APPOINTMENT BUTTON BELOW TO PROCEED.",
@@ -115,7 +115,7 @@ const SITE_CONFIG = {
   const siteControlsRequest = startSiteControlsRequest();
   const feature = name => SITE_CONFIG.features[name] !== false;
   const EXISTING_HTML_PAGES = new Set([
-    "404", "about", "admin", "blog", "faqs", "gallery", "index",
+    "404", "about", "admin", "blog", "contact", "faqs", "gallery", "index",
     "publications", "services", "testimonials", "treatments", "updates"
   ]);
   const configuredBase = String(SITE_CONFIG.basePath || "/");
@@ -150,7 +150,7 @@ const SITE_CONFIG = {
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
-    const faviconUrl = `${asset("assets/kg%20logo.webp")}?v=20261122`;
+    const faviconUrl = `${asset("assets/kidsgastro-logo.webp")}?v=20261122`;
     const icons = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"]')];
     if (icons.length) {
       icons.forEach(icon => {
@@ -220,7 +220,7 @@ const SITE_CONFIG = {
     const loginAction = `<a class="site-nav-login" href="${escapeHtml(routePath("admin"))}" data-site-link>Login</a>`;
     return `<nav class="site-navigation" aria-label="Main navigation">
       <a class="site-brand" href="${escapeHtml(homeUrl())}" aria-label="KidsGastro home">
-        <img src="${asset("assets/kg%20logo.webp")}" alt="KidsGastro logo" width="54" height="54">
+        <img src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro logo" width="54" height="54">
         <span>${escapeHtml(SITE_CONFIG.content.brand)}</span>
       </a>
       <button class="site-nav-trigger" type="button" aria-controls="site-nav-links" aria-expanded="false" aria-label="Open navigation">
@@ -241,10 +241,10 @@ const SITE_CONFIG = {
       footerMount.innerHTML = `<footer class="site-footer">
         <div class="site-footer-contact"><div class="site-container site-footer-grid">
           <div><strong>${escapeHtml(SITE_CONFIG.content.hospital)}</strong><p>Hisar, Haryana · Appointment enquiries welcome</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
-          <div><strong>Phone</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a></div>
+          <div><strong>Contact</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a><a href="mailto:${escapeHtml(SITE_CONFIG.contact.email)}">${escapeHtml(SITE_CONFIG.contact.email)}</a><a href="${escapeHtml(routePath("contact"))}" data-site-link>Contact Us ↗</a></div>
           <div id="site-footer-share-mount"></div>
         </div></div>
-        <div class="site-container site-footer-bottom"><a class="site-footer-brand" href="${escapeHtml(homeUrl())}" aria-label="KidsGastro home"><img src="${asset("assets/kg%20logo.webp")}" alt="KidsGastro logo" width="50" height="50"><span>KidsGastro<small>Paediatric Gastroenterology · Dr. Nitin Mohan</small></span></a><p>${escapeHtml(SITE_CONFIG.content.footer)}</p><button class="site-back-to-top" type="button">Back to top ↑</button></div>
+        <div class="site-container site-footer-bottom"><a class="site-footer-brand" href="${escapeHtml(homeUrl())}" aria-label="KidsGastro home"><img src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro logo" width="50" height="50"><span>KidsGastro<small>Paediatric Gastroenterology · Dr. Nitin Mohan</small></span></a><p>${escapeHtml(SITE_CONFIG.content.footer)}</p><button class="site-back-to-top" type="button">Back to top ↑</button></div>
       </footer>`;
     }
   }
@@ -440,7 +440,7 @@ const SITE_CONFIG = {
     const resumeTicker = event => {
       if (event.pointerType === "mouse") return;
       window.clearTimeout(resumeTimer);
-      resumeTimer = window.setTimeout(() => ticker.classList.remove("is-paused"), 450);
+      resumeTimer = window.setTimeout(() => ticker.classList.remove("is-paused"), 250);
     };
 
     if ("PointerEvent" in window) {
@@ -601,7 +601,7 @@ const SITE_CONFIG = {
       transitionScreen.setAttribute("aria-live", "polite");
       transitionScreen.innerHTML = `
         <div class="kg-whatsapp-transition-content">
-          <img class="kg-whatsapp-transition-logo" src="${asset("assets/kg%20logo.webp")}" alt="KidsGastro" width="144" height="144" decoding="async">
+          <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="144" height="144" decoding="async">
           <p class="kg-whatsapp-transition-message">
             Opening WhatsApp
             <span class="kg-whatsapp-transition-dots" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -1607,7 +1607,7 @@ const SITE_CONFIG = {
         const current = ((track.scrollLeft % width) + width) % width;
         const next = current + direction * step;
         track.scrollLeft = next < 0 ? width + (next % width) : next % width;
-        pauseUntil = performance.now() + 400;
+        pauseUntil = performance.now() + 220;
       });
     });
 
@@ -1626,7 +1626,7 @@ const SITE_CONFIG = {
     const finishTouch = () => {
       if (!pausedByTouch) return;
       pausedByTouch = false;
-      pauseUntil = performance.now() + 450;
+      pauseUntil = performance.now() + 250;
     };
     track.addEventListener("pointerup", finishTouch, { passive: true });
     track.addEventListener("pointercancel", finishTouch, { passive: true });
@@ -1637,7 +1637,7 @@ const SITE_CONFIG = {
     track.addEventListener("focusout", () => {
       requestAnimationFrame(() => {
         pausedByFocus = track.contains(document.activeElement);
-        if (!pausedByFocus) pauseUntil = performance.now() + 200;
+        if (!pausedByFocus) pauseUntil = performance.now() + 120;
       });
     });
 
