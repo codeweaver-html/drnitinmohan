@@ -241,7 +241,7 @@ const SITE_CONFIG = {
       footerMount.innerHTML = `<footer class="site-footer">
         <div class="site-footer-contact"><div class="site-container site-footer-grid">
           <div><strong>${escapeHtml(SITE_CONFIG.content.hospital)}</strong><p>Hisar, Haryana · Appointment enquiries welcome</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
-          <div><strong>Contact</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a><a href="mailto:${escapeHtml(SITE_CONFIG.contact.email)}">${escapeHtml(SITE_CONFIG.contact.email)}</a><a href="${escapeHtml(routePath("contact"))}" data-site-link>Contact Us ↗</a></div>
+          <div><strong>Phone</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a></div>
           <div id="site-footer-share-mount"></div>
         </div></div>
         <div class="site-container site-footer-bottom"><a class="site-footer-brand" href="${escapeHtml(homeUrl())}" aria-label="KidsGastro home"><img src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro logo" width="50" height="50"><span>KidsGastro<small>Paediatric Gastroenterology · Dr. Nitin Mohan</small></span></a><p>${escapeHtml(SITE_CONFIG.content.footer)}</p><button class="site-back-to-top" type="button">Back to top ↑</button></div>
