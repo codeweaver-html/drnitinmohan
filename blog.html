@@ -136,6 +136,12 @@ body[data-site-page="blog"] .kg-blog-promo__bar {
 body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__bar {
   padding:10px clamp(12px,3vw,30px) calc(10px + env(safe-area-inset-bottom, 0px));
 }
+body[data-site-page="blog"] #floating-booking {
+  transition:translate var(--kg-blog-promo-transition);
+}
+body.kg-blog-promo-active[data-site-page="blog"] #floating-booking {
+  translate:0 calc(0px - var(--kg-blog-promo-bar) - env(safe-area-inset-bottom, 0px) - 12px);
+}
 body[data-site-page="blog"] .kg-blog-promo__message {
   margin:0;
   color:#fff;
@@ -176,7 +182,8 @@ body[data-site-page="blog"] .kg-blog-promo__message {
 }
 @media (prefers-reduced-motion:reduce) {
   body[data-site-page="blog"] .kg-blog-stage,
-  body[data-site-page="blog"] .kg-blog-promo:not([hidden]) { transition:none; }
+  body[data-site-page="blog"] .kg-blog-promo:not([hidden]),
+  body[data-site-page="blog"] #floating-booking { transition:none; }
 }
 .kg-blog-list time { color:var(--kg-muted); font-size:.76rem; }
 .kg-blog-card-details { margin-top:14px; }
