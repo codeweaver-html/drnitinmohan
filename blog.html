@@ -165,7 +165,7 @@ body[data-site-page="blog"] .kg-blog-promo__side > .kg-blog-promo__rocket {
   box-shadow:0 0 4px 1px var(--kg-firework-main, #fff);
   pointer-events:none;
   animation:kg-blog-rocket-rise-first 3s linear 1 both;
-  animation-delay:var(--kg-firework-delay, 0s);
+  animation-delay:var(--kg-firework-delay, 0.35s);
   animation-play-state:paused;
 }
 body[data-site-page="blog"] .kg-blog-promo__portrait,
@@ -178,7 +178,7 @@ body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__rocket::after {
   animation-play-state:running;
 }
 body[data-site-page="blog"] .kg-blog-promo__rocket--second-wave {
-  --kg-firework-delay:3s;
+  --kg-firework-delay:3.35s;
 }
 body[data-site-page="blog"] .kg-blog-promo__rocket--blue {
   --kg-firework-main:#55c8ff;
@@ -231,7 +231,7 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::before {
   background:linear-gradient(to bottom, var(--kg-firework-main), var(--kg-firework-secondary) 38%, transparent 100%);
   opacity:0;
   animation:kg-blog-rocket-trail-first 3s linear 1 both;
-  animation-delay:var(--kg-firework-delay, 0s);
+  animation-delay:var(--kg-firework-delay, 0.35s);
   animation-play-state:paused;
 }
 body[data-site-page="blog"] .kg-blog-promo__rocket::after {
@@ -248,7 +248,7 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
   opacity:0;
   transform:translate(-50%, -50%) scale(.05) rotate(-8deg);
   animation:kg-blog-rocket-burst-first 3s ease-out 1 both;
-  animation-delay:var(--kg-firework-delay, 0s);
+  animation-delay:var(--kg-firework-delay, 0.35s);
   animation-play-state:paused;
 }
 @keyframes kg-blog-rocket-rise-first {
