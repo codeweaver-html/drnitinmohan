@@ -519,30 +519,14 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   line-height:1.5;
   letter-spacing:-.01em;
 }
-.kg-whatsapp-transition-dots {
-  display:inline-flex;
-  min-height:10px;
-  align-items:center;
-  justify-content:center;
-  gap:5px;
-  margin-top:-8px;
+.kg-whatsapp-transition-loader {
+  display:block;
+  width:64px;
+  height:64px;
 }
-.kg-whatsapp-transition-dots span {
-  width:6px;
-  height:6px;
-  border-radius:50%;
-  background:var(--kg-blue);
-  animation:kg-whatsapp-loading-dot 1.05s ease-in-out infinite;
-}
-.kg-whatsapp-transition-dots span:nth-child(2) { animation-delay:150ms; }
-.kg-whatsapp-transition-dots span:nth-child(3) { animation-delay:300ms; }
 @keyframes kg-whatsapp-transition-enter {
   from { opacity:0; }
   to { opacity:1; }
-}
-@keyframes kg-whatsapp-loading-dot {
-  0%,60%,100% { opacity:.35; transform:translateY(0); }
-  30% { opacity:1; transform:translateY(-4px); }
 }
 @media (prefers-reduced-motion:reduce) {
   .kg-whatsapp-transition-content { animation:none; }
@@ -551,8 +535,8 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   .kg-endoscopy-animation .stomach,
   .kg-endoscopy-animation .ping,
   .kg-endoscopy-animation .blinkeye,
-  .kg-whatsapp-transition-dots span { animation:none; }
-  .kg-whatsapp-transition-dots span { opacity:1; }
+  .kg-whatsapp-transition-loader animate,
+  .kg-whatsapp-transition-loader animateTransform { display:none; }
 }
 /* ===== END WHATSAPP HANDOFF SCREEN ===== */
 

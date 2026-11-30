@@ -684,7 +684,7 @@ const SITE_CONFIG = {
       <div class="kg-whatsapp-transition-content">
         <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="112" height="112" decoding="async">
         <p class="kg-whatsapp-transition-message">Opening WhatsApp</p>
-        <span class="kg-whatsapp-transition-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <svg class="kg-whatsapp-transition-loader" width="64" height="64" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status" aria-label="Loading"><g><rect x="20" y="34" width="60" height="32" rx="16" fill="none" stroke="#005EB8" stroke-width="4.5"/><circle cx="36" cy="50" r="8.5" fill="#003087"><animate attributeName="cx" values="36;64;36" dur="1.5s" repeatCount="indefinite"/></circle><circle cx="64" cy="50" r="8.5" fill="#FFB81C"><animate attributeName="cx" values="64;36;64" dur="1.5s" repeatCount="indefinite"/></circle><animateTransform attributeName="transform" type="rotate" values="0 50 50;180 50 50;360 50 50" dur="3.0s" repeatCount="indefinite"/></g></svg>
       </div>`;
 
     function hideWhatsAppTransition() {
