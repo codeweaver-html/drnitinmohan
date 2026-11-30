@@ -244,7 +244,7 @@ const SITE_CONFIG = {
     if (footerMount) {
       footerMount.innerHTML = `<footer class="site-footer">
         <div class="site-footer-contact"><div class="site-container site-footer-grid">
-          <div><strong>${escapeHtml(SITE_CONFIG.content.hospital)}</strong><p>Hisar, Haryana · Appointment enquiries welcome</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
+          <div class="site-footer-location"><h3>Location</h3><strong>${escapeHtml(SITE_CONFIG.content.hospital)}</strong><p>Hisar, Haryana</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
           <div><strong>Phone</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a></div>
           <div id="site-footer-share-mount"></div>
         </div></div>
@@ -257,13 +257,13 @@ const SITE_CONFIG = {
       One delegated handler covers the shared header/footer and page-level
       controls, including controls added after initial page rendering. The
       Vibration API controls pulse duration, not motor intensity; the longer
-      patterns below are intentionally more noticeable than the former 8 ms tap.
+      patterns below use longer, more noticeable pulses than a light tap.
     */
     const patterns = Object.freeze({
-      tap: 30,
-      type: 18,
-      toggle: [34, 18, 30],
-      action: [42, 22, 36]
+      tap: 42,
+      type: 22,
+      toggle: [50, 20, 42],
+      action: [68, 26, 56]
     });
 
     const playHaptic = (type = "tap") => {
@@ -272,7 +272,7 @@ const SITE_CONFIG = {
       try { return navigator.vibrate(pattern); } catch (_) { return false; }
     };
 
-    /* Expose the same safe helper for gesture-driven controls such as the FAQ carousel. */
+    /* Expose the same safe helper for gesture-driven controls such as image viewing and carousel swipes. */
     window.KGHaptics = playHaptic;
 
     const interactiveSelector = [
@@ -298,8 +298,8 @@ const SITE_CONFIG = {
     const hapticTypeFor = control => {
       if (control.matches(
         ".site-nav-trigger, .floating-booking, #appointment-trigger, #booking-submit, " +
-        ".appointment-option, .newsletter-submit, .faq-orbit-arrow, .site-back-to-top, " +
-        "#back-to-top, [data-haptic=action]"
+        ".appointment-option, .booking-slot, .newsletter-submit, .faq-orbit-arrow, .site-back-to-top, " +
+        ".kg-viewable-image, #back-to-top, [data-haptic=action]"
       )) return "action";
       if (control.matches("summary, [role=switch], [role=tab], [data-haptic=toggle]")) return "toggle";
       return "tap";
@@ -412,6 +412,7 @@ const SITE_CONFIG = {
       if (event.key === "Escape" && nav.dataset.open === "true") {
         setNavOpen(false);
         trigger.focus();
+        window.KGHaptics?.("toggle");
       }
     });
   }
@@ -583,7 +584,10 @@ const SITE_CONFIG = {
       bookingBackdrop.hidden = true;
       dialog.before(bookingBackdrop);
     }
-    bookingBackdrop.addEventListener("click", () => closeBooking());
+    bookingBackdrop.addEventListener("click", () => {
+      window.KGHaptics?.("tap");
+      closeBooking();
+    });
 
     let floatingButton = document.getElementById("floating-booking");
     if (!floatingButton) {
@@ -647,7 +651,10 @@ const SITE_CONFIG = {
       button.addEventListener("click", closeDateRestrictionNotice);
     });
     dateRestrictionDialog.addEventListener("click", event => {
-      if (event.target === dateRestrictionDialog) closeDateRestrictionNotice();
+      if (event.target === dateRestrictionDialog) {
+        window.KGHaptics?.("tap");
+        closeDateRestrictionNotice();
+      }
     });
 
     let recaptchaWidget = null;
@@ -763,10 +770,13 @@ const SITE_CONFIG = {
     }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
     /* Keep the full published slot range visible on every selectable day.
-       Once a slot's start time has passed, show it as past even if it was booked.
-       Future booked slots remain distinctly labelled as booked. */
+       A slot remains available until its 30-minute interval has ended. After
+       that, show it as past even if it was also booked. */
     function allowedWindows() { return [[540,840],[960,1080]]; }
     function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
+    function hasSlotEnded(key, start, now = new Date()) {
+      return key === todayKey && start + 30 <= now.getHours() * 60 + now.getMinutes();
+    }
     function asClock(total) {
       const h24 = Math.floor(total / 60), min = total % 60, h = h24 % 12 || 12, period = h24 >= 12 ? "PM" : "AM";
       return { h, min, period, text: `${String(h).padStart(2,"0")}:${String(min).padStart(2,"0")}` };
@@ -784,7 +794,6 @@ const SITE_CONFIG = {
       if (slotHint) slotHint.textContent = key ? "Enter time." : "Enter date.";
       if (!key) return;
       const now = new Date();
-      const currentMinutes = now.getHours() * 60 + now.getMinutes();
       let displayedCount = 0;
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
@@ -799,7 +808,7 @@ const SITE_CONFIG = {
           displayedCount += 1;
 
           const booked = isBooked(key, mins);
-          const past = key === todayKey && mins < currentMinutes;
+          const past = hasSlotEnded(key, mins, now);
           if (past || booked) {
             option.disabled = true;
             const state = document.createElement("small");
@@ -970,9 +979,15 @@ const SITE_CONFIG = {
     dialog.addEventListener("close", finishClose);
     dialog.addEventListener("cancel", event => {
       event.preventDefault();
+      window.KGHaptics?.("toggle");
       closeBooking();
     });
-    dialog.addEventListener("click", event => { if (event.target === dialog) closeBooking(); });
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) {
+        window.KGHaptics?.("tap");
+        closeBooking();
+      }
+    });
     document.addEventListener("keydown", event => {
       if (!isDialogOpen()) return;
       if (event.key === "Escape") {
@@ -1202,7 +1217,7 @@ const SITE_CONFIG = {
         renderSlots(date);
         return;
       }
-      if (date === todayKey && start < new Date().getHours() * 60 + new Date().getMinutes()) {
+      if (hasSlotEnded(date, start)) {
         error.textContent = "That time has passed. Choose another time.";
         renderSlots(date);
         return;
@@ -1336,6 +1351,7 @@ const SITE_CONFIG = {
     const finishDrag = event => {
       if (!dragStart || dragStart.pointerId !== event.pointerId) return;
       suppressNextClick = dragStart.moved;
+      if (dragStart.moved) window.KGHaptics?.("action");
       dragStart = null;
     };
     button.addEventListener("pointerup", finishDrag);
@@ -1602,6 +1618,7 @@ const SITE_CONFIG = {
 
     let pausedByPointer = false;
     let pausedByTouch = false;
+    let touchStartX = null;
     let pausedByFocus = false;
     let pauseUntil = 0;
     let previousFrame = 0;
@@ -1709,17 +1726,30 @@ const SITE_CONFIG = {
     track.addEventListener("pointerdown", event => {
       if (event.pointerType === "touch" || event.pointerType === "pen") {
         pausedByTouch = true;
+        touchStartX = event.clientX;
         pauseUntil = 0;
       }
     }, { passive: true });
-    const finishTouch = () => {
+    const finishTouch = event => {
       if (!pausedByTouch) return;
+      const endX = Number.isFinite(event?.clientX)
+        ? event.clientX
+        : event?.changedTouches?.[0]?.clientX;
+      if (!String(event?.type || "").includes("cancel") && Number.isFinite(touchStartX) &&
+          Number.isFinite(endX) && Math.abs(endX - touchStartX) > 24) {
+        window.KGHaptics?.("tap");
+      }
+      touchStartX = null;
       pausedByTouch = false;
       pauseUntil = performance.now() + 250;
     };
     track.addEventListener("pointerup", finishTouch, { passive: true });
     track.addEventListener("pointercancel", finishTouch, { passive: true });
-    track.addEventListener("touchstart", () => { pausedByTouch = true; pauseUntil = 0; }, { passive: true });
+    track.addEventListener("touchstart", event => {
+      pausedByTouch = true;
+      touchStartX = event.touches?.[0]?.clientX ?? null;
+      pauseUntil = 0;
+    }, { passive: true });
     track.addEventListener("touchend", finishTouch, { passive: true });
     track.addEventListener("touchcancel", finishTouch, { passive: true });
     track.addEventListener("focusin", () => { pausedByFocus = true; });
@@ -1844,7 +1874,8 @@ const SITE_CONFIG = {
       image.style.cursor = zoom > 1 ? "zoom-out" : "zoom-in";
       if (level) level.textContent = `${Math.round(zoom * 100)}%`;
     }
-    function close() {
+    function close(withHaptic = false) {
+      if (withHaptic) window.KGHaptics?.("tap");
       viewer.hidden = true;
       image.removeAttribute("src");
       image.alt = "";
@@ -1885,17 +1916,20 @@ const SITE_CONFIG = {
           (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         open(target);
+        window.KGHaptics?.("action");
         return;
       }
-      if (event.key === "Escape" && !viewer.hidden) close();
+      if (event.key === "Escape" && !viewer.hidden) close(true);
     });
     closeButton.addEventListener("click", close);
     previousButton && previousButton.addEventListener("click", () => showImage(currentImageIndex - 1));
     nextButton && nextButton.addEventListener("click", () => showImage(currentImageIndex + 1));
     document.addEventListener("keydown", event => {
       if (viewer.hidden) return;
-      if (event.key === "ArrowLeft") showImage(currentImageIndex - 1);
-      if (event.key === "ArrowRight") showImage(currentImageIndex + 1);
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        showImage(currentImageIndex + (event.key === "ArrowLeft" ? -1 : 1));
+        window.KGHaptics?.("tap");
+      }
     });
     viewer.querySelector(".viewer-zoom-in").addEventListener("click", () => {
       zoom = Math.min(4, +(zoom + .25).toFixed(2)); updateZoom();
@@ -1909,8 +1943,9 @@ const SITE_CONFIG = {
     image.addEventListener("click", () => {
       if (zoom > 1) { zoom = 1; updateZoom(); }
       else { zoom = 1.25; updateZoom(); }
+      window.KGHaptics?.("tap");
     });
-    viewer.addEventListener("click", event => { if (event.target === viewer) close(); });
+    viewer.addEventListener("click", event => { if (event.target === viewer) close(true); });
   }
   /* ===== END BLOCK: GALLERY_LIGHTBOX ===== */
 

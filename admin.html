@@ -200,10 +200,10 @@ permalink: /admin/
           <label for="passphrase">Password</label>
           <div class="input-wrap">
             <input id="passphrase" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Password" required>
-            <button id="toggle-password" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            <button id="toggle-password" data-haptic="toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </div>
-        <button id="unlock" type="submit"><span class="button-label">Sign in</span><span aria-hidden="true" class="button-arrow">→</span></button>
+        <button id="unlock" data-haptic="action" type="submit"><span class="button-label">Sign in</span><span aria-hidden="true" class="button-arrow">→</span></button>
         <p id="error" role="alert" aria-live="polite"></p>
       </form>
       <div class="login-foot">
@@ -215,6 +215,40 @@ permalink: /admin/
     <p class="admin-home-wrap"><a class="admin-home" href="/">← Return to KidsGastro website</a></p>
   </main>
   <script>
+  /* This isolated login page does not load the shared bundle, so keep its
+     tactile feedback local while matching the site's shared haptic patterns. */
+  (() => {
+    const patterns = Object.freeze({
+      tap: 42,
+      type: 22,
+      toggle: [50, 20, 42],
+      action: [68, 26, 56]
+    });
+    const playHaptic = (kind = "tap") => {
+      if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return false;
+      try { return navigator.vibrate(patterns[kind] || patterns.tap); } catch (_) { return false; }
+    };
+    window.KGHaptics = playHaptic;
+    const selector = 'a[href], button, [role="button"], [data-haptic]';
+    let lastTypingHapticAt = -Infinity;
+    document.addEventListener("click", event => {
+      const control = event.target?.closest?.(selector);
+      if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
+      const kind = control.dataset.haptic === "action" ? "action"
+        : control.dataset.haptic === "toggle" ? "toggle" : "tap";
+      playHaptic(kind);
+    }, { passive: true });
+    document.addEventListener("input", event => {
+      if (!event.isTrusted || event.isComposing) return;
+      const control = event.target?.closest?.('input:not([type]), input[type="text"], input[type="password"], [contenteditable="true"]');
+      if (!control || control.disabled || control.readOnly) return;
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (now - lastTypingHapticAt < 60) return;
+      lastTypingHapticAt = now;
+      playHaptic("type");
+    }, { passive: true });
+  })();
+
   document.addEventListener("contextmenu", function (event) {
     event.preventDefault();
   });

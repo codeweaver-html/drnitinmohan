@@ -275,6 +275,8 @@
       const WORKER = (meta && meta.content || "").trim().replace(/\/+$/, "");
       const workerConfigured = /^https:\/\//i.test(WORKER) && !/YOUR-SCHEDULE-API|yourname\.workers\.dev/i.test(WORKER);
       const $ = id => document.getElementById(id);
+      const publishDialog = $("publish-dialog");
+      publishDialog?.addEventListener("cancel", () => window.KGHaptics?.("toggle"));
       const customToggle = $("custom-announcement-enabled");
       const customText = $("custom-announcement-text");
       const customWrap = $("custom-announcement-wrap");
