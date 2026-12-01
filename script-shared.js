@@ -845,23 +845,30 @@ const SITE_CONFIG = {
       return issues;
     }
 
+    let lastRenderedDateKey = null;
     function handleDateSelection() {
       const key = dateInput.value;
       refreshDateBounds();
       if (key && (key < todayKey || key > tomorrowKey)) {
         dateInput.value = "";
+        lastRenderedDateKey = "";
         renderSlots("");
         error.textContent = "";
         showDateRestrictionNotice();
         return;
       }
       error.textContent = "";
-      renderSlots(key);
+      /* Native date controls may emit both input and change for one selection.
+         Render only when the value actually changes; never rebuild slots on blur,
+         because tapping a slot naturally blurs the date field before click fires. */
+      if (key !== lastRenderedDateKey) {
+        renderSlots(key);
+        lastRenderedDateKey = key;
+      }
     }
 
     dateInput.addEventListener("input", handleDateSelection);
     dateInput.addEventListener("change", handleDateSelection);
-    dateInput.addEventListener("blur", handleDateSelection);
     form.addEventListener("input", () => { error.textContent = ""; });
 
     function finishClose() {
