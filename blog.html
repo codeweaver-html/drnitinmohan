@@ -384,6 +384,8 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
     // 0.18 seconds from opening to finale. Main shells and lighter support shots
     // alternate through sweeps, crossfire and centrepiece bursts for a constant
     // high-energy rhythm without a late-show pile-up.
+    // Staggered vertical pairs are layered into the cadence: the first shot leaves
+    // 110 ms before its partner and finishes higher, creating a repeating stepped pattern.
     // The two imperfect ignitions and the existing spark/bounce physics remain.
     const CHOREOGRAPHY = [
       { at:.18, origin:"bottom", x:.15, tx:.22, ty:.38, flight:.60, pattern:"ring", count:38, palette:"ice", power:.98 },
@@ -394,34 +396,43 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         echo:{ delay:.17, pattern:"ring", count:30, palette:"silver", power:.52 } },
 
       // A single uneven sputter interrupts the rhythm, then the crossfire resumes.
-      { at:1.08, origin:"bottom", x:.68, tx:.62, ty:.33, flight:.54, pattern:"ring", count:30, palette:"gold", power:.90 },
+      { at:1.01, origin:"bottom", x:.78, tx:.78, ty:.45, flight:.34, pattern:"", count:0, palette:"ice", power:.8, fallOnly:true },
+       { at:1.08, origin:"bottom", x:.68, tx:.62, ty:.33, flight:.54, pattern:"ring", count:30, palette:"gold", power:.90 },
       { at:1.26, origin:"left", launchY:.88, tx:.30, ty:.72, flight:.24, misfire:true, palette:"ember" },
       { at:1.44, origin:"left", launchY:.70, tx:.52, ty:.42, flight:.52, pattern:"peony", count:32, palette:"rose", power:.94 },
       { at:1.62, origin:"left", launchY:.74, tx:.65, ty:.39, flight:.60, pattern:"fan", count:36, palette:"cyan", power:1.00 },
       { at:1.80, origin:"bottom", x:.28, tx:.35, ty:.25, flight:.54, pattern:"double-ring", count:34, palette:"spectrum", power:.90 },
       { at:1.98, origin:"right", launchY:.74, tx:.35, ty:.39, flight:.60, pattern:"fan", count:36, palette:"violet", power:1.00 },
-      { at:2.16, origin:"right", launchY:.73, tx:.55, ty:.35, flight:.52, pattern:"fan", count:30, palette:"gold", power:.92 },
+      { at:2.07, origin:"bottom", x:.78, tx:.78, ty:.30, flight:.34, pattern:"", count:0, palette:"gold", power:.8, fallOnly:true },
+       { at:2.16, origin:"right", launchY:.73, tx:.55, ty:.35, flight:.52, pattern:"fan", count:30, palette:"gold", power:.92 },
+      { at:2.18, origin:"bottom", x:.22, tx:.22, ty:.46, flight:.34, pattern:"", count:0, palette:"gold", power:.8, fallOnly:true },
       { at:2.34, origin:"bottom", x:.23, tx:.28, ty:.30, flight:.60, pattern:"double-ring", count:46, palette:"violet", power:.98,
         echo:{ delay:.17, pattern:"peony", count:22, palette:"silver", power:.48 } },
       { at:2.52, origin:"bottom", x:.50, tx:.50, ty:.18, flight:.54, pattern:"starburst", count:38, palette:"cyan", power:.94 },
       { at:2.70, origin:"bottom", x:.77, tx:.72, ty:.30, flight:.60, pattern:"double-ring", count:46, palette:"ice", power:.98 },
       { at:2.88, origin:"left", launchY:.62, tx:.58, ty:.34, flight:.52, pattern:"crossette", count:28, palette:"violet", power:.92 },
       { at:3.06, origin:"left", launchY:.63, tx:.61, ty:.32, flight:.60, pattern:"crossette", count:36, palette:"rose", power:1.00 },
-      { at:3.24, origin:"bottom", x:.72, tx:.70, ty:.29, flight:.54, pattern:"ring", count:34, palette:"rose", power:.92 },
+      { at:3.15, origin:"bottom", x:.24, tx:.24, ty:.28, flight:.34, pattern:"", count:0, palette:"coral", power:.8, fallOnly:true },
+       { at:3.24, origin:"bottom", x:.72, tx:.70, ty:.29, flight:.54, pattern:"ring", count:34, palette:"rose", power:.92 },
+      { at:3.26, origin:"bottom", x:.76, tx:.76, ty:.44, flight:.34, pattern:"", count:0, palette:"coral", power:.8, fallOnly:true },
       { at:3.42, origin:"right", launchY:.63, tx:.39, ty:.32, flight:.60, pattern:"crossette", count:36, palette:"aurora", power:1.00 },
       { at:3.60, origin:"right", launchY:.63, tx:.44, ty:.30, flight:.52, pattern:"peony", count:32, palette:"ice", power:.92 },
       { at:3.78, origin:"bottom", x:.50, tx:.50, ty:.12, flight:.62, pattern:"palm", count:66, palette:"gold", power:1.18,
         echo:{ delay:.17, pattern:"crossette", count:26, palette:"silver", power:.58 } },
       { at:3.96, origin:"bottom", x:.35, tx:.40, ty:.27, flight:.54, pattern:"chrysanthemum", count:36, palette:"spectrum", power:.92 },
       { at:4.14, origin:"bottom", x:.12, tx:.19, ty:.38, flight:.60, pattern:"fan", count:30, palette:"coral", power:.94 },
-      { at:4.32, origin:"left", launchY:.72, tx:.55, ty:.36, flight:.52, pattern:"fan", count:30, palette:"violet", power:.92 },
+      { at:4.23, origin:"bottom", x:.76, tx:.76, ty:.30, flight:.34, pattern:"", count:0, palette:"cyan", power:.8, fallOnly:true },
+       { at:4.32, origin:"left", launchY:.72, tx:.55, ty:.36, flight:.52, pattern:"fan", count:30, palette:"violet", power:.92 },
+      { at:4.34, origin:"bottom", x:.24, tx:.24, ty:.45, flight:.34, pattern:"", count:0, palette:"cyan", power:.8, fallOnly:true },
       { at:4.50, origin:"bottom", x:.88, tx:.81, ty:.38, flight:.60, pattern:"fan", count:30, palette:"violet", power:.94 },
       { at:4.68, origin:"bottom", x:.63, tx:.62, ty:.26, flight:.54, pattern:"ring", count:32, palette:"ember", power:.94 },
       { at:4.86, origin:"left", launchY:.57, tx:.65, ty:.27, flight:.60, pattern:"peony", count:44, palette:"gold", power:1.04 },
       { at:5.04, origin:"right", launchY:.60, tx:.45, ty:.32, flight:.52, pattern:"fan", count:32, palette:"cyan", power:.92 },
       { at:5.22, origin:"right", launchY:.57, tx:.35, ty:.27, flight:.60, pattern:"peony", count:44, palette:"aurora", power:1.04,
         echo:{ delay:.17, pattern:"ring", count:34, palette:"silver", power:.56 } },
-      { at:5.40, origin:"bottom", x:.16, tx:.28, ty:.34, flight:.54, pattern:"willow", count:30, palette:"gold", power:.90 },
+      { at:5.31, origin:"bottom", x:.28, tx:.28, ty:.29, flight:.34, pattern:"", count:0, palette:"violet", power:.8, fallOnly:true },
+       { at:5.40, origin:"bottom", x:.16, tx:.28, ty:.34, flight:.54, pattern:"willow", count:30, palette:"gold", power:.90 },
+      { at:5.42, origin:"bottom", x:.72, tx:.72, ty:.45, flight:.34, pattern:"", count:0, palette:"violet", power:.8, fallOnly:true },
       { at:5.58, origin:"bottom", x:.28, tx:.30, ty:.32, flight:.60, pattern:"starburst", count:44, palette:"rose", power:1.00 },
 
       // The second misfire is deliberately on the opposite side and off-beat in height.
@@ -429,14 +440,18 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       { at:5.94, origin:"right", launchY:.82, tx:.73, ty:.68, flight:.23, misfire:true, palette:"ice" },
       { at:6.12, origin:"bottom", x:.38, tx:.40, ty:.27, flight:.54, pattern:"double-ring", count:34, palette:"silver", power:.92 },
       { at:6.30, origin:"bottom", x:.72, tx:.70, ty:.32, flight:.60, pattern:"starburst", count:44, palette:"ice", power:1.00 },
-      { at:6.48, origin:"right", launchY:.63, tx:.48, ty:.35, flight:.52, pattern:"peony", count:32, palette:"aurora", power:.92 },
+      { at:6.39, origin:"bottom", x:.72, tx:.72, ty:.30, flight:.34, pattern:"", count:0, palette:"rose", power:.8, fallOnly:true },
+       { at:6.48, origin:"right", launchY:.63, tx:.48, ty:.35, flight:.52, pattern:"peony", count:32, palette:"aurora", power:.92 },
+      { at:6.50, origin:"bottom", x:.28, tx:.28, ty:.45, flight:.34, pattern:"", count:0, palette:"rose", power:.8, fallOnly:true },
       { at:6.66, origin:"bottom", x:.17, tx:.29, ty:.24, flight:.62, pattern:"willow", count:44, palette:"gold", power:1.02,
         echo:{ delay:.17, pattern:"ring", count:30, palette:"silver", power:.50 } },
       { at:6.84, origin:"bottom", x:.62, tx:.62, ty:.25, flight:.54, pattern:"willow", count:32, palette:"gold", power:.92 },
       { at:7.02, origin:"bottom", x:.83, tx:.71, ty:.24, flight:.62, pattern:"willow", count:44, palette:"spectrum", power:1.02 },
       { at:7.20, origin:"left", launchY:.66, tx:.57, ty:.33, flight:.52, pattern:"fan", count:30, palette:"coral", power:.92 },
       { at:7.38, origin:"left", launchY:.66, tx:.60, ty:.34, flight:.60, pattern:"crossette", count:36, palette:"ember", power:1.00 },
-      { at:7.56, origin:"bottom", x:.32, tx:.40, ty:.25, flight:.54, pattern:"starburst", count:36, palette:"silver", power:.94 },
+      { at:7.47, origin:"bottom", x:.23, tx:.23, ty:.28, flight:.34, pattern:"", count:0, palette:"gold", power:.8, fallOnly:true },
+       { at:7.56, origin:"bottom", x:.32, tx:.40, ty:.25, flight:.54, pattern:"starburst", count:36, palette:"silver", power:.94 },
+      { at:7.58, origin:"bottom", x:.77, tx:.77, ty:.44, flight:.34, pattern:"", count:0, palette:"gold", power:.8, fallOnly:true },
       { at:7.74, origin:"right", launchY:.66, tx:.40, ty:.34, flight:.60, pattern:"crossette", count:36, palette:"cyan", power:1.00 },
       { at:7.92, origin:"right", launchY:.60, tx:.46, ty:.30, flight:.52, pattern:"crossette", count:30, palette:"cyan", power:.92 },
       { at:8.10, origin:"bottom", x:.50, tx:.50, ty:.10, flight:.62, pattern:"spiral", count:60, palette:"aurora", power:1.12,
@@ -444,7 +459,9 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       { at:8.28, origin:"bottom", x:.50, tx:.50, ty:.16, flight:.54, pattern:"palm", count:44, palette:"gold", power:.98,
         echo:{ delay:.13, pattern:"ring", count:24, palette:"silver", power:.46 } },
       { at:8.46, origin:"bottom", x:.13, tx:.20, ty:.35, flight:.60, pattern:"fan", count:28, palette:"ice", power:.92 },
-      { at:8.64, origin:"bottom", x:.82, tx:.78, ty:.28, flight:.54, pattern:"ring", count:30, palette:"rose", power:.88 },
+      { at:8.55, origin:"bottom", x:.77, tx:.77, ty:.29, flight:.34, pattern:"", count:0, palette:"ice", power:.8, fallOnly:true },
+       { at:8.64, origin:"bottom", x:.82, tx:.78, ty:.28, flight:.54, pattern:"ring", count:30, palette:"rose", power:.88 },
+      { at:8.66, origin:"bottom", x:.23, tx:.23, ty:.45, flight:.34, pattern:"", count:0, palette:"ice", power:.8, fallOnly:true },
       { at:8.82, origin:"bottom", x:.87, tx:.80, ty:.35, flight:.60, pattern:"fan", count:28, palette:"violet", power:.92 }
     ];
 
@@ -552,7 +569,6 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
 
     const fizzleMisfire = shell => {
       const colors = getPalette(shell.cue.palette);
-      flashes.push({ x:shell.x, y:shell.y, age:0, life:.10, radius:5.5 });
       for (let i = 0; i < 7; i++) {
         const angle = randomBetween(-Math.PI * .92, Math.PI * .92);
         const speed = randomBetween(12, 38);
@@ -603,11 +619,7 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       const count = Math.max(8, cue.count || 32);
       const maxSpeed = Math.min(canvasWidth * 1.42, canvasHeight * .34) * (cue.power || 1);
       const haloColor = colors[1] || "#ffffff";
-      flashes.push({ x, y, age:0, life:.20, radius:Math.min(canvasWidth * .34, 42) * (cue.power || 1) });
-      rings.push({ x, y, age:0, life:.52, radius:Math.min(canvasWidth * .46, 58) * (cue.power || 1), color:haloColor, width:1.15 });
-      if (pattern === "double-ring" || pattern === "chrysanthemum" || pattern === "starburst" || pattern === "brocade") {
-        rings.push({ x, y, age:.045, life:.62, radius:Math.min(canvasWidth * .34, 44) * (cue.power || 1), color:colors[2] || haloColor, width:.8 });
-      }
+      // No expanding flash/ring: keep the burst crisp and particle-led, not bubble-like.
 
       for (let i = 0; i < count; i++) {
         const angle = burstAngle(pattern, i, count);
@@ -745,7 +757,7 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
           if (!shell.misfire || Math.random() > .36) {
             addParticle(makeSpark(shell.x, shell.y, randomBetween(-12, 12), randomBetween(10, 26), {
               life:shell.misfire ? randomBetween(.12, .22) : randomBetween(.22, .36),
-              size:shell.misfire ? randomBetween(.65, 1.15) : randomBetween(1.1, 2.0),
+              size:shell.misfire ? randomBetween(.55, .9) : randomBetween(.72, 1.15),
               color:trailColors[Math.min(1, trailColors.length - 1)],
               gravityScale:.30,
               drag:.952,
@@ -759,6 +771,27 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         if (shell.age >= shell.flight) {
           if (shell.misfire) {
             fizzleMisfire(shell);
+          } else if (shell.cue.fallOnly) {
+            const colors = getPalette(shell.cue.palette);
+            const fallSpeed = randomBetween(42, 76);
+            addParticle(makeSpark(
+              shell.x, shell.y,
+              randomBetween(-18, 18), fallSpeed,
+              {
+                life:randomBetween(.72, 1.02),
+                size:randomBetween(.9, 1.35),
+                color:colors[1] || colors[0],
+                gravityScale:1.05,
+                drag:.991,
+                twinkle:true,
+                trail:true,
+                glow:true,
+                floorBounce:true,
+                bounceLimit:1,
+                bounceDamping:.24,
+                bounceFriction:.72
+              }
+            ));
           } else {
             createBurst(clamp(shell.x, 2, canvasWidth - 2), clamp(shell.y, 3, canvasHeight - 3), shell.cue, elapsedSec);
           }
@@ -892,51 +925,27 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         const tailX = shell.x - shell.vx / Math.max(1, speed) * 22;
         const tailY = shell.y - shell.vy / Math.max(1, speed) * 22;
         ctx.lineCap = "round";
-        ctx.strokeStyle = rgba(shell.color, .22);
-        ctx.lineWidth = 5.2;
+        ctx.strokeStyle = rgba(shell.color, .20);
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(shell.x, shell.y);
         ctx.lineTo(tailX, tailY);
         ctx.stroke();
-        ctx.strokeStyle = rgba(shell.color, .92);
-        ctx.lineWidth = 1.75;
+        ctx.strokeStyle = rgba(shell.color, .96);
+        ctx.lineWidth = 1.05;
         ctx.beginPath();
         ctx.moveTo(shell.x, shell.y);
         ctx.lineTo(tailX, tailY);
         ctx.stroke();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(shell.x, shell.y, 2.15, 0, Math.PI * 2);
+        ctx.arc(shell.x, shell.y, 1.15, 0, Math.PI * 2);
         ctx.fill();
       }
     };
 
     const drawFlashes = () => {
-      for (const flash of flashes) {
-        const progress = flash.age / flash.life;
-        const alpha = (1 - progress) * .48;
-        const radius = flash.radius * (.22 + progress * .78);
-        ctx.fillStyle = rgba("#ffffff", alpha * .72);
-        ctx.beginPath();
-        ctx.arc(flash.x, flash.y, Math.max(1, radius * .16), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = rgba("#e8f8ff", alpha);
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      for (const ring of rings) {
-        const progress = clamp(ring.age / ring.life, 0, 1);
-        const eased = 1 - Math.pow(1 - progress, 2.2);
-        const radius = Math.max(1, ring.radius * (.20 + eased * .80));
-        const alpha = Math.pow(1 - progress, 1.35) * .62;
-        ctx.strokeStyle = rgba(ring.color, alpha);
-        ctx.lineWidth = Math.max(.65, ring.width * (1 - progress * .35));
-        ctx.beginPath();
-        ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      // Deliberately empty: avoids the expanding circular "explosion bubble".
     };
 
     const drawGround = () => {
@@ -1054,7 +1063,7 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         ctx.globalCompositeOperation = "source-over";
 
         const choreographyFinished = cueIndex >= CHOREOGRAPHY.length;
-        if (!choreographyFinished || shells.length || delayedBursts.length || particles.length || flashes.length || rings.length || groundImpacts.length) {
+        if (!choreographyFinished || shells.length || delayedBursts.length || particles.length || groundImpacts.length) {
           rafId = window.requestAnimationFrame(stepPyro);
         } else {
           rafId = 0;
