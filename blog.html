@@ -364,6 +364,8 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
     let shells = [];
     let delayedBursts = [];
     let flashes = [];
+    let rings = [];
+    let groundImpacts = [];
 
     const PALETTES = {
       ice:      ["#ffffff", "#d9f7ff", "#76d9ff", "#249cff"],
@@ -373,58 +375,77 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       cyan:     ["#f5ffff", "#c3fff5", "#56e6d7", "#24aeca"],
       rose:     ["#fff7fd", "#ffd7ef", "#ff88c9", "#d95cff"],
       silver:   ["#ffffff", "#f1f7ff", "#b9d4f4", "#73a8e8"],
-      spectrum: ["#ffffff", "#ffe59a", "#7fe9ff", "#ff91c9", "#b69aff"]
+      spectrum: ["#ffffff", "#ffe59a", "#7fe9ff", "#ff91c9", "#b69aff"],
+      aurora:   ["#ffffff", "#d4fff2", "#69f0d2", "#6fbcff", "#b99aff"],
+      ember:    ["#fffef2", "#ffe0a1", "#ff9b59", "#ff5c78", "#fff0c9"]
     };
 
-    // Each timestamp launches a shell. Flight times are deliberately staggered;
-    // the resulting bursts form mirrored pairs, rings, fans, palms and a finale.
+    // WWE-style rapid-fire entrance cadence: launches are evenly spaced every
+    // 0.18 seconds from opening to finale. Main shells and lighter support shots
+    // alternate through sweeps, crossfire and centrepiece bursts for a constant
+    // high-energy rhythm without a late-show pile-up.
+    // The two imperfect ignitions and the existing spark/bounce physics remain.
     const CHOREOGRAPHY = [
-      { at:.18, origin:"bottom", x:.17, tx:.22, ty:.38, flight:.62, pattern:"ring", count:34, palette:"ice", power:.92 },
-      { at:.39, origin:"bottom", x:.83, tx:.78, ty:.31, flight:.66, pattern:"chrysanthemum", count:42, palette:"coral", power:1.02 },
-      { at:.92, origin:"bottom", x:.50, tx:.50, ty:.17, flight:.84, pattern:"willow", count:54, palette:"gold", power:1.12,
-        echo:{ delay:.25, pattern:"ring", count:26, palette:"silver", power:.56 } },
+      { at:.18, origin:"bottom", x:.15, tx:.22, ty:.38, flight:.60, pattern:"ring", count:38, palette:"ice", power:.98 },
+      { at:.36, origin:"bottom", x:.34, tx:.34, ty:.28, flight:.54, pattern:"chrysanthemum", count:32, palette:"coral", power:.90 },
+      { at:.54, origin:"bottom", x:.85, tx:.78, ty:.31, flight:.60, pattern:"chrysanthemum", count:44, palette:"ember", power:1.04 },
+      { at:.72, origin:"right", launchY:.78, tx:.42, ty:.44, flight:.52, pattern:"fan", count:30, palette:"cyan", power:.92 },
+      { at:.90, origin:"bottom", x:.50, tx:.50, ty:.20, flight:.62, pattern:"starburst", count:48, palette:"spectrum", power:1.06,
+        echo:{ delay:.17, pattern:"ring", count:30, palette:"silver", power:.52 } },
 
-      { at:1.52, origin:"left", launchY:.71, tx:.64, ty:.42, flight:.60, pattern:"fan", count:34, palette:"cyan", power:.92 },
-      { at:1.60, origin:"right", launchY:.71, tx:.36, ty:.42, flight:.60, pattern:"fan", count:34, palette:"violet", power:.92 },
+      // A single uneven sputter interrupts the rhythm, then the crossfire resumes.
+      { at:1.08, origin:"bottom", x:.68, tx:.62, ty:.33, flight:.54, pattern:"ring", count:30, palette:"gold", power:.90 },
+      { at:1.26, origin:"left", launchY:.88, tx:.30, ty:.72, flight:.24, misfire:true, palette:"ember" },
+      { at:1.44, origin:"left", launchY:.70, tx:.52, ty:.42, flight:.52, pattern:"peony", count:32, palette:"rose", power:.94 },
+      { at:1.62, origin:"left", launchY:.74, tx:.65, ty:.39, flight:.60, pattern:"fan", count:36, palette:"cyan", power:1.00 },
+      { at:1.80, origin:"bottom", x:.28, tx:.35, ty:.25, flight:.54, pattern:"double-ring", count:34, palette:"spectrum", power:.90 },
+      { at:1.98, origin:"right", launchY:.74, tx:.35, ty:.39, flight:.60, pattern:"fan", count:36, palette:"violet", power:1.00 },
+      { at:2.16, origin:"right", launchY:.73, tx:.55, ty:.35, flight:.52, pattern:"fan", count:30, palette:"gold", power:.92 },
+      { at:2.34, origin:"bottom", x:.23, tx:.28, ty:.30, flight:.60, pattern:"double-ring", count:46, palette:"violet", power:.98,
+        echo:{ delay:.17, pattern:"peony", count:22, palette:"silver", power:.48 } },
+      { at:2.52, origin:"bottom", x:.50, tx:.50, ty:.18, flight:.54, pattern:"starburst", count:38, palette:"cyan", power:.94 },
+      { at:2.70, origin:"bottom", x:.77, tx:.72, ty:.30, flight:.60, pattern:"double-ring", count:46, palette:"ice", power:.98 },
+      { at:2.88, origin:"left", launchY:.62, tx:.58, ty:.34, flight:.52, pattern:"crossette", count:28, palette:"violet", power:.92 },
+      { at:3.06, origin:"left", launchY:.63, tx:.61, ty:.32, flight:.60, pattern:"crossette", count:36, palette:"rose", power:1.00 },
+      { at:3.24, origin:"bottom", x:.72, tx:.70, ty:.29, flight:.54, pattern:"ring", count:34, palette:"rose", power:.92 },
+      { at:3.42, origin:"right", launchY:.63, tx:.39, ty:.32, flight:.60, pattern:"crossette", count:36, palette:"aurora", power:1.00 },
+      { at:3.60, origin:"right", launchY:.63, tx:.44, ty:.30, flight:.52, pattern:"peony", count:32, palette:"ice", power:.92 },
+      { at:3.78, origin:"bottom", x:.50, tx:.50, ty:.12, flight:.62, pattern:"palm", count:66, palette:"gold", power:1.18,
+        echo:{ delay:.17, pattern:"crossette", count:26, palette:"silver", power:.58 } },
+      { at:3.96, origin:"bottom", x:.35, tx:.40, ty:.27, flight:.54, pattern:"chrysanthemum", count:36, palette:"spectrum", power:.92 },
+      { at:4.14, origin:"bottom", x:.12, tx:.19, ty:.38, flight:.60, pattern:"fan", count:30, palette:"coral", power:.94 },
+      { at:4.32, origin:"left", launchY:.72, tx:.55, ty:.36, flight:.52, pattern:"fan", count:30, palette:"violet", power:.92 },
+      { at:4.50, origin:"bottom", x:.88, tx:.81, ty:.38, flight:.60, pattern:"fan", count:30, palette:"violet", power:.94 },
+      { at:4.68, origin:"bottom", x:.63, tx:.62, ty:.26, flight:.54, pattern:"ring", count:32, palette:"ember", power:.94 },
+      { at:4.86, origin:"left", launchY:.57, tx:.65, ty:.27, flight:.60, pattern:"peony", count:44, palette:"gold", power:1.04 },
+      { at:5.04, origin:"right", launchY:.60, tx:.45, ty:.32, flight:.52, pattern:"fan", count:32, palette:"cyan", power:.92 },
+      { at:5.22, origin:"right", launchY:.57, tx:.35, ty:.27, flight:.60, pattern:"peony", count:44, palette:"aurora", power:1.04,
+        echo:{ delay:.17, pattern:"ring", count:34, palette:"silver", power:.56 } },
+      { at:5.40, origin:"bottom", x:.16, tx:.28, ty:.34, flight:.54, pattern:"willow", count:30, palette:"gold", power:.90 },
+      { at:5.58, origin:"bottom", x:.28, tx:.30, ty:.32, flight:.60, pattern:"starburst", count:44, palette:"rose", power:1.00 },
 
-      { at:2.16, origin:"bottom", x:.25, tx:.27, ty:.28, flight:.72, pattern:"double-ring", count:46, palette:"violet", power:.92,
-        echo:{ delay:.20, pattern:"peony", count:18, palette:"silver", power:.42 } },
-      { at:2.34, origin:"bottom", x:.75, tx:.73, ty:.28, flight:.72, pattern:"double-ring", count:46, palette:"ice", power:.92,
-        echo:{ delay:.20, pattern:"peony", count:18, palette:"gold", power:.42 } },
-
-      { at:3.05, origin:"bottom", x:.50, tx:.50, ty:.14, flight:.89, pattern:"palm", count:62, palette:"gold", power:1.18,
-        echo:{ delay:.28, pattern:"crossette", count:22, palette:"silver", power:.58 } },
-
-      { at:3.88, origin:"bottom", x:.13, tx:.25, ty:.43, flight:.62, pattern:"fan", count:30, palette:"coral", power:.92 },
-      { at:3.97, origin:"bottom", x:.87, tx:.75, ty:.43, flight:.62, pattern:"fan", count:30, palette:"cyan", power:.92 },
-
-      { at:4.56, origin:"left", launchY:.58, tx:.65, ty:.29, flight:.63, pattern:"peony", count:42, palette:"gold", power:1.02 },
-      { at:4.64, origin:"right", launchY:.58, tx:.35, ty:.29, flight:.63, pattern:"peony", count:42, palette:"violet", power:1.02 },
-
-      { at:5.24, origin:"bottom", x:.50, tx:.50, ty:.22, flight:.76, pattern:"chrysanthemum", count:68, palette:"silver", power:1.16,
-        echo:{ delay:.22, pattern:"ring", count:42, palette:"gold", power:.62 } },
-
-      { at:6.00, origin:"bottom", x:.31, tx:.31, ty:.32, flight:.64, pattern:"ring", count:42, palette:"rose", power:.92 },
-      { at:6.13, origin:"bottom", x:.69, tx:.69, ty:.32, flight:.64, pattern:"ring", count:42, palette:"ice", power:.92 },
-      { at:6.75, origin:"bottom", x:.18, tx:.29, ty:.26, flight:.78, pattern:"willow", count:44, palette:"gold", power:.98 },
-      { at:6.88, origin:"bottom", x:.82, tx:.71, ty:.26, flight:.78, pattern:"willow", count:44, palette:"spectrum", power:.98 },
-
-      { at:7.42, origin:"left", launchY:.66, tx:.60, ty:.34, flight:.60, pattern:"crossette", count:38, palette:"coral", power:1.00 },
-      { at:7.50, origin:"right", launchY:.66, tx:.40, ty:.34, flight:.60, pattern:"crossette", count:38, palette:"cyan", power:1.00 },
-
-      // A four-shell fan rises in a tight cadence before the final layered salvo.
-      { at:8.03, origin:"bottom", x:.13, tx:.19, ty:.36, flight:.57, pattern:"fan", count:24, palette:"ice", power:.86 },
-      { at:8.11, origin:"bottom", x:.37, tx:.39, ty:.24, flight:.64, pattern:"fan", count:26, palette:"gold", power:.92 },
-      { at:8.19, origin:"bottom", x:.63, tx:.61, ty:.24, flight:.64, pattern:"fan", count:26, palette:"rose", power:.92 },
-      { at:8.27, origin:"bottom", x:.87, tx:.81, ty:.36, flight:.57, pattern:"fan", count:24, palette:"violet", power:.86 },
-
-      // Coordinated finale: three main shells, two crossfire shells, then a delayed crown.
-      { at:8.62, origin:"bottom", x:.20, tx:.24, ty:.22, flight:.62, pattern:"willow", count:48, palette:"gold", power:1.08 },
-      { at:8.67, origin:"bottom", x:.50, tx:.50, ty:.12, flight:.68, pattern:"chrysanthemum", count:78, palette:"spectrum", power:1.24,
-        echo:{ delay:.20, pattern:"double-ring", count:48, palette:"silver", power:.64 } },
-      { at:8.72, origin:"bottom", x:.80, tx:.76, ty:.22, flight:.62, pattern:"willow", count:48, palette:"cyan", power:1.08 },
-      { at:8.78, origin:"left", launchY:.56, tx:.58, ty:.29, flight:.53, pattern:"crossette", count:30, palette:"rose", power:.92 },
-      { at:8.82, origin:"right", launchY:.56, tx:.42, ty:.29, flight:.53, pattern:"crossette", count:30, palette:"ice", power:.92 }
+      // The second misfire is deliberately on the opposite side and off-beat in height.
+      { at:5.76, origin:"left", launchY:.70, tx:.58, ty:.36, flight:.52, pattern:"crossette", count:30, palette:"rose", power:.90 },
+      { at:5.94, origin:"right", launchY:.82, tx:.73, ty:.68, flight:.23, misfire:true, palette:"ice" },
+      { at:6.12, origin:"bottom", x:.38, tx:.40, ty:.27, flight:.54, pattern:"double-ring", count:34, palette:"silver", power:.92 },
+      { at:6.30, origin:"bottom", x:.72, tx:.70, ty:.32, flight:.60, pattern:"starburst", count:44, palette:"ice", power:1.00 },
+      { at:6.48, origin:"right", launchY:.63, tx:.48, ty:.35, flight:.52, pattern:"peony", count:32, palette:"aurora", power:.92 },
+      { at:6.66, origin:"bottom", x:.17, tx:.29, ty:.24, flight:.62, pattern:"willow", count:44, palette:"gold", power:1.02,
+        echo:{ delay:.17, pattern:"ring", count:30, palette:"silver", power:.50 } },
+      { at:6.84, origin:"bottom", x:.62, tx:.62, ty:.25, flight:.54, pattern:"willow", count:32, palette:"gold", power:.92 },
+      { at:7.02, origin:"bottom", x:.83, tx:.71, ty:.24, flight:.62, pattern:"willow", count:44, palette:"spectrum", power:1.02 },
+      { at:7.20, origin:"left", launchY:.66, tx:.57, ty:.33, flight:.52, pattern:"fan", count:30, palette:"coral", power:.92 },
+      { at:7.38, origin:"left", launchY:.66, tx:.60, ty:.34, flight:.60, pattern:"crossette", count:36, palette:"ember", power:1.00 },
+      { at:7.56, origin:"bottom", x:.32, tx:.40, ty:.25, flight:.54, pattern:"starburst", count:36, palette:"silver", power:.94 },
+      { at:7.74, origin:"right", launchY:.66, tx:.40, ty:.34, flight:.60, pattern:"crossette", count:36, palette:"cyan", power:1.00 },
+      { at:7.92, origin:"right", launchY:.60, tx:.46, ty:.30, flight:.52, pattern:"crossette", count:30, palette:"cyan", power:.92 },
+      { at:8.10, origin:"bottom", x:.50, tx:.50, ty:.10, flight:.62, pattern:"spiral", count:60, palette:"aurora", power:1.12,
+        echo:{ delay:.17, pattern:"double-ring", count:42, palette:"silver", power:.64 } },
+      { at:8.28, origin:"bottom", x:.50, tx:.50, ty:.16, flight:.54, pattern:"palm", count:44, palette:"gold", power:.98,
+        echo:{ delay:.13, pattern:"ring", count:24, palette:"silver", power:.46 } },
+      { at:8.46, origin:"bottom", x:.13, tx:.20, ty:.35, flight:.60, pattern:"fan", count:28, palette:"ice", power:.92 },
+      { at:8.64, origin:"bottom", x:.82, tx:.78, ty:.28, flight:.54, pattern:"ring", count:30, palette:"rose", power:.88 },
+      { at:8.82, origin:"bottom", x:.87, tx:.80, ty:.35, flight:.60, pattern:"fan", count:28, palette:"violet", power:.92 }
     ];
 
     const colorCache = new Map();
@@ -442,6 +463,7 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
 
     const randomBetween = (min, max) => min + Math.random() * (max - min);
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const getGroundY = () => Math.max(8, canvasHeight * .50);
 
     const syncCanvasSize = () => {
       const rect = promoSide.getBoundingClientRect();
@@ -467,23 +489,31 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
 
     const makeSpark = (x, y, vx, vy, options = {}) => {
       const life = options.life ?? randomBetween(.62, 1.02);
+      const size = options.size ?? randomBetween(1.0, 2.0);
       return {
         x, y, vx, vy,
         age:0,
         life,
         maxLife:life,
-        size:options.size ?? randomBetween(1.0, 2.0),
+        size,
         color:options.color || "#ffffff",
         gravityScale:options.gravityScale ?? .82,
         drag:options.drag ?? .986,
-        twinkle:options.twinkle ?? Math.random() > .55,
-        twinkleRate:options.twinkleRate ?? randomBetween(15, 27),
+        twinkle:options.twinkle ?? Math.random() > .48,
+        twinkleRate:options.twinkleRate ?? randomBetween(17, 31),
         phase:randomBetween(0, Math.PI * 2),
         splitAt:options.splitAt ?? 0,
         splitDone:false,
         crackle:options.crackle ?? false,
         crackled:false,
-        trail:options.trail ?? true
+        glow:options.glow ?? size >= 1.55,
+        trail:options.trail ?? true,
+        floorBounce:options.floorBounce ?? false,
+        groundSpray:options.groundSpray ?? false,
+        bounceCount:0,
+        bounceLimit:options.bounceLimit ?? 2,
+        bounceDamping:options.bounceDamping ?? .38,
+        bounceFriction:options.bounceFriction ?? .70
       };
     };
 
@@ -504,13 +534,45 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         sy = canvasHeight * (cue.launchY ?? .68);
       }
 
-      const vx = (tx - sx) / flight;
-      const vy = (ty - sy - .5 * gravity * flight * flight) / flight;
+      const misfire = Boolean(cue.misfire);
+      const vx = misfire
+        ? (cue.origin === "left" ? randomBetween(18, 46) : cue.origin === "right" ? randomBetween(-46, -18) : randomBetween(-18, 18))
+        : (tx - sx) / flight;
+      const vy = misfire
+        ? -randomBetween(canvasHeight * .16, canvasHeight * .24)
+        : (ty - sy - .5 * gravity * flight * flight) / flight;
       shells.push({
-        x:sx, y:sy, vx, vy, gravity, age:0, flight,
+        x:sx, y:sy, vx, vy, gravity, age:0,
+        flight:misfire ? flight : flight,
+        misfire,
         cue, bornAt:elapsedSec, trailClock:0,
         color:getPalette(cue.palette)[0]
       });
+    };
+
+    const fizzleMisfire = shell => {
+      const colors = getPalette(shell.cue.palette);
+      flashes.push({ x:shell.x, y:shell.y, age:0, life:.10, radius:5.5 });
+      for (let i = 0; i < 7; i++) {
+        const angle = randomBetween(-Math.PI * .92, Math.PI * .92);
+        const speed = randomBetween(12, 38);
+        addParticle(makeSpark(
+          shell.x + randomBetween(-1.5, 1.5),
+          shell.y + randomBetween(-1.5, 1.5),
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed + randomBetween(8, 22),
+          {
+            life:randomBetween(.22, .42),
+            size:randomBetween(.65, 1.15),
+            color:colors[Math.min(1 + (i % 2), colors.length - 1)],
+            gravityScale:1.12,
+            drag:.958,
+            twinkle:true,
+            trail:false,
+            glow:false
+          }
+        ));
+      }
     };
 
     const burstAngle = (pattern, index, count) => {
@@ -518,17 +580,18 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       const jitter = randomBetween(-.035, .035);
       if (pattern === "fan") return Math.PI + step * Math.PI + jitter;
       if (pattern === "palm") {
-        const arms = 10;
+        const arms = 12;
         const arm = index % arms;
         const withinArm = Math.floor(index / arms);
-        return (arm / arms) * Math.PI * 2 + (withinArm - 1.5) * .055 + jitter;
+        return (arm / arms) * Math.PI * 2 + (withinArm - 1.8) * .045 + jitter;
       }
       if (pattern === "double-ring") {
         const half = Math.max(1, Math.floor(count / 2));
         const local = index < half ? index : index - half;
         return (local / half) * Math.PI * 2 + jitter;
       }
-      if (pattern === "ring" || pattern === "chrysanthemum" || pattern === "willow") {
+      if (pattern === "spiral") return step * Math.PI * 6 + jitter;
+      if (pattern === "ring" || pattern === "starburst" || pattern === "chrysanthemum" || pattern === "willow" || pattern === "brocade") {
         return step * Math.PI * 2 + jitter;
       }
       return randomBetween(0, Math.PI * 2);
@@ -538,46 +601,64 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       const pattern = cue.pattern || "peony";
       const colors = getPalette(cue.palette);
       const count = Math.max(8, cue.count || 32);
-      const maxSpeed = Math.min(canvasWidth * 1.28, canvasHeight * .30) * (cue.power || 1);
-      flashes.push({ x, y, age:0, life:.16, radius:Math.min(canvasWidth * .28, 34) * (cue.power || 1) });
+      const maxSpeed = Math.min(canvasWidth * 1.42, canvasHeight * .34) * (cue.power || 1);
+      const haloColor = colors[1] || "#ffffff";
+      flashes.push({ x, y, age:0, life:.20, radius:Math.min(canvasWidth * .34, 42) * (cue.power || 1) });
+      rings.push({ x, y, age:0, life:.52, radius:Math.min(canvasWidth * .46, 58) * (cue.power || 1), color:haloColor, width:1.15 });
+      if (pattern === "double-ring" || pattern === "chrysanthemum" || pattern === "starburst" || pattern === "brocade") {
+        rings.push({ x, y, age:.045, life:.62, radius:Math.min(canvasWidth * .34, 44) * (cue.power || 1), color:colors[2] || haloColor, width:.8 });
+      }
 
       for (let i = 0; i < count; i++) {
         const angle = burstAngle(pattern, i, count);
-        let speedFactor = randomBetween(.64, 1.08);
-        let life = randomBetween(.68, 1.02);
+        let speedFactor = randomBetween(.68, 1.12);
+        let life = randomBetween(.72, 1.08);
         let gravityScale = .78;
-        let size = randomBetween(1.0, 1.85);
+        let size = randomBetween(1.0, 1.95);
         let splitAt = 0;
         let crackle = false;
+        let trail = true;
 
-        if (pattern === "willow") {
-          speedFactor *= .72;
-          life = randomBetween(1.02, 1.48);
-          gravityScale = 1.42;
-          size = randomBetween(1.1, 1.9);
-          crackle = i % 3 === 0;
+        if (pattern === "willow" || pattern === "brocade") {
+          speedFactor *= pattern === "brocade" ? randomBetween(.66, .88) : .72;
+          life = pattern === "brocade" ? randomBetween(1.28, 1.72) : randomBetween(1.08, 1.50);
+          gravityScale = pattern === "brocade" ? 1.26 : 1.40;
+          size = randomBetween(1.15, 2.05);
+          crackle = i % (pattern === "brocade" ? 2 : 3) === 0;
         } else if (pattern === "palm") {
-          speedFactor = randomBetween(.84, 1.16);
-          life = randomBetween(.92, 1.24);
+          speedFactor = randomBetween(.84, 1.18);
+          life = randomBetween(.96, 1.28);
           gravityScale = 1.12;
-          size = randomBetween(1.25, 2.0);
+          size = randomBetween(1.3, 2.15);
         } else if (pattern === "fan") {
-          speedFactor = randomBetween(.72, 1.02);
-          life = randomBetween(.62, .88);
-          gravityScale = .92;
+          speedFactor = randomBetween(.76, 1.08);
+          life = randomBetween(.64, .91);
+          gravityScale = .90;
         } else if (pattern === "crossette") {
-          speedFactor = randomBetween(.72, 1.08);
-          life = randomBetween(.66, .94);
-          splitAt = life * .46;
+          speedFactor = randomBetween(.74, 1.10);
+          life = randomBetween(.70, .98);
+          splitAt = life * .44;
         } else if (pattern === "double-ring") {
-          speedFactor *= i < Math.floor(count / 2) ? .72 : 1.08;
-          life = randomBetween(.72, 1.02);
+          speedFactor *= i < Math.floor(count / 2) ? .68 : 1.12;
+          life = randomBetween(.78, 1.08);
         } else if (pattern === "chrysanthemum") {
-          speedFactor = randomBetween(.78, 1.17);
-          life = randomBetween(.78, 1.12);
-          crackle = i % 5 === 0;
+          speedFactor = randomBetween(.84, 1.20);
+          life = randomBetween(.82, 1.18);
+          crackle = i % 4 === 0;
+          size = randomBetween(1.0, 2.1);
+        } else if (pattern === "starburst") {
+          speedFactor *= i % 2 === 0 ? 1.24 : .54;
+          life = randomBetween(.74, 1.04);
+          size = i % 2 === 0 ? randomBetween(1.45, 2.2) : randomBetween(.9, 1.35);
+          crackle = i % 7 === 0;
+        } else if (pattern === "spiral") {
+          speedFactor = randomBetween(.78, 1.04);
+          life = randomBetween(.82, 1.16);
+          gravityScale = .88;
+          size = randomBetween(1.1, 1.9);
         }
 
+        if ((pattern === "brocade" || pattern === "willow") && i % 4 === 1) trail = false;
         const speed = maxSpeed * speedFactor;
         const color = colors[i % colors.length];
         addParticle(makeSpark(
@@ -585,7 +666,52 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
           y + randomBetween(-1.5, 1.5),
           Math.cos(angle) * speed,
           Math.sin(angle) * speed,
-          { life, size, color, gravityScale, splitAt, crackle, trail:true }
+          { life, size, color, gravityScale, splitAt, crackle, trail, glow:true }
+        ));
+      }
+
+      // Fine pinprick glitter gives larger shells a lingering, sparkling edge.
+      if (pattern === "brocade" || pattern === "chrysanthemum" || pattern === "starburst") {
+        const glitterCount = Math.min(18, Math.round(count * .22));
+        for (let i = 0; i < glitterCount; i++) {
+          const angle = randomBetween(0, Math.PI * 2);
+          const speed = randomBetween(maxSpeed * .18, maxSpeed * .52);
+          addParticle(makeSpark(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, {
+            life:randomBetween(.48, .82), size:randomBetween(.55, 1.05),
+            color:colors[(i + 1) % colors.length], gravityScale:1.02,
+            drag:.978, twinkle:true, trail:false, glow:false
+          }));
+        }
+      }
+
+      // A few heavier ember fragments fall farther than the main burst and can
+      // make one or two small, diminishing skips along the lower edge.
+      const floorEmberCount = pattern === "brocade" || pattern === "palm" ? 4
+        : pattern === "chrysanthemum" || pattern === "willow" ? 2
+        : pattern === "starburst" ? 2
+        : pattern === "crossette" ? 1 : 0;
+      for (let i = 0; i < floorEmberCount; i++) {
+        const angle = randomBetween(Math.PI * .14, Math.PI * .86);
+        const speed = randomBetween(maxSpeed * .26, maxSpeed * .44);
+        addParticle(makeSpark(
+          x + randomBetween(-2, 2),
+          y + randomBetween(-2, 2),
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          {
+            life:randomBetween(1.25, 1.82),
+            size:randomBetween(.95, 1.55),
+            color:colors[i % colors.length],
+            gravityScale:1.20,
+            drag:.987,
+            twinkle:true,
+            trail:true,
+            glow:true,
+            floorBounce:true,
+            bounceLimit:2,
+            bounceDamping:.52,
+            bounceFriction:.78
+          }
         ));
       }
 
@@ -612,22 +738,30 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         shell.y += shell.vy * dt;
         shell.trailClock += dt;
 
-        if (shell.trailClock >= .032) {
+        const trailInterval = shell.misfire ? .055 : .022;
+        if (shell.trailClock >= trailInterval) {
           shell.trailClock = 0;
           const trailColors = getPalette(shell.cue.palette);
-          addParticle(makeSpark(shell.x, shell.y, randomBetween(-9, 9), randomBetween(8, 22), {
-            life:randomBetween(.18, .30),
-            size:randomBetween(1.0, 1.8),
-            color:trailColors[Math.min(1, trailColors.length - 1)],
-            gravityScale:.34,
-            drag:.955,
-            twinkle:true,
-            trail:false
-          }));
+          if (!shell.misfire || Math.random() > .36) {
+            addParticle(makeSpark(shell.x, shell.y, randomBetween(-12, 12), randomBetween(10, 26), {
+              life:shell.misfire ? randomBetween(.12, .22) : randomBetween(.22, .36),
+              size:shell.misfire ? randomBetween(.65, 1.15) : randomBetween(1.1, 2.0),
+              color:trailColors[Math.min(1, trailColors.length - 1)],
+              gravityScale:.30,
+              drag:.952,
+              twinkle:true,
+              trail:false,
+              glow:!shell.misfire
+            }));
+          }
         }
 
         if (shell.age >= shell.flight) {
-          createBurst(clamp(shell.x, 2, canvasWidth - 2), clamp(shell.y, 3, canvasHeight - 3), shell.cue, elapsedSec);
+          if (shell.misfire) {
+            fizzleMisfire(shell);
+          } else {
+            createBurst(clamp(shell.x, 2, canvasWidth - 2), clamp(shell.y, 3, canvasHeight - 3), shell.cue, elapsedSec);
+          }
           shells.splice(i, 1);
         }
       }
@@ -637,23 +771,23 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       const baseAngle = Math.atan2(p.vy, p.vx);
       const baseSpeed = Math.max(48, Math.hypot(p.vx, p.vy) * .34);
       const colors = [p.color, "#ffffff", "#ffe8ad", p.color];
-      for (let i = 0; i < 4; i++) {
-        const angle = baseAngle + (Math.PI * 2 * i / 4) + randomBetween(-.16, .16);
+      for (let i = 0; i < 5; i++) {
+        const angle = baseAngle + (Math.PI * 2 * i / 5) + randomBetween(-.18, .18);
         addParticle(makeSpark(p.x, p.y, Math.cos(angle) * baseSpeed, Math.sin(angle) * baseSpeed, {
-          life:randomBetween(.24, .42), size:randomBetween(.75, 1.25),
-          color:colors[i], gravityScale:1.08, drag:.974, twinkle:true, trail:false
+          life:randomBetween(.26, .46), size:randomBetween(.8, 1.4),
+          color:colors[i % colors.length], gravityScale:1.08, drag:.972, twinkle:true, trail:false, glow:true
         }));
       }
     };
 
     const crackleSpark = p => {
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const angle = randomBetween(0, Math.PI * 2);
-        const speed = randomBetween(24, 66);
+        const speed = randomBetween(28, 78);
         addParticle(makeSpark(p.x, p.y, Math.cos(angle) * speed, Math.sin(angle) * speed, {
-          life:randomBetween(.18, .34), size:randomBetween(.65, 1.05),
-          color:Math.random() > .35 ? "#fff5c7" : p.color,
-          gravityScale:1.25, drag:.96, twinkle:true, trail:false
+          life:randomBetween(.20, .38), size:randomBetween(.7, 1.2),
+          color:Math.random() > .30 ? "#fff7d5" : p.color,
+          gravityScale:1.22, drag:.958, twinkle:true, trail:false, glow:false
         }));
       }
     };
@@ -676,6 +810,59 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
+        const groundY = getGroundY();
+        if (p.floorBounce && p.y >= groundY && p.vy > 0) {
+          p.y = groundY;
+          const impactSpeed = Math.abs(p.vy);
+          const impactPower = clamp(impactSpeed / 250, .22, 1);
+          groundImpacts.push({
+            x:clamp(p.x, 2, canvasWidth - 2), y:groundY,
+            age:0, life:p.groundSpray ? .18 : .34,
+            color:p.color, power:impactPower
+          });
+
+          // The larger falling embers kick a few tiny fragments sideways across
+          // the surface. Those fragments make one very small skip, then fade.
+          if (!p.groundSpray && p.bounceCount === 0) {
+            for (let spark = 0; spark < 3; spark++) {
+              const direction = Math.random() > .5 ? 1 : -1;
+              addParticle(makeSpark(
+                p.x + randomBetween(-1, 1), groundY - .5,
+                direction * randomBetween(34, 78), -randomBetween(13, 31),
+                {
+                  life:randomBetween(.30, .48),
+                  size:randomBetween(.62, 1.02),
+                  color:Math.random() > .45 ? p.color : "#fff1c7",
+                  gravityScale:1.34,
+                  drag:.948,
+                  twinkle:true,
+                  trail:false,
+                  glow:false,
+                  floorBounce:true,
+                  groundSpray:true,
+                  bounceLimit:1,
+                  bounceDamping:.22,
+                  bounceFriction:.58
+                }
+              ));
+            }
+          }
+
+          if (p.bounceCount < p.bounceLimit && impactSpeed > 24) {
+            const damping = p.bounceCount === 0 ? p.bounceDamping : p.bounceDamping * .62;
+            p.vy = -impactSpeed * damping;
+            p.vx *= p.bounceFriction;
+            p.life *= .82;
+            p.bounceCount++;
+          } else {
+            p.vy = 0;
+            p.vx *= .34;
+            p.gravityScale = .16;
+            p.floorBounce = false;
+            p.life = Math.min(p.life, .22);
+          }
+        }
+
         if (!p.splitDone && p.splitAt > 0 && p.age >= p.splitAt) {
           p.splitDone = true;
           splitSpark(p);
@@ -689,23 +876,37 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         flashes[i].age += dt;
         if (flashes[i].age >= flashes[i].life) flashes.splice(i, 1);
       }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        rings[i].age += dt;
+        if (rings[i].age >= rings[i].life) rings.splice(i, 1);
+      }
+      for (let i = groundImpacts.length - 1; i >= 0; i--) {
+        groundImpacts[i].age += dt;
+        if (groundImpacts[i].age >= groundImpacts[i].life) groundImpacts.splice(i, 1);
+      }
     };
 
     const drawShells = () => {
       for (const shell of shells) {
         const speed = Math.hypot(shell.vx, shell.vy);
-        const tailX = shell.x - shell.vx / Math.max(1, speed) * 14;
-        const tailY = shell.y - shell.vy / Math.max(1, speed) * 14;
+        const tailX = shell.x - shell.vx / Math.max(1, speed) * 22;
+        const tailY = shell.y - shell.vy / Math.max(1, speed) * 22;
         ctx.lineCap = "round";
-        ctx.strokeStyle = rgba(shell.color, .72);
-        ctx.lineWidth = 2.1;
+        ctx.strokeStyle = rgba(shell.color, .22);
+        ctx.lineWidth = 5.2;
+        ctx.beginPath();
+        ctx.moveTo(shell.x, shell.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+        ctx.strokeStyle = rgba(shell.color, .92);
+        ctx.lineWidth = 1.75;
         ctx.beginPath();
         ctx.moveTo(shell.x, shell.y);
         ctx.lineTo(tailX, tailY);
         ctx.stroke();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(shell.x, shell.y, 1.8, 0, Math.PI * 2);
+        ctx.arc(shell.x, shell.y, 2.15, 0, Math.PI * 2);
         ctx.fill();
       }
     };
@@ -713,39 +914,89 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
     const drawFlashes = () => {
       for (const flash of flashes) {
         const progress = flash.age / flash.life;
-        const alpha = (1 - progress) * .42;
-        const radius = flash.radius * (.35 + progress * .65);
-        ctx.fillStyle = rgba("#ffffff", alpha);
+        const alpha = (1 - progress) * .48;
+        const radius = flash.radius * (.22 + progress * .78);
+        ctx.fillStyle = rgba("#ffffff", alpha * .72);
         ctx.beginPath();
-        ctx.arc(flash.x, flash.y, Math.max(1, radius * .20), 0, Math.PI * 2);
+        ctx.arc(flash.x, flash.y, Math.max(1, radius * .16), 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = rgba("#d9f4ff", alpha * .9);
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = rgba("#e8f8ff", alpha);
+        ctx.lineWidth = 1.45;
         ctx.beginPath();
         ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
         ctx.stroke();
+      }
+      for (const ring of rings) {
+        const progress = clamp(ring.age / ring.life, 0, 1);
+        const eased = 1 - Math.pow(1 - progress, 2.2);
+        const radius = Math.max(1, ring.radius * (.20 + eased * .80));
+        const alpha = Math.pow(1 - progress, 1.35) * .62;
+        ctx.strokeStyle = rgba(ring.color, alpha);
+        ctx.lineWidth = Math.max(.65, ring.width * (1 - progress * .35));
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    };
+
+    const drawGround = () => {
+      // An implied stage floor: only a faint pool of reflected blue light.
+      // No horizon, edge, stroke or visible floor line is drawn.
+      const y = getGroundY();
+      ctx.save();
+      const floorWash = ctx.createLinearGradient(0, y - 12, 0, canvasHeight);
+      floorWash.addColorStop(0, "rgba(76,176,255,.055)");
+      floorWash.addColorStop(.32, "rgba(76,176,255,.025)");
+      floorWash.addColorStop(1, "rgba(76,176,255,0)");
+      ctx.fillStyle = floorWash;
+      ctx.fillRect(0, y - 12, canvasWidth, Math.max(0, canvasHeight - y + 12));
+      ctx.restore();
+    };
+
+    const drawGroundImpacts = () => {
+      for (const impact of groundImpacts) {
+        const progress = clamp(impact.age / impact.life, 0, 1);
+        const fade = Math.pow(1 - progress, 1.45) * impact.power;
+        const spread = 3 + progress * (5 + impact.power * 7);
+        ctx.strokeStyle = rgba(impact.color, fade * .72);
+        ctx.lineWidth = Math.max(.55, 1.1 * (1 - progress));
+        ctx.beginPath();
+        ctx.ellipse(impact.x, impact.y, spread, .8 + progress * 1.4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = rgba("#fff5d6", fade * .55);
+        ctx.beginPath();
+        ctx.arc(impact.x, impact.y - .7, Math.max(.45, 1.35 * (1 - progress)), 0, Math.PI * 2);
+        ctx.fill();
       }
     };
 
     const drawParticles = now => {
       for (const p of particles) {
         const lifeRatio = clamp(p.life / p.maxLife, 0, 1);
-        const fadeIn = clamp(p.age / .055, 0, 1);
-        let alpha = Math.min(fadeIn, Math.pow(lifeRatio, .72));
+        const fadeIn = clamp(p.age / .045, 0, 1);
+        let alpha = Math.min(fadeIn, Math.pow(lifeRatio, .68));
         if (p.twinkle) {
-          alpha *= .58 + .42 * Math.abs(Math.sin(now * .001 * p.twinkleRate + p.phase));
+          alpha *= .50 + .50 * Math.abs(Math.sin(now * .001 * p.twinkleRate + p.phase));
         }
         if (alpha < .012) continue;
 
         const speed = Math.hypot(p.vx, p.vy);
-        const tailLength = p.trail ? clamp(speed * .021, 2.5, 15) : 1.5;
+        const tailLength = p.trail ? clamp(speed * .026, 2.8, 18) : 1.5;
         const norm = speed > .01 ? 1 / speed : 0;
         const tailX = p.x - p.vx * norm * tailLength;
         const tailY = p.y - p.vy * norm * tailLength;
 
+        if (p.glow && alpha > .10) {
+          ctx.fillStyle = rgba(p.color, alpha * .12);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(1.5, p.size * 2.3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.lineCap = "round";
-        ctx.strokeStyle = rgba(p.color, alpha * (p.trail ? .72 : .42));
-        ctx.lineWidth = Math.max(.65, p.size * .78);
+        ctx.strokeStyle = rgba(p.color, alpha * (p.trail ? .78 : .48));
+        ctx.lineWidth = Math.max(.7, p.size * .82);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(tailX, tailY);
@@ -753,12 +1004,12 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
 
         ctx.fillStyle = rgba(p.color, alpha);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, Math.max(.55, p.size * .66), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(.58, p.size * .68), 0, Math.PI * 2);
         ctx.fill();
-        if (p.size > 1.45 && alpha > .35) {
-          ctx.fillStyle = rgba("#ffffff", alpha * .78);
+        if (p.size > 1.35 && alpha > .30) {
+          ctx.fillStyle = rgba("#ffffff", alpha * .84);
           ctx.beginPath();
-          ctx.arc(p.x, p.y, .55, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, .62, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -795,13 +1046,15 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, canvasWidth, canvasHeight);
         ctx.globalCompositeOperation = "lighter";
+        drawGround();
         drawFlashes();
+        drawGroundImpacts();
         drawShells();
         drawParticles(now);
         ctx.globalCompositeOperation = "source-over";
 
         const choreographyFinished = cueIndex >= CHOREOGRAPHY.length;
-        if (!choreographyFinished || shells.length || delayedBursts.length || particles.length || flashes.length) {
+        if (!choreographyFinished || shells.length || delayedBursts.length || particles.length || flashes.length || rings.length || groundImpacts.length) {
           rafId = window.requestAnimationFrame(stepPyro);
         } else {
           rafId = 0;
@@ -822,6 +1075,8 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       shells = [];
       delayedBursts = [];
       flashes = [];
+      rings = [];
+      groundImpacts = [];
       if (ctx && pyroCanvas.width && pyroCanvas.height) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, pyroCanvas.width, pyroCanvas.height);
