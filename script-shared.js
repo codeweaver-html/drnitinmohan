@@ -538,7 +538,7 @@ const SITE_CONFIG = {
             <input id="booking-date" name="date" type="hidden" required>
             <div class="booking-date-control-wrap">
               <div class="booking-date-control">
-                <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
+                <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
                 <button type="button" class="booking-calendar-toggle" aria-label="Open calendar" aria-controls="booking-calendar" aria-expanded="false">
                   <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
@@ -955,6 +955,29 @@ const SITE_CONFIG = {
       renderDateCalendar();
     }
 
+    function setMaskedDateDisplay(digitsValue, caretDigitCount) {
+      const digits = String(digitsValue || "").replace(/\D/g, "").slice(0, 8);
+      let formatted = digits.slice(0, 2);
+      if (digits.length >= 2) formatted += "/";
+      if (digits.length > 2) formatted += digits.slice(2, 4);
+      if (digits.length >= 4) formatted += "/";
+      if (digits.length > 4) formatted += digits.slice(4, 8);
+
+      dateDisplay.value = formatted;
+      const beforeCaret = Math.min(Math.max(0, caretDigitCount), digits.length);
+      let caret = beforeCaret;
+      if (digits.length >= 2 && beforeCaret >= 2) caret += 1;
+      if (digits.length >= 4 && beforeCaret >= 4) caret += 1;
+      dateDisplay.setSelectionRange(caret, caret);
+    }
+
+    function maskDateDisplayInput() {
+      const value = dateDisplay.value;
+      const selectionStart = dateDisplay.selectionStart == null ? value.length : dateDisplay.selectionStart;
+      const digitsBeforeCaret = value.slice(0, selectionStart).replace(/\D/g, "").length;
+      setMaskedDateDisplay(value, digitsBeforeCaret);
+    }
+
     function syncTypedDate(showRestrictionNotice = true) {
       const entered = dateDisplay.value.trim();
       if (!entered) {
@@ -1008,7 +1031,32 @@ const SITE_CONFIG = {
       if (dateCalendar.hidden) renderDateCalendar();
       setCalendarOpen(dateCalendar.hidden);
     });
+    dateDisplay.addEventListener("keydown", event => {
+      if ((event.key !== "Backspace" && event.key !== "Delete") ||
+          dateDisplay.selectionStart !== dateDisplay.selectionEnd) return;
+
+      const value = dateDisplay.value;
+      const caret = dateDisplay.selectionStart;
+      const digits = value.replace(/\D/g, "");
+
+      if (event.key === "Backspace" && caret > 0 && value[caret - 1] === "/") {
+        const digitsBeforeCaret = value.slice(0, caret).replace(/\D/g, "").length;
+        if (digitsBeforeCaret > 0) {
+          event.preventDefault();
+          const nextDigits = digits.slice(0, digitsBeforeCaret - 1) + digits.slice(digitsBeforeCaret);
+          setMaskedDateDisplay(nextDigits, digitsBeforeCaret - 1);
+        }
+      } else if (event.key === "Delete" && value[caret] === "/") {
+        const digitsBeforeCaret = value.slice(0, caret).replace(/\D/g, "").length;
+        if (digitsBeforeCaret < digits.length) {
+          event.preventDefault();
+          const nextDigits = digits.slice(0, digitsBeforeCaret) + digits.slice(digitsBeforeCaret + 1);
+          setMaskedDateDisplay(nextDigits, digitsBeforeCaret);
+        }
+      }
+    });
     dateDisplay.addEventListener("input", () => {
+      maskDateDisplayInput();
       dateInput.value = "";
       lastRenderedDateKey = "";
       renderSlots("");
