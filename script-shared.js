@@ -525,6 +525,8 @@ const SITE_CONFIG = {
       initialTrigger.setAttribute("aria-disabled", "true");
     }
 
+    const bookingLoaderSvg = `<svg class="kg-whatsapp-transition-loader" width="64" height="64" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="kg-whatsapp-transition-loader-orbit"><rect x="20" y="34" width="60" height="32" rx="16" fill="none" stroke="#005EB8" stroke-width="4.5"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-blue" cx="32" cy="50" r="8.5" fill="#003087"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-gold" cx="68" cy="50" r="8.5" fill="#FFB81C"/></g></svg>`;
+
     const bookingMarkup = `
       <form id="booking-form" class="booking-form" novalidate>
         <div class="booking-head"><h2 id="kg-rb-booking-heading">Enter details</h2><button type="button" class="dialog-close" data-close-booking aria-label="Close appointment form">×</button></div>
@@ -534,13 +536,21 @@ const SITE_CONFIG = {
           <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
             <span class="booking-date-title" id="booking-date-title">Preferred date</span>
             <input id="booking-date" name="date" type="hidden" required>
-            <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar"></div>
-            <small class="booking-date-hint">Only today and tomorrow are available. All other dates are disabled.</small>
+            <div class="booking-date-control-wrap">
+              <div class="booking-date-control">
+                <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
+                <button type="button" class="booking-calendar-toggle" aria-label="Open calendar" aria-controls="booking-calendar" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar" hidden></div>
+            </div>
           </div>
           <label class="booking-time-field">Preferred time (30-minute slots)
             <input id="booking-time" name="time" type="hidden" required>
             <div id="booking-slot-grid" class="booking-slot-grid" role="group" tabindex="-1" aria-label="Available 30-minute appointment slots"></div>
             <small id="booking-slot-hint" class="booking-slot-hint" aria-live="polite">Enter a date.</small>
+            <div id="booking-slot-idle" class="booking-slot-idle" aria-hidden="true">${bookingLoaderSvg}</div>
           </label>
         </div>
         <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
@@ -591,14 +601,17 @@ const SITE_CONFIG = {
     const trigger = document.getElementById("appointment-trigger");
     const options = document.getElementById("appointment-options");
     const dateInput = dialog.querySelector("#booking-date");
+    const dateDisplay = dialog.querySelector("#booking-date-display");
     const dateCalendar = dialog.querySelector("#booking-calendar");
+    const dateCalendarToggle = dialog.querySelector(".booking-calendar-toggle");
     const datePicker = dialog.querySelector("#booking-date-picker");
     const timeInput = dialog.querySelector("#booking-time");
     const slotGrid = dialog.querySelector("#booking-slot-grid");
     const slotHint = dialog.querySelector("#booking-slot-hint");
+    const slotIdle = dialog.querySelector("#booking-slot-idle");
     const error = dialog.querySelector("#booking-error");
     const submit = dialog.querySelector("#booking-submit");
-    if (!form || !dateInput || !dateCalendar || !datePicker || !timeInput || !slotGrid || !error || !submit) return;
+    if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !slotGrid || !error || !submit) return;
 
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
     if (!dateRestrictionDialog) {
@@ -623,7 +636,8 @@ const SITE_CONFIG = {
         dateRestrictionDialog.removeAttribute("open");
       }
       if (isDialogOpen() && datePicker.isConnected) {
-        dateCalendar.querySelector(".booking-calendar-day.is-available")?.focus();
+        if (dateCalendar.hidden) dateDisplay.focus({ preventScroll: true });
+        else dateCalendar.querySelector(".booking-calendar-day.is-available")?.focus();
       }
     }
 
@@ -674,7 +688,7 @@ const SITE_CONFIG = {
       <div class="kg-whatsapp-transition-content">
         <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="112" height="112" decoding="async">
         <p class="kg-whatsapp-transition-message">Opening WhatsApp</p>
-        <svg class="kg-whatsapp-transition-loader" width="64" height="64" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status" aria-label="Loading"><g class="kg-whatsapp-transition-loader-orbit"><rect x="20" y="34" width="60" height="32" rx="16" fill="none" stroke="#005EB8" stroke-width="4.5"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-blue" cx="36" cy="50" r="8.5" fill="#003087"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-gold" cx="64" cy="50" r="8.5" fill="#FFB81C"/></g></svg>
+        ${bookingLoaderSvg}
       </div>`;
 
     function hideWhatsAppTransition() {
@@ -707,6 +721,32 @@ const SITE_CONFIG = {
     let today = new Date();
     let tomorrow = new Date(today);
     const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const formatDateForDisplay = key => {
+      const [year, month, day] = key.split("-");
+      return `${day}/${month}/${year}`;
+    };
+    const parseDateDisplay = value => {
+      const input = String(value || "").trim();
+      let year, month, day, match;
+      if ((match = input.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/))) {
+        day = Number(match[1]);
+        month = Number(match[2]);
+        year = Number(match[3]);
+      } else if ((match = input.match(/^(\d{2})(\d{2})(\d{4})$/))) {
+        day = Number(match[1]);
+        month = Number(match[2]);
+        year = Number(match[3]);
+      } else if ((match = input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+        year = Number(match[1]);
+        month = Number(match[2]);
+        day = Number(match[3]);
+      } else {
+        return "";
+      }
+      const parsed = new Date(year, month - 1, day);
+      if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return "";
+      return dateKey(parsed);
+    };
     let todayKey = "";
     let tomorrowKey = "";
     function refreshDateBounds() {
@@ -722,44 +762,32 @@ const SITE_CONFIG = {
     }
 
     function renderDateCalendar() {
-      const year = today.getFullYear();
-      const month = today.getMonth();
-      const firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const tomorrowCrossesMonth = tomorrow.getFullYear() !== year || tomorrow.getMonth() !== month;
-      const dayCount = daysInMonth + (tomorrowCrossesMonth ? 1 : 0);
-      const monthTitle = today.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-      const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-      const cells = [];
+      const dateChoices = [
+        { key: todayKey, label: "Today", value: today },
+        { key: tomorrowKey, label: "Tomorrow", value: tomorrow }
+      ];
 
-      for (let i = 0; i < firstDayOffset; i += 1) {
-        cells.push('<span class="booking-calendar-empty" aria-hidden="true"></span>');
-      }
+      const cards = dateChoices.map(choice => {
+        const selected = dateInput.value === choice.key;
+        const spokenDate = choice.value.toLocaleDateString("en-IN", {
+          weekday: "long", day: "numeric", month: "long", year: "numeric"
+        });
+        const compactDate = choice.value.toLocaleDateString("en-IN", {
+          weekday: "short", day: "numeric", month: "short"
+        });
+        const classes = ["booking-calendar-day", "is-available", selected ? "is-selected" : ""]
+          .filter(Boolean).join(" ");
+        const tabIndex = selected || (!dateInput.value && choice.key === todayKey) ? 0 : -1;
 
-      for (let day = 1; day <= dayCount; day += 1) {
-        const value = new Date(year, month, day);
-        const key = dateKey(value);
-        const available = key === todayKey || key === tomorrowKey;
-        const selected = dateInput.value === key;
-        const otherMonth = value.getMonth() !== month;
-        const label = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : "Unavailable";
-        const dayText = otherMonth ? `${day} ${value.toLocaleDateString("en-IN", { month: "short" })}` : String(day);
-        const classes = ["booking-calendar-day", available ? "is-available" : "is-unavailable", selected ? "is-selected" : "", key === todayKey ? "is-today" : "", key === tomorrowKey ? "is-tomorrow" : ""].filter(Boolean).join(" ");
-        const sublabel = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : "";
-        cells.push(`<button type="button" class="${classes}" data-date="${key}" aria-label="${label}, ${value.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}" aria-pressed="${selected}"${available ? "" : " disabled"}><span class="booking-calendar-day-number">${dayText}</span>${sublabel ? `<small>${sublabel}</small>` : ""}</button>`);
-      }
-
-      while ((cells.length % 7) !== 0) {
-        cells.push('<span class="booking-calendar-empty" aria-hidden="true"></span>');
-      }
+        return `<button type="button" class="${classes}" data-date="${choice.key}" role="radio" aria-label="${choice.label}, ${spokenDate}" aria-checked="${selected}" tabindex="${tabIndex}"><span class="booking-calendar-day-label">${choice.label}</span><span class="booking-calendar-day-date">${compactDate}</span><span class="booking-calendar-day-value">${formatDateForDisplay(choice.key)}</span></button>`;
+      }).join("");
 
       dateCalendar.innerHTML = `
         <div class="booking-calendar-heading">
-          <span class="booking-calendar-month">${monthTitle}</span>
-          <span class="booking-calendar-availability">2 dates available</span>
+          <span class="booking-calendar-title">Choose your preferred date</span>
+          <span class="booking-calendar-availability"><span aria-hidden="true"></span>2 days available</span>
         </div>
-        <div class="booking-calendar-weekdays" aria-hidden="true">${weekdays.map(day => `<span>${day}</span>`).join("")}</div>
-        <div class="booking-calendar-days">${cells.join("")}</div>`;
+        <div class="booking-calendar-options" role="radiogroup" aria-label="Available appointment dates">${cards}</div>`;
     }
 
     refreshDateBounds();
@@ -816,6 +844,7 @@ const SITE_CONFIG = {
       timeInput.disabled = !key;
       selectedTimeText = "";
       if (slotHint) slotHint.textContent = key ? "Enter time." : "Enter date.";
+      if (slotIdle) slotIdle.hidden = Boolean(key);
       if (!key) return;
       const now = new Date();
       let displayedCount = 0;
@@ -880,7 +909,13 @@ const SITE_CONFIG = {
       const issues = [];
       if (!patientName) issues.push({ message: "Enter the patient name.", id: "booking-patient-name" });
       if (!patientAge) issues.push({ message: "Enter the patient age.", id: "booking-patient-age" });
-      if (!date || date < todayKey || date > tomorrowKey) issues.push({ message: "Choose a date from today or the next day.", id: "booking-date-picker" });
+      if (!date || date < todayKey || date > tomorrowKey) {
+        const typedDateIsMalformed = dateDisplay.value.trim() && !parseDateDisplay(dateDisplay.value);
+        issues.push({
+          message: typedDateIsMalformed ? "Enter a valid date in DD/MM/YYYY format." : "Choose a date from today or the next day.",
+          id: "booking-date-display"
+        });
+      }
       const selectedMinutes = Number(timeInput.value);
       if (!timeInput.value || !Number.isFinite(selectedMinutes) || isBooked(date, selectedMinutes)) {
         issues.push({ message: "Choose an available time.", id: "booking-slot-grid" });
@@ -889,11 +924,20 @@ const SITE_CONFIG = {
     }
 
     let lastRenderedDateKey = null;
+    function setCalendarOpen(open) {
+      const isOpen = Boolean(open);
+      dateCalendar.hidden = !isOpen;
+      dateCalendarToggle.setAttribute("aria-expanded", String(isOpen));
+      datePicker.classList.toggle("is-calendar-open", isOpen);
+      dateCalendarToggle.setAttribute("aria-label", isOpen ? "Close calendar" : "Open calendar");
+    }
+
     function handleDateSelection() {
-      const key = dateInput.value;
       refreshDateBounds();
+      const key = dateInput.value;
       if (key && (key < todayKey || key > tomorrowKey)) {
         dateInput.value = "";
+        dateDisplay.value = "";
         lastRenderedDateKey = "";
         renderSlots("");
         renderDateCalendar();
@@ -911,31 +955,102 @@ const SITE_CONFIG = {
       renderDateCalendar();
     }
 
+    function syncTypedDate(showRestrictionNotice = true) {
+      const entered = dateDisplay.value.trim();
+      if (!entered) {
+        dateInput.value = "";
+        lastRenderedDateKey = "";
+        renderSlots("");
+        return false;
+      }
+
+      const key = parseDateDisplay(entered);
+      if (!key) {
+        dateInput.value = "";
+        lastRenderedDateKey = "";
+        renderSlots("");
+        error.textContent = "Enter a valid date in DD/MM/YYYY format.";
+        return false;
+      }
+
+      refreshDateBounds();
+      if (key < todayKey || key > tomorrowKey) {
+        dateInput.value = "";
+        dateDisplay.value = "";
+        lastRenderedDateKey = "";
+        renderSlots("");
+        if (showRestrictionNotice) showDateRestrictionNotice();
+        return false;
+      }
+
+      dateInput.value = key;
+      dateDisplay.value = formatDateForDisplay(key);
+      handleDateSelection();
+      setCalendarOpen(false);
+      return true;
+    }
+
     function selectCalendarDate(dayButton) {
       if (!dayButton || dayButton.disabled) return;
       const key = dayButton.dataset.date;
       if (key !== todayKey && key !== tomorrowKey) return;
       dateInput.value = key;
-      /* Keep the hidden form control, progress tracking and booking logic in
-         sync immediately; there is deliberately no separate date confirmation. */
+      dateDisplay.value = formatDateForDisplay(key);
+      /* Apply the date immediately; no separate confirmation button is needed. */
       dateInput.dispatchEvent(new Event("input", { bubbles: true }));
       dateInput.dispatchEvent(new Event("change", { bubbles: true }));
       handleDateSelection();
-      dateCalendar.querySelector(`button[data-date="${key}"]`)?.focus({ preventScroll: true });
+      setCalendarOpen(false);
+      dateDisplay.focus({ preventScroll: true });
     }
+
+    dateCalendarToggle.addEventListener("click", () => {
+      if (dateCalendar.hidden) renderDateCalendar();
+      setCalendarOpen(dateCalendar.hidden);
+    });
+    dateDisplay.addEventListener("input", () => {
+      dateInput.value = "";
+      lastRenderedDateKey = "";
+      renderSlots("");
+    });
+    dateDisplay.addEventListener("change", () => {
+      if (dateDisplay.value.trim()) syncTypedDate(true);
+      else syncTypedDate(false);
+    });
+    document.addEventListener("click", event => {
+      if (!datePicker.contains(event.target) && !dateCalendar.hidden) setCalendarOpen(false);
+    });
 
     /* Touch and pen users get the selection on pointer release itself, so the
        date is applied as soon as the tap completes. Click remains the fallback
        for mouse and keyboard activation. */
+    dateCalendar.addEventListener("keydown", event => {
+      if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
+      const currentButton = event.target.closest(".booking-calendar-day.is-available");
+      if (!currentButton) return;
+      const choices = Array.from(dateCalendar.querySelectorAll(".booking-calendar-day.is-available"));
+      const currentIndex = choices.indexOf(currentButton);
+      if (currentIndex < 0 || choices.length < 2) return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+      const nextButton = choices[(currentIndex + step + choices.length) % choices.length];
+      selectCalendarDate(nextButton);
+    });
+
     dateCalendar.addEventListener("pointerup", event => {
       if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
       const dayButton = event.target.closest("button[data-date]");
       if (!dayButton || dayButton.disabled) return;
       selectCalendarDate(dayButton);
+      dayButton.dataset.selectedByPointer = "true";
     });
     dateCalendar.addEventListener("click", event => {
       const dayButton = event.target.closest("button[data-date]");
       if (!dayButton || dayButton.disabled) return;
+      if (dayButton.dataset.selectedByPointer) {
+        delete dayButton.dataset.selectedByPointer;
+        return;
+      }
       selectCalendarDate(dayButton);
       window.KGHaptics?.("tap");
     });
@@ -979,6 +1094,7 @@ const SITE_CONFIG = {
       hideWhatsAppTransition();
       lastOpener = opener || null;
       form.reset();
+      setCalendarOpen(false);
       refreshDateBounds();
       error.textContent = "";
       selectedTimeText = "";
@@ -1049,6 +1165,13 @@ const SITE_CONFIG = {
     document.addEventListener("keydown", event => {
       if (!isDialogOpen()) return;
       if (event.key === "Escape") {
+        if (!dateCalendar.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          setCalendarOpen(false);
+          dateCalendarToggle.focus();
+          return;
+        }
         event.preventDefault();
         /* Preserve the existing Escape-close analytics hook as the dialog
            is intentionally opened non-modally for the Google challenge layer. */
@@ -1256,6 +1379,7 @@ const SITE_CONFIG = {
       event.preventDefault();
       if (requestInProgress) return;
       error.textContent = "";
+      syncTypedDate(false);
       refreshDateBounds();
       const patientName = dialog.querySelector("#booking-patient-name").value.trim();
       const patientAge = dialog.querySelector("#booking-patient-age").value.trim();
