@@ -153,134 +153,19 @@ body[data-site-page="blog"] .kg-blog-promo__bar > * {
   position:relative;
   z-index:1;
 }
-body[data-site-page="blog"] .kg-blog-promo__side > .kg-blog-promo__rocket {
+body[data-site-page="blog"] .kg-blog-promo__pyro-canvas {
   position:absolute;
+  inset:0;
   z-index:2;
-  left:var(--kg-firework-x, 50%);
-  bottom:var(--kg-firework-start, 34%);
-  width:3px;
-  height:3px;
-  border-radius:50%;
-  background:var(--kg-firework-core, #fff);
-  box-shadow:0 0 4px 1px var(--kg-firework-main, #fff);
+  display:block;
+  width:100%;
+  height:100%;
   pointer-events:none;
-  animation:kg-blog-rocket-rise-first 3s linear 1 both;
-  animation-delay:var(--kg-firework-delay, 0.65s);
-  animation-play-state:paused;
+  overflow:hidden;
 }
 body[data-site-page="blog"] .kg-blog-promo__portrait,
 body[data-site-page="blog"] .kg-blog-promo__vertical-title {
   z-index:3;
-}
-body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__rocket,
-body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__rocket::before,
-body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__rocket::after {
-  animation-play-state:running;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--second-wave {
-  --kg-firework-delay:3.65s;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--blue {
-  --kg-firework-main:#55c8ff;
-  --kg-firework-secondary:#d8f6ff;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--coral {
-  --kg-firework-main:#ff654f;
-  --kg-firework-secondary:#ffd37d;
-  --kg-firework-core:#fff2d5;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--pink {
-  --kg-firework-main:#f15fc8;
-  --kg-firework-secondary:#ffd5f5;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--gold {
-  --kg-firework-main:#ffbd45;
-  --kg-firework-secondary:#fff1a2;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--violet {
-  --kg-firework-main:#ae78ff;
-  --kg-firework-secondary:#e8d6ff;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--cyan {
-  --kg-firework-main:#43e4d4;
-  --kg-firework-secondary:#d5fff8;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--red {
-  --kg-firework-main:#ff456f;
-  --kg-firework-secondary:#ffbd79;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket--lavender {
-  --kg-firework-main:#8e8dff;
-  --kg-firework-secondary:#e1dcff;
-  --kg-firework-core:#fff;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket::before {
-  content:"";
-  position:absolute;
-  top:100%;
-  left:1px;
-  width:1.5px;
-  height:clamp(18px, 3.8vh, 30px);
-  border-radius:2px;
-  background:linear-gradient(to bottom, var(--kg-firework-main), var(--kg-firework-secondary) 38%, transparent 100%);
-  opacity:0;
-  animation:kg-blog-rocket-trail-first 3s linear 1 both;
-  animation-delay:var(--kg-firework-delay, 0.65s);
-  animation-play-state:paused;
-}
-body[data-site-page="blog"] .kg-blog-promo__rocket::after {
-  content:"";
-  position:absolute;
-  top:50%;
-  left:50%;
-  width:clamp(54px, 14vw, 66px);
-  height:clamp(54px, 14vw, 66px);
-  border-radius:50%;
-  background:
-    radial-gradient(circle, rgba(255,255,255,.22) 0 .8%, var(--kg-firework-main) 1.6% 3%, transparent 5%),
-    repeating-conic-gradient(from 0deg, transparent 0deg 3deg, var(--kg-firework-main) 3deg 4.2deg, transparent 4.2deg 9deg, var(--kg-firework-secondary) 9deg 9.8deg, transparent 9.8deg 16deg);
-  opacity:0;
-  transform:translate(-50%, -50%) scale(.05) rotate(-8deg);
-  animation:kg-blog-rocket-burst-first 3s ease-out 1 both;
-  animation-delay:var(--kg-firework-delay, 0.65s);
-  animation-play-state:paused;
-}
-@keyframes kg-blog-rocket-rise-first {
-  0% {
-    bottom:var(--kg-firework-start, 34%);
-    background:var(--kg-firework-core, #fff);
-    box-shadow:0 0 4px 1px var(--kg-firework-main, #fff);
-  }
-  16.6667% {
-    bottom:var(--kg-firework-target, 86%);
-    background:var(--kg-firework-core, #fff);
-    box-shadow:0 0 4px 1px var(--kg-firework-main, #fff);
-  }
-  16.68%, 100% {
-    bottom:var(--kg-firework-target, 86%);
-    background:transparent;
-    box-shadow:none;
-  }
-}
-@keyframes kg-blog-rocket-trail-first {
-  0% { opacity:0; }
-  2%, 15.8% { opacity:.98; }
-  17%, 100% { opacity:0; }
-}
-@keyframes kg-blog-rocket-burst-first {
-  0%, 16.65% { opacity:0; transform:translate(-50%, -50%) scale(.05) rotate(-8deg); }
-  16.667% { opacity:.82; transform:translate(-50%, -50%) scale(.48) rotate(-5deg); }
-  24% { opacity:.88; transform:translate(-50%, -50%) scale(.92) rotate(1deg); }
-  47% { opacity:.78; transform:translate(-50%, -50%) scale(1.48) rotate(10deg); }
-  74% { opacity:.54; transform:translate(-50%, -50%) scale(1.9) rotate(18deg); }
-  96% { opacity:.18; transform:translate(-50%, -50%) scale(2.05) rotate(21deg); }
-  100% { opacity:0; transform:translate(-50%, -50%) scale(2.1) rotate(23deg); }
 }
 @media (max-width:480px) {
   body[data-site-page="blog"] {
@@ -290,7 +175,6 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
   body.kg-blog-promo-active[data-site-page="blog"] .kg-blog-promo__side { padding:9px 6px calc(11px + env(safe-area-inset-bottom, 0px)); }
   body[data-site-page="blog"] .kg-blog-promo__vertical-title { font-size:1rem; }
   body[data-site-page="blog"] .kg-blog-promo__portrait { flex-basis:30%; width:94%; }
-  body[data-site-page="blog"] .kg-blog-promo__rocket { --kg-firework-start:31%; }
   body[data-site-page="blog"] .kg-blog-promo__message { font-size:.9rem; }
 }
 @media (max-width:360px) {
@@ -300,7 +184,6 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
   }
   body[data-site-page="blog"] .kg-blog-promo__vertical-title { font-size:.92rem; }
   body[data-site-page="blog"] .kg-blog-promo__portrait { flex-basis:28%; }
-  body[data-site-page="blog"] .kg-blog-promo__rocket { --kg-firework-start:29%; }
   body[data-site-page="blog"] .kg-blog-promo__message { font-size:.84rem; }
 }
 @media (max-width:680px) and (max-height:520px) {
@@ -315,18 +198,7 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
   body[data-site-page="blog"] .kg-blog-stage,
   body[data-site-page="blog"] .kg-blog-promo:not([hidden]),
   body[data-site-page="blog"] #floating-booking { transition:none; }
-  body[data-site-page="blog"] .kg-blog-promo__rocket {
-    animation:none;
-    bottom:var(--kg-firework-target, 86%);
-    background:transparent;
-    box-shadow:none;
-  }
-  body[data-site-page="blog"] .kg-blog-promo__rocket::before { display:none; }
-  body[data-site-page="blog"] .kg-blog-promo__rocket::after {
-    animation:none;
-    opacity:.68;
-    transform:translate(-50%, -50%) scale(1.05);
-  }
+  body[data-site-page="blog"] .kg-blog-promo__pyro-canvas { display:none; }
 }
 .kg-blog-list time { color:var(--kg-muted); font-size:.76rem; }
 .kg-blog-card-details { margin-top:14px; }
@@ -432,14 +304,7 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
   <div class="kg-blog-promo__side">
     <p class="kg-blog-promo__vertical-title">New Blog Out!</p>
     <div class="kg-blog-promo__portrait"><img alt="KidsGastro blog feature" decoding="async" src="/assets/new-blog-potrait.webp"/></div>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--blue" style="--kg-firework-x:28%;--kg-firework-target:86%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--coral" style="--kg-firework-x:43%;--kg-firework-target:81%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--pink" style="--kg-firework-x:57%;--kg-firework-target:89%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--gold" style="--kg-firework-x:72%;--kg-firework-target:83%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--violet kg-blog-promo__rocket--second-wave" style="--kg-firework-x:27%;--kg-firework-target:83%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--cyan kg-blog-promo__rocket--second-wave" style="--kg-firework-x:43%;--kg-firework-target:89%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--red kg-blog-promo__rocket--second-wave" style="--kg-firework-x:58%;--kg-firework-target:82%"></span>
-    <span aria-hidden="true" class="kg-blog-promo__rocket kg-blog-promo__rocket--lavender kg-blog-promo__rocket--second-wave" style="--kg-firework-x:73%;--kg-firework-target:86%"></span>
+    <canvas aria-hidden="true" class="kg-blog-promo__pyro-canvas" id="kg-blog-pyro-canvas"></canvas>
   </div>
   <div class="kg-blog-promo__bar"><p class="kg-blog-promo__message">Check the top to read!</p></div>
 </aside>
@@ -451,105 +316,620 @@ body[data-site-page="blog"] .kg-blog-promo__rocket::after {
 </form></dialog><div aria-label="Image viewer" aria-modal="true" class="image-viewer" hidden="" id="image-viewer" role="dialog"><button aria-label="Close image viewer" class="viewer-close" type="button">×</button><button aria-label="Zoom out" class="viewer-zoom-out" type="button">−</button><button class="viewer-reset" type="button">Reset</button><button aria-label="Zoom in" class="viewer-zoom-in" type="button">+</button><img alt="" src=""/></div>
 <script defer="" src="/script-shared.js"></script><script>
 (() => {
-  if (document.body?.dataset?.sitePage !== "blog") return;
-  const stage = document.getElementById("kg-blog-stage");
-  const promo = document.getElementById("kg-blog-promo");
-  if (!stage || !promo) return;
+  "use strict";
+  try {
+    if (document.body?.dataset?.sitePage !== "blog") return;
 
-  const DISPLAY_MS = 7000;
-  const REPEAT_MS = 30000;
-  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false;
-  const transitionMatch = getComputedStyle(document.body)
-    .getPropertyValue("--kg-blog-promo-transition")
-    .trim()
-    .match(/^([\d.]+)(ms|s)\b/);
-  const TRANSITION_MS = reducedMotion ? 0 : transitionMatch
-    ? Number(transitionMatch[1]) * (transitionMatch[2] === "s" ? 1000 : 1)
-    : 1500;
-  const visualViewport = window.visualViewport || null;
-  let dismissTimer = null, finishTimer = null, repeatTimer = null;
-  let topUpdateFrame = 0;
-  let headerObserver = null;
-  let isVisible = false, isClosing = false, pageIsClosing = false;
+    const stage = document.getElementById("kg-blog-stage");
+    const promo = document.getElementById("kg-blog-promo");
+    const promoSide = promo?.querySelector(".kg-blog-promo__side");
+    const pyroCanvas = document.getElementById("kg-blog-pyro-canvas");
+    if (!stage || !promo || !promoSide || !pyroCanvas) return;
 
-  const updateTop = () => {
-    const header = document.getElementById("site-header-mount");
-    const announcement = document.getElementById("site-announcement-mount");
-    const headerBottom = header?.getBoundingClientRect().bottom || 0;
-    const announcementBottom = announcement?.getBoundingClientRect().bottom || 0;
-    const top = Math.max(0, headerBottom, announcementBottom);
-    const viewportHeight = visualViewport?.height || document.documentElement.clientHeight || window.innerHeight;
-    const safeTopLimit = Math.max(0, viewportHeight - Math.min(180, viewportHeight * 0.3));
-    promo.style.setProperty("--kg-promo-top", `${Math.round(Math.min(top, safeTopLimit))}px`);
-  };
+    const ctx = pyroCanvas.getContext("2d", { alpha:true, desynchronized:true });
+    if (!ctx) return;
 
-  const scheduleTopUpdate = () => {
-    if (!isVisible || topUpdateFrame) return;
-    topUpdateFrame = window.requestAnimationFrame(() => {
-      topUpdateFrame = 0;
+    // The promo remains on the same 10-second display / 30-second repeat cycle.
+    const DISPLAY_MS = 10000;
+    const REPEAT_MS = 30000;
+    const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)") || null;
+    const reducedMotion = Boolean(reducedMotionQuery?.matches);
+    const transitionMatch = getComputedStyle(document.body)
+      .getPropertyValue("--kg-blog-promo-transition")
+      .trim()
+      .match(/^([\d.]+)(ms|s)\b/);
+    const TRANSITION_MS = reducedMotion ? 0 : transitionMatch
+      ? Number(transitionMatch[1]) * (transitionMatch[2] === "s" ? 1000 : 1)
+      : 1500;
+    const visualViewport = window.visualViewport || null;
+
+    let dismissTimer = null;
+    let finishTimer = null;
+    let repeatTimer = null;
+    let topUpdateFrame = 0;
+    let headerObserver = null;
+    let sideObserver = null;
+    let isVisible = false;
+    let isClosing = false;
+    let pageIsClosing = false;
+    let isAnimating = false;
+    let rafId = 0;
+    let pyroStartTime = 0;
+    let lastFrameTime = 0;
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+    let dpr = 1;
+    let cueIndex = 0;
+    let particles = [];
+    let shells = [];
+    let delayedBursts = [];
+    let flashes = [];
+
+    const PALETTES = {
+      ice:      ["#ffffff", "#d9f7ff", "#76d9ff", "#249cff"],
+      coral:    ["#fff8e9", "#ffd0a2", "#ff806c", "#ff476f"],
+      gold:     ["#fffef0", "#fff0a8", "#ffc44f", "#ff8b32"],
+      violet:   ["#ffffff", "#eadbff", "#b99aff", "#8267ff"],
+      cyan:     ["#f5ffff", "#c3fff5", "#56e6d7", "#24aeca"],
+      rose:     ["#fff7fd", "#ffd7ef", "#ff88c9", "#d95cff"],
+      silver:   ["#ffffff", "#f1f7ff", "#b9d4f4", "#73a8e8"],
+      spectrum: ["#ffffff", "#ffe59a", "#7fe9ff", "#ff91c9", "#b69aff"]
+    };
+
+    // Each timestamp launches a shell. Flight times are deliberately staggered;
+    // the resulting bursts form mirrored pairs, rings, fans, palms and a finale.
+    const CHOREOGRAPHY = [
+      { at:.18, origin:"bottom", x:.17, tx:.22, ty:.38, flight:.62, pattern:"ring", count:34, palette:"ice", power:.92 },
+      { at:.39, origin:"bottom", x:.83, tx:.78, ty:.31, flight:.66, pattern:"chrysanthemum", count:42, palette:"coral", power:1.02 },
+      { at:.92, origin:"bottom", x:.50, tx:.50, ty:.17, flight:.84, pattern:"willow", count:54, palette:"gold", power:1.12,
+        echo:{ delay:.25, pattern:"ring", count:26, palette:"silver", power:.56 } },
+
+      { at:1.52, origin:"left", launchY:.71, tx:.64, ty:.42, flight:.60, pattern:"fan", count:34, palette:"cyan", power:.92 },
+      { at:1.60, origin:"right", launchY:.71, tx:.36, ty:.42, flight:.60, pattern:"fan", count:34, palette:"violet", power:.92 },
+
+      { at:2.16, origin:"bottom", x:.25, tx:.27, ty:.28, flight:.72, pattern:"double-ring", count:46, palette:"violet", power:.92,
+        echo:{ delay:.20, pattern:"peony", count:18, palette:"silver", power:.42 } },
+      { at:2.34, origin:"bottom", x:.75, tx:.73, ty:.28, flight:.72, pattern:"double-ring", count:46, palette:"ice", power:.92,
+        echo:{ delay:.20, pattern:"peony", count:18, palette:"gold", power:.42 } },
+
+      { at:3.05, origin:"bottom", x:.50, tx:.50, ty:.14, flight:.89, pattern:"palm", count:62, palette:"gold", power:1.18,
+        echo:{ delay:.28, pattern:"crossette", count:22, palette:"silver", power:.58 } },
+
+      { at:3.88, origin:"bottom", x:.13, tx:.25, ty:.43, flight:.62, pattern:"fan", count:30, palette:"coral", power:.92 },
+      { at:3.97, origin:"bottom", x:.87, tx:.75, ty:.43, flight:.62, pattern:"fan", count:30, palette:"cyan", power:.92 },
+
+      { at:4.56, origin:"left", launchY:.58, tx:.65, ty:.29, flight:.63, pattern:"peony", count:42, palette:"gold", power:1.02 },
+      { at:4.64, origin:"right", launchY:.58, tx:.35, ty:.29, flight:.63, pattern:"peony", count:42, palette:"violet", power:1.02 },
+
+      { at:5.24, origin:"bottom", x:.50, tx:.50, ty:.22, flight:.76, pattern:"chrysanthemum", count:68, palette:"silver", power:1.16,
+        echo:{ delay:.22, pattern:"ring", count:42, palette:"gold", power:.62 } },
+
+      { at:6.00, origin:"bottom", x:.31, tx:.31, ty:.32, flight:.64, pattern:"ring", count:42, palette:"rose", power:.92 },
+      { at:6.13, origin:"bottom", x:.69, tx:.69, ty:.32, flight:.64, pattern:"ring", count:42, palette:"ice", power:.92 },
+      { at:6.75, origin:"bottom", x:.18, tx:.29, ty:.26, flight:.78, pattern:"willow", count:44, palette:"gold", power:.98 },
+      { at:6.88, origin:"bottom", x:.82, tx:.71, ty:.26, flight:.78, pattern:"willow", count:44, palette:"spectrum", power:.98 },
+
+      { at:7.42, origin:"left", launchY:.66, tx:.60, ty:.34, flight:.60, pattern:"crossette", count:38, palette:"coral", power:1.00 },
+      { at:7.50, origin:"right", launchY:.66, tx:.40, ty:.34, flight:.60, pattern:"crossette", count:38, palette:"cyan", power:1.00 },
+
+      // A four-shell fan rises in a tight cadence before the final layered salvo.
+      { at:8.03, origin:"bottom", x:.13, tx:.19, ty:.36, flight:.57, pattern:"fan", count:24, palette:"ice", power:.86 },
+      { at:8.11, origin:"bottom", x:.37, tx:.39, ty:.24, flight:.64, pattern:"fan", count:26, palette:"gold", power:.92 },
+      { at:8.19, origin:"bottom", x:.63, tx:.61, ty:.24, flight:.64, pattern:"fan", count:26, palette:"rose", power:.92 },
+      { at:8.27, origin:"bottom", x:.87, tx:.81, ty:.36, flight:.57, pattern:"fan", count:24, palette:"violet", power:.86 },
+
+      // Coordinated finale: three main shells, two crossfire shells, then a delayed crown.
+      { at:8.62, origin:"bottom", x:.20, tx:.24, ty:.22, flight:.62, pattern:"willow", count:48, palette:"gold", power:1.08 },
+      { at:8.67, origin:"bottom", x:.50, tx:.50, ty:.12, flight:.68, pattern:"chrysanthemum", count:78, palette:"spectrum", power:1.24,
+        echo:{ delay:.20, pattern:"double-ring", count:48, palette:"silver", power:.64 } },
+      { at:8.72, origin:"bottom", x:.80, tx:.76, ty:.22, flight:.62, pattern:"willow", count:48, palette:"cyan", power:1.08 },
+      { at:8.78, origin:"left", launchY:.56, tx:.58, ty:.29, flight:.53, pattern:"crossette", count:30, palette:"rose", power:.92 },
+      { at:8.82, origin:"right", launchY:.56, tx:.42, ty:.29, flight:.53, pattern:"crossette", count:30, palette:"ice", power:.92 }
+    ];
+
+    const colorCache = new Map();
+    const rgba = (hex, alpha) => {
+      let rgb = colorCache.get(hex);
+      if (!rgb) {
+        const value = hex.replace("#", "");
+        rgb = value.length === 3
+          ? [parseInt(value[0] + value[0], 16), parseInt(value[1] + value[1], 16), parseInt(value[2] + value[2], 16)]
+          : [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
+        colorCache.set(hex, rgb);
+      }
+      return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+    };
+
+    const randomBetween = (min, max) => min + Math.random() * (max - min);
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    const syncCanvasSize = () => {
+      const rect = promoSide.getBoundingClientRect();
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (width === canvasWidth && height === canvasHeight && nextDpr === dpr) return;
+      canvasWidth = width;
+      canvasHeight = height;
+      dpr = nextDpr;
+      pyroCanvas.width = Math.round(width * dpr);
+      pyroCanvas.height = Math.round(height * dpr);
+      pyroCanvas.style.width = `${width}px`;
+      pyroCanvas.style.height = `${height}px`;
+    };
+
+    const getPalette = name => PALETTES[name] || PALETTES.ice;
+
+    const addParticle = particle => {
+      if (particles.length >= 1450) return;
+      particles.push(particle);
+    };
+
+    const makeSpark = (x, y, vx, vy, options = {}) => {
+      const life = options.life ?? randomBetween(.62, 1.02);
+      return {
+        x, y, vx, vy,
+        age:0,
+        life,
+        maxLife:life,
+        size:options.size ?? randomBetween(1.0, 2.0),
+        color:options.color || "#ffffff",
+        gravityScale:options.gravityScale ?? .82,
+        drag:options.drag ?? .986,
+        twinkle:options.twinkle ?? Math.random() > .55,
+        twinkleRate:options.twinkleRate ?? randomBetween(15, 27),
+        phase:randomBetween(0, Math.PI * 2),
+        splitAt:options.splitAt ?? 0,
+        splitDone:false,
+        crackle:options.crackle ?? false,
+        crackled:false,
+        trail:options.trail ?? true
+      };
+    };
+
+    const launchShell = (cue, elapsedSec) => {
+      if (canvasWidth < 2 || canvasHeight < 2) return;
+      const gravity = clamp(canvasHeight * .34, 150, 310);
+      const flight = cue.flight || .68;
+      let sx = canvasWidth * (cue.x ?? .5);
+      let sy = canvasHeight + 5;
+      let tx = canvasWidth * (cue.tx ?? cue.x ?? .5);
+      let ty = canvasHeight * cue.ty;
+
+      if (cue.origin === "left") {
+        sx = 3;
+        sy = canvasHeight * (cue.launchY ?? .68);
+      } else if (cue.origin === "right") {
+        sx = canvasWidth - 3;
+        sy = canvasHeight * (cue.launchY ?? .68);
+      }
+
+      const vx = (tx - sx) / flight;
+      const vy = (ty - sy - .5 * gravity * flight * flight) / flight;
+      shells.push({
+        x:sx, y:sy, vx, vy, gravity, age:0, flight,
+        cue, bornAt:elapsedSec, trailClock:0,
+        color:getPalette(cue.palette)[0]
+      });
+    };
+
+    const burstAngle = (pattern, index, count) => {
+      const step = index / Math.max(1, count);
+      const jitter = randomBetween(-.035, .035);
+      if (pattern === "fan") return Math.PI + step * Math.PI + jitter;
+      if (pattern === "palm") {
+        const arms = 10;
+        const arm = index % arms;
+        const withinArm = Math.floor(index / arms);
+        return (arm / arms) * Math.PI * 2 + (withinArm - 1.5) * .055 + jitter;
+      }
+      if (pattern === "double-ring") {
+        const half = Math.max(1, Math.floor(count / 2));
+        const local = index < half ? index : index - half;
+        return (local / half) * Math.PI * 2 + jitter;
+      }
+      if (pattern === "ring" || pattern === "chrysanthemum" || pattern === "willow") {
+        return step * Math.PI * 2 + jitter;
+      }
+      return randomBetween(0, Math.PI * 2);
+    };
+
+    const createBurst = (x, y, cue, elapsedSec) => {
+      const pattern = cue.pattern || "peony";
+      const colors = getPalette(cue.palette);
+      const count = Math.max(8, cue.count || 32);
+      const maxSpeed = Math.min(canvasWidth * 1.28, canvasHeight * .30) * (cue.power || 1);
+      flashes.push({ x, y, age:0, life:.16, radius:Math.min(canvasWidth * .28, 34) * (cue.power || 1) });
+
+      for (let i = 0; i < count; i++) {
+        const angle = burstAngle(pattern, i, count);
+        let speedFactor = randomBetween(.64, 1.08);
+        let life = randomBetween(.68, 1.02);
+        let gravityScale = .78;
+        let size = randomBetween(1.0, 1.85);
+        let splitAt = 0;
+        let crackle = false;
+
+        if (pattern === "willow") {
+          speedFactor *= .72;
+          life = randomBetween(1.02, 1.48);
+          gravityScale = 1.42;
+          size = randomBetween(1.1, 1.9);
+          crackle = i % 3 === 0;
+        } else if (pattern === "palm") {
+          speedFactor = randomBetween(.84, 1.16);
+          life = randomBetween(.92, 1.24);
+          gravityScale = 1.12;
+          size = randomBetween(1.25, 2.0);
+        } else if (pattern === "fan") {
+          speedFactor = randomBetween(.72, 1.02);
+          life = randomBetween(.62, .88);
+          gravityScale = .92;
+        } else if (pattern === "crossette") {
+          speedFactor = randomBetween(.72, 1.08);
+          life = randomBetween(.66, .94);
+          splitAt = life * .46;
+        } else if (pattern === "double-ring") {
+          speedFactor *= i < Math.floor(count / 2) ? .72 : 1.08;
+          life = randomBetween(.72, 1.02);
+        } else if (pattern === "chrysanthemum") {
+          speedFactor = randomBetween(.78, 1.17);
+          life = randomBetween(.78, 1.12);
+          crackle = i % 5 === 0;
+        }
+
+        const speed = maxSpeed * speedFactor;
+        const color = colors[i % colors.length];
+        addParticle(makeSpark(
+          x + randomBetween(-1.5, 1.5),
+          y + randomBetween(-1.5, 1.5),
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          { life, size, color, gravityScale, splitAt, crackle, trail:true }
+        ));
+      }
+
+      if (cue.echo) {
+        delayedBursts.push({
+          at:elapsedSec + cue.echo.delay,
+          x, y,
+          cue:{
+            pattern:cue.echo.pattern,
+            count:cue.echo.count,
+            palette:cue.echo.palette || cue.palette,
+            power:cue.echo.power || .55
+          }
+        });
+      }
+    };
+
+    const updateShells = (dt, elapsedSec) => {
+      for (let i = shells.length - 1; i >= 0; i--) {
+        const shell = shells[i];
+        shell.age += dt;
+        shell.vy += shell.gravity * dt;
+        shell.x += shell.vx * dt;
+        shell.y += shell.vy * dt;
+        shell.trailClock += dt;
+
+        if (shell.trailClock >= .032) {
+          shell.trailClock = 0;
+          const trailColors = getPalette(shell.cue.palette);
+          addParticle(makeSpark(shell.x, shell.y, randomBetween(-9, 9), randomBetween(8, 22), {
+            life:randomBetween(.18, .30),
+            size:randomBetween(1.0, 1.8),
+            color:trailColors[Math.min(1, trailColors.length - 1)],
+            gravityScale:.34,
+            drag:.955,
+            twinkle:true,
+            trail:false
+          }));
+        }
+
+        if (shell.age >= shell.flight) {
+          createBurst(clamp(shell.x, 2, canvasWidth - 2), clamp(shell.y, 3, canvasHeight - 3), shell.cue, elapsedSec);
+          shells.splice(i, 1);
+        }
+      }
+    };
+
+    const splitSpark = p => {
+      const baseAngle = Math.atan2(p.vy, p.vx);
+      const baseSpeed = Math.max(48, Math.hypot(p.vx, p.vy) * .34);
+      const colors = [p.color, "#ffffff", "#ffe8ad", p.color];
+      for (let i = 0; i < 4; i++) {
+        const angle = baseAngle + (Math.PI * 2 * i / 4) + randomBetween(-.16, .16);
+        addParticle(makeSpark(p.x, p.y, Math.cos(angle) * baseSpeed, Math.sin(angle) * baseSpeed, {
+          life:randomBetween(.24, .42), size:randomBetween(.75, 1.25),
+          color:colors[i], gravityScale:1.08, drag:.974, twinkle:true, trail:false
+        }));
+      }
+    };
+
+    const crackleSpark = p => {
+      for (let i = 0; i < 2; i++) {
+        const angle = randomBetween(0, Math.PI * 2);
+        const speed = randomBetween(24, 66);
+        addParticle(makeSpark(p.x, p.y, Math.cos(angle) * speed, Math.sin(angle) * speed, {
+          life:randomBetween(.18, .34), size:randomBetween(.65, 1.05),
+          color:Math.random() > .35 ? "#fff5c7" : p.color,
+          gravityScale:1.25, drag:.96, twinkle:true, trail:false
+        }));
+      }
+    };
+
+    const updateParticles = dt => {
+      const gravity = clamp(canvasHeight * .48, 230, 430);
+      const frameAlpha = dt * 60;
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const drag = Math.pow(p.drag, frameAlpha);
+        p.vx *= drag;
+        p.vy = p.vy * drag + gravity * p.gravityScale * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        if (!p.splitDone && p.splitAt > 0 && p.age >= p.splitAt) {
+          p.splitDone = true;
+          splitSpark(p);
+        }
+        if (!p.crackled && p.crackle && p.life < p.maxLife * .30) {
+          p.crackled = true;
+          crackleSpark(p);
+        }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        flashes[i].age += dt;
+        if (flashes[i].age >= flashes[i].life) flashes.splice(i, 1);
+      }
+    };
+
+    const drawShells = () => {
+      for (const shell of shells) {
+        const speed = Math.hypot(shell.vx, shell.vy);
+        const tailX = shell.x - shell.vx / Math.max(1, speed) * 14;
+        const tailY = shell.y - shell.vy / Math.max(1, speed) * 14;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = rgba(shell.color, .72);
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(shell.x, shell.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(shell.x, shell.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const drawFlashes = () => {
+      for (const flash of flashes) {
+        const progress = flash.age / flash.life;
+        const alpha = (1 - progress) * .42;
+        const radius = flash.radius * (.35 + progress * .65);
+        ctx.fillStyle = rgba("#ffffff", alpha);
+        ctx.beginPath();
+        ctx.arc(flash.x, flash.y, Math.max(1, radius * .20), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rgba("#d9f4ff", alpha * .9);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    };
+
+    const drawParticles = now => {
+      for (const p of particles) {
+        const lifeRatio = clamp(p.life / p.maxLife, 0, 1);
+        const fadeIn = clamp(p.age / .055, 0, 1);
+        let alpha = Math.min(fadeIn, Math.pow(lifeRatio, .72));
+        if (p.twinkle) {
+          alpha *= .58 + .42 * Math.abs(Math.sin(now * .001 * p.twinkleRate + p.phase));
+        }
+        if (alpha < .012) continue;
+
+        const speed = Math.hypot(p.vx, p.vy);
+        const tailLength = p.trail ? clamp(speed * .021, 2.5, 15) : 1.5;
+        const norm = speed > .01 ? 1 / speed : 0;
+        const tailX = p.x - p.vx * norm * tailLength;
+        const tailY = p.y - p.vy * norm * tailLength;
+
+        ctx.lineCap = "round";
+        ctx.strokeStyle = rgba(p.color, alpha * (p.trail ? .72 : .42));
+        ctx.lineWidth = Math.max(.65, p.size * .78);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        ctx.fillStyle = rgba(p.color, alpha);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(.55, p.size * .66), 0, Math.PI * 2);
+        ctx.fill();
+        if (p.size > 1.45 && alpha > .35) {
+          ctx.fillStyle = rgba("#ffffff", alpha * .78);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, .55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+
+    const stepPyro = now => {
+      if (!isAnimating || pageIsClosing) {
+        rafId = 0;
+        return;
+      }
+
+      try {
+        syncCanvasSize();
+        const dt = clamp((now - lastFrameTime) / 1000, .001, .032);
+        lastFrameTime = now;
+        const elapsedSec = (now - pyroStartTime) / 1000;
+
+        while (cueIndex < CHOREOGRAPHY.length && elapsedSec >= CHOREOGRAPHY[cueIndex].at) {
+          launchShell(CHOREOGRAPHY[cueIndex], elapsedSec);
+          cueIndex++;
+        }
+
+        for (let i = delayedBursts.length - 1; i >= 0; i--) {
+          const burst = delayedBursts[i];
+          if (elapsedSec >= burst.at) {
+            createBurst(burst.x, burst.y, burst.cue, elapsedSec);
+            delayedBursts.splice(i, 1);
+          }
+        }
+
+        updateShells(dt, elapsedSec);
+        updateParticles(dt);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        ctx.globalCompositeOperation = "lighter";
+        drawFlashes();
+        drawShells();
+        drawParticles(now);
+        ctx.globalCompositeOperation = "source-over";
+
+        const choreographyFinished = cueIndex >= CHOREOGRAPHY.length;
+        if (!choreographyFinished || shells.length || delayedBursts.length || particles.length || flashes.length) {
+          rafId = window.requestAnimationFrame(stepPyro);
+        } else {
+          rafId = 0;
+          isAnimating = false;
+        }
+      } catch (_animationError) {
+        stopPyro();
+      }
+    };
+
+    const stopPyro = () => {
+      isAnimating = false;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      particles = [];
+      shells = [];
+      delayedBursts = [];
+      flashes = [];
+      if (ctx && pyroCanvas.width && pyroCanvas.height) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, pyroCanvas.width, pyroCanvas.height);
+      }
+    };
+
+    const startPyro = () => {
+      stopPyro();
+      if (reducedMotion) return;
+      syncCanvasSize();
+      cueIndex = 0;
+      pyroStartTime = performance.now();
+      lastFrameTime = pyroStartTime;
+      isAnimating = true;
+      rafId = window.requestAnimationFrame(stepPyro);
+    };
+
+    const updateTop = () => {
+      const header = document.getElementById("site-header-mount");
+      const announcement = document.getElementById("site-announcement-mount");
+      const headerBottom = header?.getBoundingClientRect().bottom || 0;
+      const announcementBottom = announcement?.getBoundingClientRect().bottom || 0;
+      const top = Math.max(0, headerBottom, announcementBottom);
+      const viewportHeight = visualViewport?.height || document.documentElement.clientHeight || window.innerHeight;
+      const safeTopLimit = Math.max(0, viewportHeight - Math.min(180, viewportHeight * .3));
+      promo.style.setProperty("--kg-promo-top", `${Math.round(Math.min(top, safeTopLimit))}px`);
+    };
+
+    const scheduleTopUpdate = () => {
+      if (!isVisible || topUpdateFrame) return;
+      topUpdateFrame = window.requestAnimationFrame(() => {
+        topUpdateFrame = 0;
+        updateTop();
+        syncCanvasSize();
+      });
+    };
+
+    const showPromo = () => {
+      if (pageIsClosing || isVisible || isClosing) return;
+      window.clearTimeout(repeatTimer);
       updateTop();
-    });
-  };
+      promo.hidden = false;
+      isVisible = true;
+      void promo.offsetWidth;
+      window.requestAnimationFrame(() => {
+        if (!isVisible || pageIsClosing) return;
+        stage.classList.add("is-promoting");
+        document.body.classList.add("kg-blog-promo-active");
+        startPyro();
+      });
+      dismissTimer = window.setTimeout(dismissPromo, DISPLAY_MS);
+      repeatTimer = window.setTimeout(showPromo, REPEAT_MS);
+    };
 
-  const showPromo = () => {
-    if (pageIsClosing || isVisible || isClosing) return;
-    window.clearTimeout(repeatTimer);
-    updateTop();
-    promo.hidden = false;
-    isVisible = true;
-    void promo.offsetWidth;
-    requestAnimationFrame(() => {
-      if (!isVisible || pageIsClosing) return;
-      stage.classList.add("is-promoting");
-      document.body.classList.add("kg-blog-promo-active");
-    });
-    dismissTimer = window.setTimeout(dismissPromo, DISPLAY_MS);
-    repeatTimer = window.setTimeout(showPromo, REPEAT_MS);
-  };
+    const dismissPromo = () => {
+      if (!isVisible || isClosing) return;
+      isVisible = false;
+      isClosing = true;
+      window.clearTimeout(dismissTimer);
+      stage.classList.remove("is-promoting");
+      document.body.classList.remove("kg-blog-promo-active");
+      if (TRANSITION_MS === 0) {
+        stopPyro();
+        promo.hidden = true;
+        isClosing = false;
+        return;
+      }
+      finishTimer = window.setTimeout(() => {
+        stopPyro();
+        promo.hidden = true;
+        isClosing = false;
+      }, TRANSITION_MS);
+    };
 
-  const dismissPromo = () => {
-    if (!isVisible || isClosing) return;
-    isVisible = false;
-    isClosing = true;
-    window.clearTimeout(dismissTimer);
-    stage.classList.remove("is-promoting");
-    document.body.classList.remove("kg-blog-promo-active");
-    if (TRANSITION_MS === 0) {
-      promo.hidden = true;
-      isClosing = false;
-      return;
+    window.addEventListener("scroll", scheduleTopUpdate, { passive:true });
+    window.addEventListener("resize", scheduleTopUpdate, { passive:true });
+    visualViewport?.addEventListener("scroll", scheduleTopUpdate, { passive:true });
+    visualViewport?.addEventListener("resize", scheduleTopUpdate, { passive:true });
+
+    if ("ResizeObserver" in window) {
+      headerObserver = new ResizeObserver(scheduleTopUpdate);
+      [document.getElementById("site-header-mount"), document.getElementById("site-announcement-mount")]
+        .filter(Boolean)
+        .forEach(element => headerObserver.observe(element));
+      sideObserver = new ResizeObserver(() => {
+        if (isVisible) syncCanvasSize();
+      });
+      sideObserver.observe(promoSide);
     }
-    finishTimer = window.setTimeout(() => {
-      promo.hidden = true;
-      isClosing = false;
-    }, TRANSITION_MS);
-  };
 
-  window.addEventListener("scroll", scheduleTopUpdate, { passive:true });
-  window.addEventListener("resize", scheduleTopUpdate, { passive:true });
-  visualViewport?.addEventListener("scroll", scheduleTopUpdate, { passive:true });
-  visualViewport?.addEventListener("resize", scheduleTopUpdate, { passive:true });
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", showPromo, { once:true });
+    } else {
+      showPromo();
+    }
 
-  if ("ResizeObserver" in window) {
-    headerObserver = new ResizeObserver(scheduleTopUpdate);
-    [document.getElementById("site-header-mount"), document.getElementById("site-announcement-mount")]
-      .filter(Boolean)
-      .forEach(element => headerObserver.observe(element));
+    window.addEventListener("pagehide", () => {
+      pageIsClosing = true;
+      window.clearTimeout(dismissTimer);
+      window.clearTimeout(finishTimer);
+      window.clearTimeout(repeatTimer);
+      if (topUpdateFrame) window.cancelAnimationFrame(topUpdateFrame);
+      headerObserver?.disconnect();
+      sideObserver?.disconnect();
+      stopPyro();
+    }, { once:true });
+  } catch (_initError) {
+    // Fireworks are decorative: a failure must never interfere with page content.
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", showPromo, { once:true });
-  } else {
-    showPromo();
-  }
-
-  window.addEventListener("pagehide", () => {
-    pageIsClosing = true;
-    window.clearTimeout(dismissTimer);
-    window.clearTimeout(finishTimer);
-    window.clearTimeout(repeatTimer);
-    if (topUpdateFrame) window.cancelAnimationFrame(topUpdateFrame);
-    headerObserver?.disconnect();
-  }, { once:true });
 })();
 </script></body></html>

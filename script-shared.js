@@ -244,7 +244,7 @@ const SITE_CONFIG = {
     if (footerMount) {
       footerMount.innerHTML = `<footer class="site-footer">
         <div class="site-footer-contact"><div class="site-container site-footer-grid">
-          <div class="site-footer-location"><h3>Location</h3><p>${escapeHtml(SITE_CONFIG.content.hospital)}</p><p>Hisar, Haryana</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
+          <div class="site-footer-location"><strong>Location</strong><p>${escapeHtml(SITE_CONFIG.content.hospital)}</p><p>Hisar, Haryana</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
           <div><strong>Phone</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a></div>
           <div id="site-footer-share-mount"></div>
         </div></div>
