@@ -313,7 +313,12 @@
       <div class="booking-fields">
         <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
         <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="off" maxlength="60" required></label>
-        <label class="booking-date-label">Preferred date<input id="booking-date" name="date" type="date" required><small class="booking-date-hint">Choose from today and the next day.</small></label>
+        <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
+            <span class="booking-date-title" id="booking-date-title">Preferred date</span>
+            <input id="booking-date" name="date" type="hidden" required>
+            <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar"></div>
+            <small class="booking-date-hint">Only today and tomorrow are available. All other dates are disabled.</small>
+          </div>
         <label class="booking-time-field">Preferred time (30-minute slots)
           <input id="booking-time" name="time" type="hidden" required>
           <div id="booking-slot-grid" class="booking-slot-grid" role="group" tabindex="-1" aria-label="Available 30-minute appointment slots"></div>

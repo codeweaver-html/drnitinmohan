@@ -393,6 +393,25 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .booking-fields { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
 .booking-fields label { display:flex; min-width:0; flex-direction:column; gap:6px; color:var(--kg-navy); font-size:.82rem; font-weight:700; }
 .booking-fields input:not([type="hidden"]) { width:100%; min-height:46px; padding:8px 11px; border:1px solid #cbd9e5; border-radius:9px; background:#fff; color:var(--kg-ink); }
+.booking-date-label { display:flex; min-width:0; flex-direction:column; gap:7px; grid-column:1/-1; color:var(--kg-navy); }
+.booking-date-title { color:var(--kg-navy); font-size:.82rem; font-weight:700; }
+.booking-calendar { width:100%; padding:12px; border:1px solid var(--kg-line); border-radius:12px; background:#fff; }
+.booking-calendar-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.booking-calendar-month { color:var(--kg-navy); font-size:.9rem; font-weight:800; }
+.booking-calendar-availability { color:var(--kg-muted); font-size:.68rem; font-weight:700; white-space:nowrap; }
+.booking-calendar-weekdays, .booking-calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.booking-calendar-weekdays { margin-bottom:5px; }
+.booking-calendar-weekdays span { padding:3px 0; color:var(--kg-muted); font-size:.65rem; font-weight:700; text-align:center; }
+.booking-calendar-empty { min-width:0; min-height:38px; }
+.booking-calendar-day { display:flex; min-width:0; min-height:42px; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:3px 1px; border:1px solid #e2eaf1; border-radius:8px; background:#f6f8fa; color:#8493a0; font-size:.75rem; font-weight:600; line-height:1.2; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.booking-calendar-day-number { display:block; }
+.booking-calendar-day small { display:block; font-size:.5rem; font-weight:800; line-height:1.1; white-space:nowrap; }
+.booking-calendar-day:disabled { cursor:not-allowed; opacity:.55; }
+.booking-calendar-day.is-available { border-color:#b8d4e9; background:#f2f8fd; color:var(--kg-blue-dark); cursor:pointer; opacity:1; }
+.booking-calendar-day.is-available:hover, .booking-calendar-day.is-available:focus-visible { border-color:var(--kg-blue); outline:2px solid rgba(0,94,184,.14); outline-offset:1px; }
+.booking-calendar-day.is-selected { border-color:var(--kg-blue); background:var(--kg-blue); color:#fff; box-shadow:0 0 0 2px rgba(0,94,184,.12); }
+.booking-calendar-day.is-selected:focus-visible { outline:2px solid rgba(0,94,184,.28); outline-offset:2px; }
+.booking-date-hint { color:var(--kg-muted); font-size:.72rem; font-weight:500; }
 .booking-fields label:nth-child(3), .booking-fields label:nth-child(4), .booking-fields label:nth-child(5) { grid-column:1/-1; }
 .booking-fields small { color:var(--kg-muted); font-size:.72rem; font-weight:500; }
 .booking-time-field { grid-column:1/-1; }
@@ -511,8 +530,8 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   to { transform:rotate(360deg); }
 }
 @keyframes kg-whatsapp-loader-dots {
-  0%,100% { transform:translateX(-14px); }
-  50% { transform:translateX(14px); }
+  0%,100% { transform:translateX(-3px); }
+  50% { transform:translateX(3px); }
 }
 @keyframes kg-whatsapp-transition-enter {
   from { opacity:0; }
@@ -625,6 +644,10 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after { scroll-beh
   .site-footer-grid { grid-template-columns:1fr; }
   .site-footer-bottom { align-items:flex-start; flex-direction:column; }
   .booking-fields { grid-template-columns:1fr; }
+  .booking-calendar { padding:9px; }
+  .booking-calendar-weekdays, .booking-calendar-days { gap:3px; }
+  .booking-calendar-day, .booking-calendar-empty { min-height:40px; }
+  .booking-calendar-day { font-size:.7rem; }
   .booking-slot-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .booking-fields label:nth-child(3), .booking-fields label:nth-child(4), .booking-fields label:nth-child(5) { grid-column:auto; }
   .booking-actions { flex-direction:column-reverse; }
