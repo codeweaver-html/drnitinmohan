@@ -494,6 +494,26 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   width:64px;
   height:64px;
 }
+.kg-whatsapp-transition-loader-orbit {
+  transform-box:view-box;
+  transform-origin:50px 50px;
+  animation:kg-whatsapp-loader-orbit 3s linear infinite;
+  will-change:transform;
+}
+.kg-whatsapp-transition-loader-dot {
+  transform-box:view-box;
+  transform-origin:50px 50px;
+  animation:kg-whatsapp-loader-dots 1.5s ease-in-out infinite;
+  will-change:transform;
+}
+.kg-whatsapp-transition-loader-dot-gold { animation-delay:-.75s; }
+@keyframes kg-whatsapp-loader-orbit {
+  to { transform:rotate(360deg); }
+}
+@keyframes kg-whatsapp-loader-dots {
+  0%,100% { transform:translateX(-14px); }
+  50% { transform:translateX(14px); }
+}
 @keyframes kg-whatsapp-transition-enter {
   from { opacity:0; }
   to { opacity:1; }
@@ -505,8 +525,8 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   .kg-endoscopy-animation .stomach,
   .kg-endoscopy-animation .ping,
   .kg-endoscopy-animation .blinkeye,
-  .kg-whatsapp-transition-loader animate,
-  .kg-whatsapp-transition-loader animateTransform { display:none; }
+  .kg-whatsapp-transition-loader-orbit,
+  .kg-whatsapp-transition-loader-dot { animation:none; }
 }
 /* ===== END WHATSAPP HANDOFF SCREEN ===== */
 
