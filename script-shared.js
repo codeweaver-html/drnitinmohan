@@ -24,7 +24,7 @@ const SITE_CONFIG = {
     phoneE164: "919821020576",
     email: "drnitinmohanpaedsgastro@gmail.com",
     maps: "https://www.google.com/maps?cid=9598972484913852260&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF",
-    rezeptRx: "https://rezeptrx.com/dr/dr-nitin-mohan-pediatrician-hisar",
+    rezeptRx: "https://rezeptrx.com/dr/dr-nitin-mohan-pediatrician-hisar#book",
     recaptchaSiteKey: "6LfFKg4uAAAAAOxm7Evqvms6EGZHfO5AoulNITCc",
     recaptchaVerifyUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/recaptcha/verify"
   },
@@ -531,7 +531,6 @@ const SITE_CONFIG = {
         <div class="booking-fields">
           <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
           <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="off" maxlength="60" required></label>
-          <label>Phone number<input id="booking-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit phone number" required></label>
           <label class="booking-date-label">Preferred date<input id="booking-date" name="date" type="date" required><small class="booking-date-hint">Choose from today and the next day.</small></label>
           <label class="booking-time-field">Preferred time (30-minute slots)
             <input id="booking-time" name="time" type="hidden" required>
@@ -835,11 +834,9 @@ const SITE_CONFIG = {
       const patientName = dialog.querySelector("#booking-patient-name").value.trim();
       const patientAge = dialog.querySelector("#booking-patient-age").value.trim();
       const date = dateInput.value;
-      const phone = dialog.querySelector("#booking-phone").value.trim();
       const issues = [];
       if (!patientName) issues.push({ message: "Enter the patient name.", id: "booking-patient-name" });
       if (!patientAge) issues.push({ message: "Enter the patient age.", id: "booking-patient-age" });
-      if (!/^\d{10}$/.test(phone)) issues.push({ message: "Enter a valid 10-digit phone number.", id: "booking-phone" });
       if (!date || date < todayKey || date > tomorrowKey) issues.push({ message: "Choose a date from today or the next day.", id: "booking-date" });
       const selectedMinutes = Number(timeInput.value);
       if (!timeInput.value || !Number.isFinite(selectedMinutes) || isBooked(date, selectedMinutes)) {
@@ -1183,7 +1180,6 @@ const SITE_CONFIG = {
       refreshDateBounds();
       const patientName = dialog.querySelector("#booking-patient-name").value.trim();
       const patientAge = dialog.querySelector("#booking-patient-age").value.trim();
-      const phone = dialog.querySelector("#booking-phone").value.trim();
       const date = dateInput.value;
       const slotValue = timeInput.value;
       const issues = bookingIssues();
@@ -1212,7 +1208,6 @@ const SITE_CONFIG = {
         "",
         `Patient name: ${patientName}`,
         `Patient age: ${patientAge}`,
-        `Parent/guardian phone: ${phone}`,
         `Preferred date: ${dateText}`,
         `Preferred time: ${timeText}`,
         "",
