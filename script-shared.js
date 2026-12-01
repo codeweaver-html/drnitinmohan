@@ -30,21 +30,8 @@ const SITE_CONFIG = {
   },
   nav: [
     { label: "Why Dr. Nitin Mohan", path: "/about/" },
-    { label: "Treatments", path: "/treatments/", children: [
-      { label: "Paediatric Gastroenterology", path: "/treatments/" },
-      { label: "Paediatric Hepatology — Liver Diseases", path: "/treatments/" },
-      { label: "Paediatric Pancreatology — Pancreatic Disorders", path: "/treatments/" },
-      { label: "Paediatric Biliary Tract Diseases", path: "/treatments/" },
-      { label: "Paediatric Nutrition and Growth", path: "/treatments/" }
-    ]},
-    { label: "Services", path: "/services/", children: [
-      { label: "Paediatric Gastrointestinal Procedures", path: "/services/" },
-      { label: "Hepatology Procedures & Investigations", path: "/services/" },
-      { label: "Pancreatic Investigations", path: "/services/" },
-      { label: "Biliary Tract Investigations", path: "/services/" },
-      { label: "Gastrointestinal Diagnostic Investigations", path: "/services/" },
-      { label: "Nutrition & Growth Assessment", path: "/services/" }
-    ]},
+    { label: "Treatments", path: "/treatments/" },
+    { label: "Services", path: "/services/" },
     { label: "FAQs", path: "/faqs/" },
     { label: "Blog", path: "/blog/" },
     { label: "Publication", path: "/publications/" },
@@ -212,10 +199,6 @@ const SITE_CONFIG = {
     const renderItem = item => {
       const label = escapeHtml(item.label);
       const description = item.description ? `<small>${escapeHtml(item.description)}</small>` : "";
-      if (Array.isArray(item.children) && item.children.length) {
-        const children = item.children.map(child => `<a href="${escapeHtml(hrefFor(child))}" data-site-link>${escapeHtml(child.label)}${child.description ? `<small>${escapeHtml(child.description)}</small>` : ""}</a>`).join("");
-        return `<details class="site-nav-group"><summary>${label}<span aria-hidden="true">⌄</span></summary><div class="site-nav-submenu">${children}</div></details>`;
-      }
       return `<a href="${escapeHtml(hrefFor(item))}" data-site-link>${label}${description}</a>`;
     };
     const links = SITE_CONFIG.nav.map(renderItem).join("");
@@ -401,7 +384,6 @@ const SITE_CONFIG = {
     });
     const closeFromOutside = event => {
       if (nav.contains(event.target)) return;
-      nav.querySelectorAll(".site-nav-group[open]").forEach(group => { group.open = false; });
       if (nav.dataset.open === "true") setNavOpen(false);
     };
     document.addEventListener("pointerdown", closeFromOutside, true);
