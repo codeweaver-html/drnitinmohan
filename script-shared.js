@@ -856,17 +856,17 @@ const SITE_CONFIG = {
           const timeLabel = document.createElement("span");
           timeLabel.textContent = timeText;
           const statusLabel = document.createElement("small");
-          statusLabel.textContent = booked ? "Booked" : "Available";
+          statusLabel.textContent = booked ? "Slot already booked" : "Ready to book";
           option.append(timeLabel, statusLabel);
 
           if (booked) {
             option.classList.add("is-booked");
             option.disabled = true;
-            option.setAttribute("aria-label", `${timeText}, booked`);
+            option.setAttribute("aria-label", `${timeText}, slot already booked`);
           } else {
             option.classList.add("is-available");
             option.setAttribute("aria-pressed", "false");
-            option.setAttribute("aria-label", `${timeText}, available`);
+            option.setAttribute("aria-label", `${timeText}, ready to book`);
             option.addEventListener("click", () => {
               slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
                 const isSelected = slot === option;
