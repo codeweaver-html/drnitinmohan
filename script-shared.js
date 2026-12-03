@@ -821,13 +821,13 @@ const SITE_CONFIG = {
       floatingButton.hidden = !feature("whatsappFloat") || isDialogOpen();
     }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
-    /* Keep the full published slot range visible on every selectable day.
-       A slot remains available until its 30-minute interval has ended. After
-       that, show it as past even if it was also booked. */
+    /* Keep future slots visible and omit elapsed slots entirely. Booked future
+       slots remain visible with their booked status so visitors can distinguish
+       them from available times. */
     function allowedWindows() { return [[540,840],[960,1080]]; }
     function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
     function hasSlotEnded(key, start, now = new Date()) {
-      return key === todayKey && start + 30 <= now.getHours() * 60 + now.getMinutes();
+      return key === todayKey && start <= now.getHours() * 60 + now.getMinutes();
     }
     function asClock(total) {
       const h24 = Math.floor(total / 60), min = total % 60, h = h24 % 12 || 12, period = h24 >= 12 ? "PM" : "AM";
@@ -850,6 +850,7 @@ const SITE_CONFIG = {
       let displayedCount = 0;
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
+          if (hasSlotEnded(key, mins, now) || isBooked(key, mins)) continue;
           const timeText = rangeLabel(mins, mins + 30);
           const option = document.createElement("button");
           option.type = "button";
@@ -860,46 +861,33 @@ const SITE_CONFIG = {
           option.append(timeLabel);
           displayedCount += 1;
 
-          const booked = isBooked(key, mins);
-          const past = hasSlotEnded(key, mins, now);
-          if (past || booked) {
-            option.disabled = true;
-            const state = document.createElement("small");
-            if (past) {
-              option.classList.add("is-past");
-              state.textContent = "Time has passed.";
-              option.setAttribute("aria-label", `${timeText}. Time has passed.`);
-            } else {
-              option.classList.add("is-booked");
-              state.textContent = "Slot already booked.";
-              option.setAttribute("aria-label", `${timeText}. Slot already booked.`);
-            }
-            option.append(state);
-          } else {
-            option.classList.add("is-available");
-            option.setAttribute("aria-pressed", "false");
-            option.addEventListener("click", () => {
-              slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
-                const isSelected = slot === option;
-                slot.classList.toggle("is-selected", isSelected);
-                slot.querySelector(".booking-slot-selection")?.remove();
-                if (isSelected) {
-                  const selectedLabel = document.createElement("span");
-                  selectedLabel.className = "booking-slot-selection";
-                  selectedLabel.textContent = "Selected";
-                  slot.append(selectedLabel);
-                }
-                if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
-              });
-              timeInput.value = String(mins);
-              selectedTimeText = timeText;
-              error.textContent = "";
+          option.classList.add("is-available");
+          option.setAttribute("aria-pressed", "false");
+          option.addEventListener("click", () => {
+            slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
+              const isSelected = slot === option;
+              slot.classList.toggle("is-selected", isSelected);
+              slot.querySelector(".booking-slot-selection")?.remove();
+              if (isSelected) {
+                const selectedLabel = document.createElement("span");
+                selectedLabel.className = "booking-slot-selection";
+                selectedLabel.textContent = "Selected";
+                slot.append(selectedLabel);
+              }
+              if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
             });
-          }
+            timeInput.value = String(mins);
+            selectedTimeText = timeText;
+            error.textContent = "";
+          });
           slotGrid.append(option);
         }
       }
-      if (slotHint && displayedCount) slotHint.textContent = "Enter an available time.";
+      if (slotHint) {
+        slotHint.textContent = displayedCount
+          ? "Choose an available future time."
+          : "No future slots remain for this date. Please choose another date.";
+      }
     }
 
     function bookingIssues() {
@@ -1436,7 +1424,7 @@ const SITE_CONFIG = {
         return;
       }
       if (hasSlotEnded(date, start)) {
-        error.textContent = "That time has passed. Choose another time.";
+        error.textContent = "Please choose an available time.";
         renderSlots(date);
         return;
       }
