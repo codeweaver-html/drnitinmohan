@@ -80,15 +80,81 @@ p { margin: 0 0 16px; }
 
 /* ===== BLOCK: NAVIGATION_STYLES ===== */
 html[data-nav-style="hamburger"] .site-nav-trigger { display:inline-flex; align-items:center; justify-content:center; margin-left:auto; }
-html[data-nav-style="hamburger"] .site-nav-links { display:none; position:absolute; top:calc(100% + 8px); right:var(--kg-gutter); left:auto; z-index:600; width:min(380px,calc(100vw - 2 * var(--kg-gutter))); flex-direction:column; align-items:stretch; gap:2px; padding:12px; border:1px solid var(--kg-line); border-radius:18px; background:#fff; box-shadow:0 22px 58px rgba(7,42,79,.2); }
+html[data-nav-style="hamburger"] .site-nav-links {
+  display:none;
+  position:absolute;
+  top:calc(100% + 10px);
+  right:var(--kg-gutter);
+  left:auto;
+  z-index:600;
+  width:min(365px,calc(100vw - 2 * var(--kg-gutter)));
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  padding:12px;
+  border:1px solid rgba(173,209,238,.75);
+  border-radius:22px;
+  background:#fff;
+  background:rgba(255,255,255,.94);
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+  box-shadow:0 0 0 4px rgba(0,94,184,.08),0 22px 46px rgba(0,56,112,.18);
+}
 html[data-nav-style="hamburger"] .site-navigation[data-open="true"] .site-nav-links { display:flex; }
-html[data-nav-style="hamburger"] .site-nav-links > a { display:flex; width:100%; min-height:40px; align-items:center; padding:9px 12px; border-radius:10px; color:var(--kg-ink); font-size:.79rem; font-weight:700; line-height:1.35; white-space:normal; transition:background-color 150ms ease,color 150ms ease; }
-.site-nav-menu-heading { display:flex; flex-direction:column; gap:3px; margin:0 0 6px; padding:7px 12px 12px; border-bottom:1px solid #e7eef5; }
-.site-nav-menu-heading strong { color:var(--kg-blue); font-size:.78rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
-.site-nav-menu-heading span { color:var(--kg-muted); font-size:.69rem; line-height:1.4; }
-html[data-nav-style="hamburger"] .site-nav-login { margin-top:4px; border-top:1px solid #e7eef5; border-radius:0 0 9px 9px; }
+html[data-nav-style="hamburger"] .site-nav-links > a {
+  position:relative;
+  display:flex;
+  width:100%;
+  min-height:42px;
+  align-items:center;
+  gap:10px;
+  padding:8px 12px 8px 15px;
+  border:1px solid rgba(173,209,238,.68);
+  border-radius:12px;
+  background:rgba(255,255,255,.9);
+  color:var(--kg-ink);
+  font-size:.82rem;
+  font-weight:600;
+  line-height:1.35;
+  white-space:normal;
+  transition:background-color 170ms ease,border-color 170ms ease,color 170ms ease;
+}
+html[data-nav-style="hamburger"] .site-nav-links > a::before {
+  position:absolute;
+  top:50%;
+  left:5px;
+  width:3.5px;
+  height:0;
+  border-radius:999px;
+  background:var(--kg-header-blue);
+  content:"";
+  transform:translateY(-50%);
+  transition:height 170ms ease;
+}
+html[data-nav-style="hamburger"] .site-nav-links > a:hover::before,
+html[data-nav-style="hamburger"] .site-nav-links > a:focus-visible::before { height:20px; }
 html[data-nav-style="hamburger"] .site-nav-links > a:hover,
-html[data-nav-style="hamburger"] .site-nav-links > a:focus-visible { background:#eef6fc; color:var(--kg-blue); transform:translateX(2px); }
+html[data-nav-style="hamburger"] .site-nav-links > a:focus-visible {
+  border-color:#8db8d8;
+  background:rgba(234,243,250,.9);
+  color:var(--kg-header-blue);
+}
+html[data-nav-style="hamburger"] .site-nav-links > .site-nav-contact {
+  min-height:43px;
+  margin-top:6px;
+  justify-content:flex-start;
+  border-color:var(--kg-header-blue);
+  background:var(--kg-header-blue);
+  color:#fff;
+  font-weight:700;
+}
+html[data-nav-style="hamburger"] .site-nav-links > .site-nav-contact::before { display:none; }
+html[data-nav-style="hamburger"] .site-nav-links > .site-nav-contact:hover,
+html[data-nav-style="hamburger"] .site-nav-links > .site-nav-contact:focus-visible {
+  border-color:var(--kg-blue-dark);
+  background:var(--kg-blue-dark);
+  color:#fff;
+}
 html[data-nav-style="dropdown"] .site-nav-trigger { display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-left:auto; padding:0 15px; font-size:.9rem; }
 html[data-nav-style="dropdown"] .site-nav-trigger::after { content:"⌄"; }
 html[data-nav-style="dropdown"] .site-nav-links { display:none; position:absolute; top:calc(100% + 8px); right:var(--kg-gutter); z-index:600; width:min(340px, calc(100vw - 2 * var(--kg-gutter))); flex-direction:column; align-items:stretch; gap:0; padding:10px; border:1px solid var(--kg-line); border-radius:16px; background:#fff; box-shadow:var(--kg-shadow); }
@@ -103,10 +169,7 @@ html[data-nav-style="inline"] .site-nav-links { display:flex; flex:1 1 auto; fle
 html[data-nav-style="inline"] .site-nav-links a { white-space:normal; }
 .site-nav-login { display:flex; align-items:center; gap:7px; }
 .nav-login-mark { color:var(--kg-blue); font-size:1.1rem; line-height:1; }
-html[data-nav-style="hamburger"] .site-nav-links .site-nav-login,
 html[data-nav-style="dropdown"] .site-nav-links .site-nav-login { border-top:0; background:transparent; color:var(--kg-ink); }
-html[data-nav-style="hamburger"] .site-nav-links .site-nav-login:hover,
-html[data-nav-style="hamburger"] .site-nav-links .site-nav-login:focus-visible,
 html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:hover,
 html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { color:var(--kg-blue); }
 @media (max-width: 1120px) {
@@ -120,8 +183,8 @@ html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { 
   .site-brand img { width:46px; height:46px; }
   html[data-nav-style="inline"] .site-nav-links { gap:5px 12px; }
   html[data-nav-style="inline"] .site-nav-links a { font-size:.76rem; }
-  html[data-nav-style="hamburger"] .site-nav-links { top:calc(100% + 5px); right:12px; left:auto; width:min(380px,calc(100vw - 24px)); max-height:calc(100dvh - 92px); padding:10px; }
-  html[data-nav-style="hamburger"] .site-nav-links > a { min-height:38px; padding:8px 10px; font-size:.75rem; }
+  html[data-nav-style="hamburger"] .site-nav-links { top:calc(100% + 6px); right:12px; left:auto; width:min(365px,calc(100vw - 24px)); max-height:calc(100dvh - 92px); padding:11px; }
+  html[data-nav-style="hamburger"] .site-nav-links > a { min-height:40px; padding:9px 11px 9px 15px; font-size:.76rem; }
   .floating-booking-label { display:none; }
 }
 /* ===== END BLOCK: NAVIGATION_STYLES ===== */

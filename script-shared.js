@@ -35,7 +35,7 @@ const SITE_CONFIG = {
     { label: "FAQs", path: "/faqs/" },
     { label: "Blog", path: "/blog/" },
     { label: "Publication", path: "/publications/" },
-    { label: "Testimonials", path: "/testimonials/" },
+    { label: "Patient Experience", path: "/patient-experience/" },
     { label: "Gallery", path: "/gallery/" },
     { label: "Contact Us", path: "/contact/" }
   ],
@@ -103,7 +103,7 @@ const SITE_CONFIG = {
   const feature = name => SITE_CONFIG.features[name] !== false;
   const EXISTING_HTML_PAGES = new Set([
     "404", "about", "admin", "blog", "contact", "faqs", "gallery", "index",
-    "publications", "services", "testimonials", "treatments", "updates"
+    "patient-experience", "publications", "services", "treatments", "updates"
   ]);
   const configuredBase = String(SITE_CONFIG.basePath || "/");
   /* All public HTML files and shared assets are at the website root. Local file
@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = asset("style-shared.css");
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-8`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = asset("style-shared.css");
+      link.href = `${asset("style-shared.css")}?v=20261204-8`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -199,7 +199,8 @@ const SITE_CONFIG = {
     const renderItem = item => {
       const label = escapeHtml(item.label);
       const description = item.description ? `<small>${escapeHtml(item.description)}</small>` : "";
-      return `<a href="${escapeHtml(hrefFor(item))}" data-site-link>${label}${description}</a>`;
+      const itemClass = item.path === "/contact/" ? ' class="site-nav-contact"' : "";
+      return `<a${itemClass} href="${escapeHtml(hrefFor(item))}" data-site-link>${label}${description}</a>`;
     };
     const links = SITE_CONFIG.nav.map(renderItem).join("");
     /* The public Login link is intentionally last. The admin route performs
@@ -214,7 +215,6 @@ const SITE_CONFIG = {
         <span class="nav-trigger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
       </button>
       <div class="site-nav-links" id="site-nav-links">
-        
         ${links}${loginAction}
       </div>
     </nav>`;
@@ -2284,7 +2284,11 @@ const SITE_CONFIG = {
   function initServiceWorker() {
     if (!feature("offlineCache") || !("serviceWorker" in navigator)) return;
     const workerUrl = asset("service-worker.js");
-    window.addEventListener("load", () => navigator.serviceWorker.register(workerUrl).catch(() => {}), { once:true });
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register(workerUrl, { updateViaCache: "none" })
+        .then(registration => registration.update().catch(() => {}))
+        .catch(() => {});
+    }, { once:true });
   }
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 

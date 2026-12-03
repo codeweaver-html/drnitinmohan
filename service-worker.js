@@ -2,21 +2,21 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v67";
+const CACHE_NAME = "kidsgastro-cache-v76";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
 const ROOT_PAGE_SLUGS = new Set([
   "about", "admin", "blog", "contact", "faqs", "gallery", "publications",
-  "services", "testimonials", "treatments", "updates"
+  "patient-experience", "services", "treatments", "updates"
 ]);
 
 /* Cache only the homepage shell at install. Other pages and media enter the
    cache naturally as visitors open them, avoiding a large first-visit download. */
 const SHELL_FILES = [
   "./",
-  "./style-shared.css",
-  "./script-shared.js",
+  "./style-shared.css?v=20261204-8",
+  "./script-shared.js?v=20261204-6",
   "./service-worker.js",
   "./assets/kidsgastro-logo.webp",
   "./assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp",
@@ -75,7 +75,7 @@ async function precacheShell() {
     try {
       /* Refresh shared code on a versioned install; use the normal HTTP cache for other shell files. */
       const response = await fetch(url.href, {
-        cache: file === "./style-shared.css" || file === "./script-shared.js" ? "reload" : "default",
+        cache: file.startsWith("./style-shared.css") || file.startsWith("./script-shared.js") || file === "./service-worker.js" ? "reload" : "default",
         credentials: "same-origin"
       });
       if (isCacheableResponse(response)) await saveResponse(cache, url.href, response);
@@ -200,6 +200,26 @@ function startAssetRefresh(request) {
   return work;
 }
 
+async function networkFirstCodeAsset(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response.ok) {
+      await saveResponse(cache, request, response);
+      return response;
+    }
+    return (await cache.match(request)) || response;
+  } catch (_) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    return new Response("This updated site file is unavailable while offline.", {
+      status: 504,
+      statusText: "Gateway Timeout",
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
+  }
+}
+
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("Range")) return;
@@ -209,6 +229,12 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(networkFirst(request, event));
+    return;
+  }
+
+  /* Shared scripts and styles must be checked online before cached copies are used. */
+  if (request.destination === "script" || request.destination === "style") {
+    event.respondWith(networkFirstCodeAsset(request));
     return;
   }
 
