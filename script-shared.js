@@ -776,8 +776,9 @@ const SITE_CONFIG = {
         const classes = ["booking-calendar-day", "is-available", selected ? "is-selected" : ""]
           .filter(Boolean).join(" ");
         const tabIndex = selected || (!dateInput.value && choice.key === todayKey) ? 0 : -1;
+        const selectedLabel = selected ? '<span class="booking-calendar-day-status">Selected</span>' : "";
 
-        return `<button type="button" class="${classes}" data-date="${choice.key}" role="radio" aria-label="${choice.label}, ${spokenDate}" aria-checked="${selected}" tabindex="${tabIndex}"><span class="booking-calendar-day-label">${choice.label}</span><span class="booking-calendar-day-date">${compactDate}</span><span class="booking-calendar-day-value">${formatDateForDisplay(choice.key)}</span></button>`;
+        return `<button type="button" class="${classes}" data-date="${choice.key}" role="radio" aria-label="${choice.label}, ${spokenDate}${selected ? ", selected" : ""}" aria-checked="${selected}" tabindex="${tabIndex}"><span class="booking-calendar-day-label">${choice.label}</span><span class="booking-calendar-day-date">${compactDate}</span><span class="booking-calendar-day-value">${formatDateForDisplay(choice.key)}</span>${selectedLabel}</button>`;
       }).join("");
 
       dateCalendar.innerHTML = `
@@ -1120,6 +1121,8 @@ const SITE_CONFIG = {
       hideWhatsAppTransition();
       lastOpener = opener || null;
       form.reset();
+      dateInput.value = "";
+      dateDisplay.value = "";
       setCalendarOpen(false);
       refreshDateBounds();
       error.textContent = "";
