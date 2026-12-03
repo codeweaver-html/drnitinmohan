@@ -825,7 +825,7 @@ const SITE_CONFIG = {
     function allowedWindows() { return [[540,840],[960,1080]]; }
     function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
     function hasSlotEnded(key, start, now = new Date()) {
-      return key === todayKey && start <= now.getHours() * 60 + now.getMinutes();
+      return key === todayKey && start + 30 <= now.getHours() * 60 + now.getMinutes();
     }
     function asClock(total) {
       const h24 = Math.floor(total / 60), min = total % 60, h = h24 % 12 || 12, period = h24 >= 12 ? "PM" : "AM";
@@ -846,7 +846,8 @@ const SITE_CONFIG = {
       const now = new Date();
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
-          if (hasSlotEnded(key, mins, now) || isBooked(key, mins)) continue;
+          if (hasSlotEnded(key, mins, now)) continue;
+          const booked = isBooked(key, mins);
           const timeText = rangeLabel(mins, mins + 30);
           const option = document.createElement("button");
           option.type = "button";
@@ -854,27 +855,36 @@ const SITE_CONFIG = {
           option.dataset.minutes = String(mins);
           const timeLabel = document.createElement("span");
           timeLabel.textContent = timeText;
-          option.append(timeLabel);
+          const statusLabel = document.createElement("small");
+          statusLabel.textContent = booked ? "Booked" : "Available";
+          option.append(timeLabel, statusLabel);
 
-          option.classList.add("is-available");
-          option.setAttribute("aria-pressed", "false");
-          option.addEventListener("click", () => {
-            slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
-              const isSelected = slot === option;
-              slot.classList.toggle("is-selected", isSelected);
-              slot.querySelector(".booking-slot-selection")?.remove();
-              if (isSelected) {
-                const selectedLabel = document.createElement("span");
-                selectedLabel.className = "booking-slot-selection";
-                selectedLabel.textContent = "Selected";
-                slot.append(selectedLabel);
-              }
-              if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
+          if (booked) {
+            option.classList.add("is-booked");
+            option.disabled = true;
+            option.setAttribute("aria-label", `${timeText}, booked`);
+          } else {
+            option.classList.add("is-available");
+            option.setAttribute("aria-pressed", "false");
+            option.setAttribute("aria-label", `${timeText}, available`);
+            option.addEventListener("click", () => {
+              slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
+                const isSelected = slot === option;
+                slot.classList.toggle("is-selected", isSelected);
+                slot.querySelector(".booking-slot-selection")?.remove();
+                if (isSelected) {
+                  const selectedLabel = document.createElement("span");
+                  selectedLabel.className = "booking-slot-selection";
+                  selectedLabel.textContent = "Selected";
+                  slot.append(selectedLabel);
+                }
+                if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
+              });
+              timeInput.value = String(mins);
+              selectedTimeText = timeText;
+              error.textContent = "";
             });
-            timeInput.value = String(mins);
-            selectedTimeText = timeText;
-            error.textContent = "";
-          });
+          }
           slotGrid.append(option);
         }
       }
