@@ -1010,7 +1010,10 @@ const SITE_CONFIG = {
       dateInput.dispatchEvent(new Event("change", { bubbles: true }));
       handleDateSelection();
       setCalendarOpen(false);
-      dateDisplay.focus({ preventScroll: true });
+      /* Close any mobile text keyboard and move focus to the non-editable
+         time-slot group so the newly rendered slots remain visible. */
+      dateDisplay.blur();
+      slotGrid.focus({ preventScroll: true });
     }
 
     dateCalendarToggle.addEventListener("click", () => {
