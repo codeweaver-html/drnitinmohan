@@ -191,7 +191,7 @@ permalink: /admin/
       
       <h1 id="admin-title">Secure Login Area</h1>
       <p class="login-intro">Enter correct login ID and password to proceed.</p>
-      <form id="unlock-form" novalidate>
+      <form id="unlock-form" autocomplete="on" novalidate>
         <div class="field">
           <label for="login-id">Login ID</label>
           <input id="login-id" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Login ID" required>
@@ -341,8 +341,6 @@ permalink: /admin/
         buttonLabel.textContent = "Access granted";
         buttonArrow.textContent = "✓";
         sessionStorage.setItem(SESSION_KEY, String(Date.now() + SESSION_MS));
-        idInput.value = "";
-        passwordInput.value = "";
         window.setTimeout(goToEditor, 300);
       } catch (_) {
         gate.classList.remove("is-success");

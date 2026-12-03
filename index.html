@@ -576,6 +576,62 @@
 })();
 </script>
 
+  <script id="kg-typing-sound">
+  (() => {
+    "use strict";
+    const textEntrySelector = [
+      "textarea", "[contenteditable='true']", "input:not([type])",
+      "input[type='text']", "input[type='search']", "input[type='email']",
+      "input[type='tel']", "input[type='url']", "input[type='password']",
+      "input[type='number']"
+    ].join(",");
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    let audioContext = null;
+    let lastSoundAt = 0;
+
+    function playTypingSound() {
+      if (!AudioContextClass) return;
+      const now = performance.now();
+      if (now - lastSoundAt < 42) return;
+      lastSoundAt = now;
+
+      try {
+        audioContext ||= new AudioContextClass();
+        if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+        const start = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(760, start);
+        oscillator.frequency.exponentialRampToValueAtTime(430, start + 0.025);
+        volume.gain.setValueAtTime(0.0001, start);
+        volume.gain.exponentialRampToValueAtTime(0.012, start + 0.003);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.03);
+        oscillator.connect(volume);
+        volume.connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.032);
+        oscillator.addEventListener("ended", () => {
+          oscillator.disconnect();
+          volume.disconnect();
+        }, { once: true });
+      } catch (_) {
+        /* Audio is optional; typing and form interactions must remain unaffected. */
+      }
+    }
+
+    document.addEventListener("input", event => {
+      if (!event.isTrusted || event.isComposing) return;
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches(textEntrySelector)) return;
+      if (target.disabled || target.readOnly) return;
+      if (event.inputType && (!event.inputType.startsWith("insert") || event.inputType === "insertFromPaste")) return;
+      if (target instanceof HTMLInputElement && ["checkbox", "radio", "button", "submit", "reset", "hidden"].includes(target.type)) return;
+      playTypingSound();
+    }, { passive: true });
+  })();
+  </script>
+
   <script src="/script-shared.js" defer></script>
 
 </body>

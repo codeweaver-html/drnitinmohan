@@ -1069,9 +1069,9 @@ const SITE_CONFIG = {
       if (!datePicker.contains(event.target) && !dateCalendar.hidden) setCalendarOpen(false);
     });
 
-    /* Touch and pen users get the selection on pointer release itself, so the
-       date is applied as soon as the tap completes. Click remains the fallback
-       for mouse and keyboard activation. */
+    /* Let the browser finish the complete tap sequence before applying the
+       date. Hiding the calendar on pointerup can expose a time-slot button at
+       the same coordinates, causing the follow-up synthetic click to hit it. */
     dateCalendar.addEventListener("keydown", event => {
       if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) return;
       const currentButton = event.target.closest(".booking-calendar-day.is-available");
@@ -1085,20 +1085,9 @@ const SITE_CONFIG = {
       selectCalendarDate(nextButton);
     });
 
-    dateCalendar.addEventListener("pointerup", event => {
-      if (event.pointerType !== "touch" && event.pointerType !== "pen") return;
-      const dayButton = event.target.closest("button[data-date]");
-      if (!dayButton || dayButton.disabled) return;
-      selectCalendarDate(dayButton);
-      dayButton.dataset.selectedByPointer = "true";
-    });
     dateCalendar.addEventListener("click", event => {
       const dayButton = event.target.closest("button[data-date]");
       if (!dayButton || dayButton.disabled) return;
-      if (dayButton.dataset.selectedByPointer) {
-        delete dayButton.dataset.selectedByPointer;
-        return;
-      }
       selectCalendarDate(dayButton);
       window.KGHaptics?.("tap");
     });
