@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-8`;
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-9`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261204-8`;
+      link.href = `${asset("style-shared.css")}?v=20261204-9`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -528,11 +528,11 @@ const SITE_CONFIG = {
     const bookingLoaderSvg = `<svg class="kg-whatsapp-transition-loader" width="64" height="64" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g class="kg-whatsapp-transition-loader-orbit"><rect x="20" y="34" width="60" height="32" rx="16" fill="none" stroke="#005EB8" stroke-width="4.5"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-blue" cx="32" cy="50" r="8.5" fill="#003087"/><circle class="kg-whatsapp-transition-loader-dot kg-whatsapp-transition-loader-dot-gold" cx="68" cy="50" r="8.5" fill="#FFB81C"/></g></svg>`;
 
     const bookingMarkup = `
-      <form id="booking-form" class="booking-form" novalidate>
+      <form id="booking-form" class="booking-form" novalidate autocomplete="on">
         <div class="booking-head"><h2 id="kg-rb-booking-heading">Enter details</h2><button type="button" class="dialog-close" data-close-booking aria-label="Close appointment form">×</button></div>
         <div class="booking-fields">
-          <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
-          <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="off" maxlength="60" required></label>
+          <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="on" required></label>
+          <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="on" maxlength="60" required></label>
           <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
             <span class="booking-date-title" id="booking-date-title">Preferred date</span>
             <input id="booking-date" name="date" type="hidden" required>
