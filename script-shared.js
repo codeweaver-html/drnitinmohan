@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-9`;
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-10`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261204-9`;
+      link.href = `${asset("style-shared.css")}?v=20261204-10`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -778,7 +778,7 @@ const SITE_CONFIG = {
         const tabIndex = selected || (!dateInput.value && choice.key === todayKey) ? 0 : -1;
         const selectedLabel = selected ? '<span class="booking-calendar-day-status">Selected</span>' : "";
 
-        return `<button type="button" class="${classes}" data-date="${choice.key}" role="radio" aria-label="${choice.label}, ${spokenDate}${selected ? ", selected" : ""}" aria-checked="${selected}" tabindex="${tabIndex}"><span class="booking-calendar-day-label">${choice.label}</span><span class="booking-calendar-day-date">${compactDate}</span><span class="booking-calendar-day-value">${formatDateForDisplay(choice.key)}</span>${selectedLabel}</button>`;
+        return `<button type="button" class="${classes}" data-date="${choice.key}" role="radio" aria-label="${choice.label}, ${spokenDate}${selected ? ", selected" : ""}" aria-checked="${selected}" tabindex="${tabIndex}"><span class="booking-calendar-day-head"><span class="booking-calendar-day-label">${choice.label}</span>${selectedLabel}</span><span class="booking-calendar-day-date">${compactDate}</span><span class="booking-calendar-day-value">${formatDateForDisplay(choice.key)}</span></button>`;
       }).join("");
 
       dateCalendar.innerHTML = `
