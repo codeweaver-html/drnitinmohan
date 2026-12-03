@@ -549,14 +549,13 @@ const SITE_CONFIG = {
           <label class="booking-time-field">Preferred time (30-minute slots)
             <input id="booking-time" name="time" type="hidden" required>
             <div id="booking-slot-grid" class="booking-slot-grid" role="group" tabindex="-1" aria-label="Available 30-minute appointment slots"></div>
-            <small id="booking-slot-hint" class="booking-slot-hint" aria-live="polite">Enter a date.</small>
             <div id="booking-slot-idle" class="booking-slot-idle" aria-hidden="true">${bookingLoaderSvg}</div>
           </label>
         </div>
         <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
-        <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
         <p id="booking-error" class="site-status" role="status" aria-live="polite"></p>
         <div class="booking-actions"><button type="button" class="site-button site-button-secondary" data-close-booking>Cancel</button><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
+        <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
       </form>`
 
     let dialog = document.getElementById("kg-rb-booking-dialog");
@@ -607,7 +606,6 @@ const SITE_CONFIG = {
     const datePicker = dialog.querySelector("#booking-date-picker");
     const timeInput = dialog.querySelector("#booking-time");
     const slotGrid = dialog.querySelector("#booking-slot-grid");
-    const slotHint = dialog.querySelector("#booking-slot-hint");
     const slotIdle = dialog.querySelector("#booking-slot-idle");
     const error = dialog.querySelector("#booking-error");
     const submit = dialog.querySelector("#booking-submit");
@@ -843,11 +841,9 @@ const SITE_CONFIG = {
       timeInput.value = "";
       timeInput.disabled = !key;
       selectedTimeText = "";
-      if (slotHint) slotHint.textContent = key ? "Enter time." : "Enter date.";
       if (slotIdle) slotIdle.hidden = Boolean(key);
       if (!key) return;
       const now = new Date();
-      let displayedCount = 0;
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
           if (hasSlotEnded(key, mins, now) || isBooked(key, mins)) continue;
@@ -859,7 +855,6 @@ const SITE_CONFIG = {
           const timeLabel = document.createElement("span");
           timeLabel.textContent = timeText;
           option.append(timeLabel);
-          displayedCount += 1;
 
           option.classList.add("is-available");
           option.setAttribute("aria-pressed", "false");
@@ -882,11 +877,6 @@ const SITE_CONFIG = {
           });
           slotGrid.append(option);
         }
-      }
-      if (slotHint) {
-        slotHint.textContent = displayedCount
-          ? "Choose an available future time."
-          : "No future slots remain for this date. Please choose another date.";
       }
     }
 
