@@ -856,7 +856,7 @@ const SITE_CONFIG = {
           const timeLabel = document.createElement("span");
           timeLabel.textContent = timeText;
           const statusLabel = document.createElement("small");
-          statusLabel.textContent = booked ? "Slot already booked" : "Ready to book";
+          statusLabel.textContent = booked ? "Slot already booked" : "Available";
           option.append(timeLabel, statusLabel);
 
           if (booked) {
@@ -866,19 +866,17 @@ const SITE_CONFIG = {
           } else {
             option.classList.add("is-available");
             option.setAttribute("aria-pressed", "false");
-            option.setAttribute("aria-label", `${timeText}, ready to book`);
+            option.setAttribute("aria-label", `${timeText}, available`);
             option.addEventListener("click", () => {
               slotGrid.querySelectorAll(".booking-slot").forEach(slot => {
                 const isSelected = slot === option;
                 slot.classList.toggle("is-selected", isSelected);
-                slot.querySelector(".booking-slot-selection")?.remove();
-                if (isSelected) {
-                  const selectedLabel = document.createElement("span");
-                  selectedLabel.className = "booking-slot-selection";
-                  selectedLabel.textContent = "Selected";
-                  slot.append(selectedLabel);
-                }
-                if (!slot.disabled) slot.setAttribute("aria-pressed", String(isSelected));
+                if (slot.disabled) return;
+                const label = slot.querySelector("small");
+                if (label) label.textContent = isSelected ? "Selected" : "Available";
+                slot.setAttribute("aria-pressed", String(isSelected));
+                const slotTime = slot.querySelector("span")?.textContent || "";
+                slot.setAttribute("aria-label", `${slotTime}, ${isSelected ? "selected" : "available"}`);
               });
               timeInput.value = String(mins);
               selectedTimeText = timeText;
