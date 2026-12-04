@@ -422,8 +422,7 @@ body.kg-booking-disabled #appointment-trigger,
 body.kg-booking-disabled #floating-booking { filter:grayscale(1); cursor:not-allowed; }
 body.kg-booking-disabled #appointment-trigger { animation:none; }
 body.kg-booking-disabled #appointment-trigger::before,
-body.kg-booking-disabled #appointment-trigger::after,
-body.kg-booking-disabled .book-halo::before { animation:none; }
+body.kg-booking-disabled #appointment-trigger::after { animation:none; }
 body.kg-booking-disabled #appointment-trigger::before { box-shadow:none; }
 body.kg-booking-disabled #appointment-trigger::after { display:none; }
 body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:grayscale(1); }
@@ -588,6 +587,22 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   line-height:1.5;
   letter-spacing:-.01em;
 }
+.kg-whatsapp-transition-ellipsis {
+  display:inline-flex;
+  gap:2px;
+  margin-left:2px;
+  vertical-align:baseline;
+}
+.kg-whatsapp-transition-ellipsis > span {
+  display:inline-block;
+  animation:kg-whatsapp-ellipsis-wave 900ms ease-in-out infinite;
+}
+.kg-whatsapp-transition-ellipsis > span:nth-child(2) { animation-delay:140ms; }
+.kg-whatsapp-transition-ellipsis > span:nth-child(3) { animation-delay:280ms; }
+@keyframes kg-whatsapp-ellipsis-wave {
+  0%,60%,100% { transform:translateY(0); }
+  30% { transform:translateY(-5px); }
+}
 .kg-whatsapp-transition-loader {
   display:block;
   width:64px;
@@ -625,6 +640,7 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
 }
 @media (prefers-reduced-motion:reduce) {
   .kg-whatsapp-transition-content { animation:none; }
+  .kg-whatsapp-transition-ellipsis > span { animation:none; }
   .kg-endoscopy-animation .glow,
   .kg-endoscopy-animation .flow,
   .kg-endoscopy-animation .stomach,

@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261204-10`;
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261205-2`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261204-10`;
+      link.href = `${asset("style-shared.css")}?v=20261205-2`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -325,15 +325,22 @@ const SITE_CONFIG = {
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) return;
 
+    let lastReplayAt = 0;
     const replay = () => {
+      const now = Date.now();
+      // pageshow, focus and visibilitychange can fire together on a return.
+      if (now - lastReplayAt < 1000) return;
+      lastReplayAt = now;
       halo.classList.remove("is-echoing");
       void halo.offsetWidth;
       halo.classList.add("is-echoing");
     };
 
     replay();
-    window.addEventListener("pageshow", event => {
-      if (event.persisted && !document.hidden) replay();
+    window.addEventListener("pageshow", replay);
+    window.addEventListener("focus", replay);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) replay();
     });
   }
   /* ===== END BLOCK: HEADER_FOOTER ===== */
@@ -681,11 +688,11 @@ const SITE_CONFIG = {
     transitionScreen.hidden = true;
     transitionScreen.setAttribute("role", "status");
     transitionScreen.setAttribute("aria-live", "polite");
-    transitionScreen.setAttribute("aria-label", "Opening WhatsApp");
+    transitionScreen.setAttribute("aria-label", "Taking your booking forward");
     transitionScreen.innerHTML = `
       <div class="kg-whatsapp-transition-content">
         <img class="kg-whatsapp-transition-logo" src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro" width="112" height="112" decoding="async">
-        <p class="kg-whatsapp-transition-message">Opening WhatsApp</p>
+        <p class="kg-whatsapp-transition-message">Taking your booking forward<span class="kg-whatsapp-transition-ellipsis" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
         ${bookingLoaderSvg}
       </div>`;
 
