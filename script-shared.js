@@ -2213,9 +2213,43 @@ const SITE_CONFIG = {
       animateImage(movement);
     }
     function updateZoom() {
-      image.style.transform = `scale(${zoom})`;
-      image.style.cursor = zoom > 1 ? "zoom-out" : "zoom-in";
-      if (stage) stage.style.touchAction = zoom > 1 ? "auto" : "pan-y";
+      if (stage) {
+        const stageWidth = stage.clientWidth;
+        const stageHeight = stage.clientHeight;
+        const naturalWidth = image.naturalWidth;
+        const naturalHeight = image.naturalHeight;
+
+        if (stageWidth && stageHeight && naturalWidth && naturalHeight) {
+          // Size the image in layout space rather than scaling it with transform.
+          // This gives the stage a real scrollable area in both axes, so every
+          // corner remains reachable on touch screens and with a desktop mouse.
+          const fitScale = Math.min(stageWidth / naturalWidth, stageHeight / naturalHeight);
+          const renderedWidth = Math.max(1, Math.round(naturalWidth * fitScale * zoom));
+          const renderedHeight = Math.max(1, Math.round(naturalHeight * fitScale * zoom));
+          image.style.width = `${renderedWidth}px`;
+          image.style.height = `${renderedHeight}px`;
+          image.style.maxWidth = "none";
+          image.style.maxHeight = "none";
+          image.style.transform = "none";
+
+          // Start centered, but align overflowing axes to the start so their
+          // full scroll range (including the far edge) is available.
+          stage.style.justifyContent = renderedWidth > stageWidth ? "flex-start" : "center";
+          stage.style.alignItems = renderedHeight > stageHeight ? "flex-start" : "center";
+          stage.scrollLeft = renderedWidth > stageWidth ? Math.round((renderedWidth - stageWidth) / 2) : 0;
+          stage.scrollTop = renderedHeight > stageHeight ? Math.round((renderedHeight - stageHeight) / 2) : 0;
+        } else {
+          image.style.removeProperty("width");
+          image.style.removeProperty("height");
+          image.style.transform = "none";
+          stage.style.justifyContent = "center";
+          stage.style.alignItems = "center";
+        }
+
+        stage.style.touchAction = zoom > 1 ? "none" : "pan-y";
+        stage.style.cursor = zoom > 1 ? "grab" : "auto";
+      }
+      image.style.cursor = zoom > 1 ? "grab" : "zoom-in";
       if (level) level.textContent = `${Math.round(zoom * 100)}%`;
     }
     function close(withHaptic = false) {
@@ -2250,8 +2284,8 @@ const SITE_CONFIG = {
       updateNavigation();
       updatePagination(currentImageIndex, false);
       zoom = 1;
-      updateZoom();
       viewer.hidden = false;
+      updateZoom();
       document.body.classList.add("site-viewer-open");
       closeButton && closeButton.focus();
     }
@@ -2276,6 +2310,14 @@ const SITE_CONFIG = {
     nextButton && nextButton.addEventListener("click", () => showImage(currentImageIndex + 1));
     document.addEventListener("keydown", event => {
       if (viewer.hidden) return;
+      if (zoom > 1 && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+        const panStep = Math.max(80, Math.round(Math.min(stage.clientWidth, stage.clientHeight) * .12));
+        const horizontal = event.key === "ArrowLeft" ? -panStep : event.key === "ArrowRight" ? panStep : 0;
+        const vertical = event.key === "ArrowUp" ? -panStep : event.key === "ArrowDown" ? panStep : 0;
+        stage.scrollBy({ left: horizontal, top: vertical, behavior: "smooth" });
+        event.preventDefault();
+        return;
+      }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         showImage(currentImageIndex + (event.key === "ArrowLeft" ? -1 : 1));
         window.KGHaptics?.("tap");
@@ -2290,6 +2332,13 @@ const SITE_CONFIG = {
     viewer.querySelector(".viewer-reset").addEventListener("click", () => {
       zoom = 1; updateZoom();
     });
+    image.addEventListener("load", () => {
+      if (!viewer.hidden) updateZoom();
+    });
+    window.addEventListener("resize", () => {
+      if (!viewer.hidden) updateZoom();
+    });
+
     image.addEventListener("click", event => {
       if (suppressNextImageClick) {
         suppressNextImageClick = false;
@@ -2301,19 +2350,64 @@ const SITE_CONFIG = {
       window.KGHaptics?.("tap");
     });
 
-    // One-image-per-gesture horizontal navigation. A continuous wheel gesture
-    // advances once; a new gesture can advance again. Indexing wraps at both ends.
+    // One-image-per-gesture horizontal navigation while unzoomed; free two-axis
+    // drag-panning while zoomed. The zoomed image has real layout dimensions, so
+    // stage.scrollLeft/scrollTop can reach all four edges without transform gaps.
     if (stage) {
       stage.addEventListener("pointerdown", event => {
-        if (zoom > 1 || galleryImages.length < 2 || event.button !== 0) return;
-        pointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        if (zoom > 1) {
+          pointerStart = {
+            mode: "pan",
+            x: event.clientX,
+            y: event.clientY,
+            scrollLeft: stage.scrollLeft,
+            scrollTop: stage.scrollTop,
+            pointerId: event.pointerId,
+            moved: false
+          };
+          stage.style.cursor = "grabbing";
+          image.style.cursor = "grabbing";
+          try { stage.setPointerCapture(event.pointerId); } catch (_) {}
+          return;
+        }
+
+        if (galleryImages.length < 2) return;
+        pointerStart = {
+          mode: "swipe",
+          x: event.clientX,
+          y: event.clientY,
+          pointerId: event.pointerId
+        };
         try { stage.setPointerCapture(event.pointerId); } catch (_) {}
+      });
+      stage.addEventListener("pointermove", event => {
+        if (!pointerStart || pointerStart.pointerId !== event.pointerId || pointerStart.mode !== "pan") return;
+        const dx = event.clientX - pointerStart.x;
+        const dy = event.clientY - pointerStart.y;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) pointerStart.moved = true;
+        if (!pointerStart.moved) return;
+        stage.scrollLeft = pointerStart.scrollLeft - dx;
+        stage.scrollTop = pointerStart.scrollTop - dy;
       });
       stage.addEventListener("pointerup", event => {
         if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
-        const dx = event.clientX - pointerStart.x;
-        const dy = event.clientY - pointerStart.y;
+        const gesture = pointerStart;
         pointerStart = null;
+
+        if (gesture.mode === "pan") {
+          stage.style.cursor = "grab";
+          image.style.cursor = "grab";
+          if (gesture.moved) {
+            suppressNextImageClick = true;
+            window.setTimeout(() => { suppressNextImageClick = false; }, 500);
+          }
+          return;
+        }
+
+        const dx = event.clientX - gesture.x;
+        const dy = event.clientY - gesture.y;
         if (zoom > 1 || galleryImages.length < 2 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
         const direction = dx < 0 ? 1 : -1;
         suppressNextImageClick = true;
@@ -2321,7 +2415,11 @@ const SITE_CONFIG = {
         showImage(currentImageIndex + direction, direction);
         window.KGHaptics?.("tap");
       });
-      stage.addEventListener("pointercancel", () => { pointerStart = null; });
+      stage.addEventListener("pointercancel", () => {
+        pointerStart = null;
+        stage.style.cursor = zoom > 1 ? "grab" : "auto";
+        image.style.cursor = zoom > 1 ? "grab" : "zoom-in";
+      });
       stage.addEventListener("click", event => {
         if (!suppressNextImageClick) return;
         suppressNextImageClick = false;
