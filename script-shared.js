@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261205-2`;
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261207-1`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261205-2`;
+      link.href = `${asset("style-shared.css")}?v=20261207-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
