@@ -8,7 +8,7 @@ permalink: /faqs/
 <meta name="description" content="Answers to parents’ questions about children’s digestive symptoms, constipation, reflux, liver and pancreatic conditions, paediatric endoscopy, tests and follow-up at KidsGastro, Hisar."><meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://drnitinmohan.com/faqs/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-<link rel="icon" href="/assets/kg%20logo.webp?v=20261122" type="image/webp"><link rel="stylesheet" href="/style-shared.css?v=20261205-2">
+<link rel="icon" href="/assets/kg%20logo.webp?v=20261122" type="image/webp"><link rel="stylesheet" href="/style-shared.css?v=20261208-1">
 <style>
 /* Lightweight KidsGastro FAQ accordion: white surfaces, restrained NHS-style blue accents. */
 #site-page-content details {
@@ -959,12 +959,13 @@ permalink: /faqs/
   }
 
   function nearestPanel() {
-    const center = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+    // offsetLeft is unaffected by the 3-D card transforms applied during motion.
+    const center = viewport.scrollLeft + viewport.clientWidth / 2;
     let nearest = 0;
     let distance = Infinity;
     allPanels.forEach((panel, index) => {
-      const rect = panel.getBoundingClientRect();
-      const currentDistance = Math.abs(rect.left + rect.width / 2 - center);
+      const panelCenter = panel.offsetLeft + panel.offsetWidth / 2;
+      const currentDistance = Math.abs(panelCenter - center);
       if (currentDistance < distance) {
         distance = currentDistance;
         nearest = index;
@@ -997,9 +998,13 @@ permalink: /faqs/
       panel.style.opacity = String(Math.max(.5, opacity));
       panel.classList.toggle('is-near', magnitude < 1.6);
     });
-    const visualIndex = nearestPanel();
-    activeIndex = realIndexFromVisual(visualIndex);
-    updateCounter();
+    // A target is committed when a snap starts. Do not let intermediate frames
+    // switch the counter back to the outgoing card while smooth scrolling.
+    if (!snapInProgress) {
+      const visualIndex = nearestPanel();
+      activeIndex = realIndexFromVisual(visualIndex);
+      updateCounter();
+    }
   }
 
   function requestUpdate() {
@@ -1014,7 +1019,7 @@ permalink: /faqs/
     window.clearTimeout(scrollEndTimer);
 
     let visualIndex = nearestPanel();
-    commitVisualIndex(visualIndex, false);
+    commitVisualIndex(visualIndex);
     if (visualIndex === 0) {
       jumpTo(originalPanels[sectionCount - 1]);
     } else if (visualIndex === sectionCount + 1) {
@@ -1055,7 +1060,7 @@ permalink: /faqs/
     // initiated by one pointer gesture, wheel gesture, or arrow click.
     if (!snapInProgress) return;
     window.clearTimeout(scrollEndTimer);
-    scrollEndTimer = window.setTimeout(completeSnap, 650);
+    scrollEndTimer = window.setTimeout(completeSnap, 220);
   }
 
   function buildLoop() {
@@ -1213,4 +1218,4 @@ permalink: /faqs/
   requestUpdate();
 })();
 </script>
-<script src="/script-shared.js?v=20261205-3" defer></script></body></html>
+<script src="/script-shared.js?v=20261208-1" defer></script></body></html>

@@ -133,11 +133,11 @@ const SITE_CONFIG = {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
     if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261207-1`;
+      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261208-1`;
     } else {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261207-1`;
+      link.href = `${asset("style-shared.css")}?v=20261208-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -2022,12 +2022,23 @@ const SITE_CONFIG = {
     const viewer = document.getElementById("image-viewer");
     if (!viewer) return;
     const image = viewer.querySelector("img");
+    const stage = viewer.querySelector(".viewer-stage");
     const level = viewer.querySelector(".viewer-zoom-level");
     const closeButton = viewer.querySelector(".viewer-close");
+    const pagination = viewer.querySelector("[data-viewer-pagination]");
+    let paginationDots = [];
+    let paginationWorm = null;
+    let paginationAnimation = null;
     let zoom = 1;
     let previousFocus = null;
     let galleryImages = [];
     let currentImageIndex = -1;
+    let imageAnimation = null;
+    let pointerStart = null;
+    let suppressNextImageClick = false;
+    let wheelGestureActive = false;
+    let wheelGestureTimer = null;
+    image.draggable = false;
     let previousButton = viewer.querySelector(".viewer-prev");
     let nextButton = viewer.querySelector(".viewer-next");
     if (!previousButton) {
@@ -2071,27 +2082,149 @@ const SITE_CONFIG = {
       target.classList.add("kg-viewable-image");
     });
 
+    function paginationMetrics() {
+      const styles = window.getComputedStyle(pagination);
+      const dotSize = parseFloat(styles.getPropertyValue("--dot-size")) || 8;
+      const dotGap = parseFloat(styles.getPropertyValue("--dot-gap")) || 10;
+      const duration = parseFloat(styles.getPropertyValue("--anim-duration")) || 380;
+      return { dotSize, step: dotSize + dotGap, duration };
+    }
+    function snapPagination(index) {
+      if (!paginationWorm) return;
+      const { dotSize, step } = paginationMetrics();
+      paginationWorm.style.width = `${dotSize}px`;
+      paginationWorm.style.transform = `translate3d(${index * step}px,-50%,0)`;
+    }
+    function animatePagination(previousIndex, targetIndex) {
+      if (!paginationWorm) return;
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduceMotion || typeof paginationWorm.animate !== "function") {
+        snapPagination(targetIndex);
+        return;
+      }
+      const { dotSize, step, duration } = paginationMetrics();
+      const startX = previousIndex * step;
+      const endX = targetIndex * step;
+      const spanLeft = Math.min(startX, endX);
+      const spanWidth = Math.abs(endX - startX) + dotSize;
+      if (paginationAnimation) paginationAnimation.cancel();
+      const animation = paginationWorm.animate([
+        {
+          transform: `translate3d(${startX}px,-50%,0)`,
+          width: `${dotSize}px`,
+          easing: "cubic-bezier(.25,1,.5,1)"
+        },
+        {
+          offset: .48,
+          transform: `translate3d(${spanLeft}px,-50%,0)`,
+          width: `${spanWidth}px`,
+          easing: "cubic-bezier(.34,1.3,.64,1)"
+        },
+        {
+          transform: `translate3d(${endX}px,-50%,0)`,
+          width: `${dotSize}px`
+        }
+      ], { duration, fill: "forwards" });
+      paginationAnimation = animation;
+      animation.onfinish = () => {
+        if (paginationAnimation !== animation) return;
+        paginationWorm.style.width = `${dotSize}px`;
+        paginationWorm.style.transform = `translate3d(${endX}px,-50%,0)`;
+        animation.cancel();
+        paginationAnimation = null;
+      };
+    }
+    function updatePagination(previousIndex, animate = true) {
+      if (!paginationWorm) return;
+      paginationDots.forEach((dot, index) => {
+        dot.setAttribute("aria-selected", index === currentImageIndex ? "true" : "false");
+      });
+      if (animate && previousIndex >= 0 && previousIndex !== currentImageIndex) {
+        animatePagination(previousIndex, currentImageIndex);
+      } else {
+        if (paginationAnimation) paginationAnimation.cancel();
+        paginationAnimation = null;
+        snapPagination(currentImageIndex);
+      }
+    }
+    function renderPagination() {
+      if (!pagination) return;
+      if (paginationAnimation) paginationAnimation.cancel();
+      paginationAnimation = null;
+      pagination.replaceChildren();
+      paginationDots = [];
+      paginationWorm = null;
+      const hasMultiple = galleryImages.length > 1;
+      pagination.hidden = !hasMultiple;
+      if (!hasMultiple) return;
+
+      pagination.setAttribute("role", "tablist");
+      pagination.setAttribute("aria-label", "Image pagination");
+      paginationDots = galleryImages.map((target, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "nhs-inchworm__dot";
+        dot.setAttribute("role", "tab");
+        dot.setAttribute("aria-label", `Go to image ${index + 1}`);
+        dot.setAttribute("aria-selected", index === currentImageIndex ? "true" : "false");
+        dot.addEventListener("click", () => showImage(index));
+        pagination.appendChild(dot);
+        return dot;
+      });
+      paginationWorm = document.createElement("span");
+      paginationWorm.className = "nhs-inchworm__worm";
+      paginationWorm.setAttribute("aria-hidden", "true");
+      pagination.appendChild(paginationWorm);
+      snapPagination(currentImageIndex);
+    }
     function updateNavigation() {
       const hasMultiple = galleryImages.length > 1;
       if (previousButton) previousButton.hidden = !hasMultiple;
       if (nextButton) nextButton.hidden = !hasMultiple;
+      renderPagination();
     }
-    function showImage(index) {
+    function animateImage(direction) {
+      if (!direction || typeof image.animate !== "function" ||
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+      if (imageAnimation) imageAnimation.cancel();
+      const scale = `scale(${zoom})`;
+      const animation = image.animate([
+        { opacity: .72, transform: `translate3d(${direction * 42}px,0,0) ${scale}` },
+        { opacity: 1, transform: `translate3d(0,0,0) ${scale}` }
+      ], { duration: 230, easing: "cubic-bezier(.2,.7,.2,1)" });
+      imageAnimation = animation;
+      animation.onfinish = () => {
+        if (imageAnimation !== animation) return;
+        animation.cancel();
+        imageAnimation = null;
+      };
+    }
+    function showImage(index, direction = 0) {
       if (!galleryImages.length) return;
+      const previousIndex = currentImageIndex;
+      const movement = direction || (index === previousIndex ? 0 : index > previousIndex ? 1 : -1);
       currentImageIndex = (index + galleryImages.length) % galleryImages.length;
       const target = galleryImages[currentImageIndex];
       image.src = target.currentSrc || target.src;
       image.alt = target.alt || "";
       zoom = 1;
       updateZoom();
+      updatePagination(previousIndex, true);
+      animateImage(movement);
     }
     function updateZoom() {
       image.style.transform = `scale(${zoom})`;
       image.style.cursor = zoom > 1 ? "zoom-out" : "zoom-in";
+      if (stage) stage.style.touchAction = zoom > 1 ? "auto" : "pan-y";
       if (level) level.textContent = `${Math.round(zoom * 100)}%`;
     }
     function close(withHaptic = false) {
       if (withHaptic) window.KGHaptics?.("tap");
+      if (imageAnimation) imageAnimation.cancel();
+      imageAnimation = null;
+      pointerStart = null;
+      wheelGestureActive = false;
+      window.clearTimeout(wheelGestureTimer);
       viewer.hidden = true;
       image.removeAttribute("src");
       image.alt = "";
@@ -2115,6 +2248,7 @@ const SITE_CONFIG = {
       image.src = target.currentSrc || target.src;
       image.alt = target.alt || "";
       updateNavigation();
+      updatePagination(currentImageIndex, false);
       zoom = 1;
       updateZoom();
       viewer.hidden = false;
@@ -2156,11 +2290,62 @@ const SITE_CONFIG = {
     viewer.querySelector(".viewer-reset").addEventListener("click", () => {
       zoom = 1; updateZoom();
     });
-    image.addEventListener("click", () => {
+    image.addEventListener("click", event => {
+      if (suppressNextImageClick) {
+        suppressNextImageClick = false;
+        event.preventDefault();
+        return;
+      }
       if (zoom > 1) { zoom = 1; updateZoom(); }
       else { zoom = 1.25; updateZoom(); }
       window.KGHaptics?.("tap");
     });
+
+    // One-image-per-gesture horizontal navigation. A continuous wheel gesture
+    // advances once; a new gesture can advance again. Indexing wraps at both ends.
+    if (stage) {
+      stage.addEventListener("pointerdown", event => {
+        if (zoom > 1 || galleryImages.length < 2 || event.button !== 0) return;
+        pointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+        try { stage.setPointerCapture(event.pointerId); } catch (_) {}
+      });
+      stage.addEventListener("pointerup", event => {
+        if (!pointerStart || pointerStart.pointerId !== event.pointerId) return;
+        const dx = event.clientX - pointerStart.x;
+        const dy = event.clientY - pointerStart.y;
+        pointerStart = null;
+        if (zoom > 1 || galleryImages.length < 2 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        const direction = dx < 0 ? 1 : -1;
+        suppressNextImageClick = true;
+        window.setTimeout(() => { suppressNextImageClick = false; }, 500);
+        showImage(currentImageIndex + direction, direction);
+        window.KGHaptics?.("tap");
+      });
+      stage.addEventListener("pointercancel", () => { pointerStart = null; });
+      stage.addEventListener("click", event => {
+        if (!suppressNextImageClick) return;
+        suppressNextImageClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+
+      stage.addEventListener("wheel", event => {
+        if (zoom > 1 || galleryImages.length < 2) return;
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.shiftKey ? event.deltaY : 0;
+        if (Math.abs(delta) < 10) return;
+        event.preventDefault();
+        if (!wheelGestureActive) {
+          const direction = delta > 0 ? 1 : -1;
+          showImage(currentImageIndex + direction, direction);
+          window.KGHaptics?.("tap");
+        }
+        wheelGestureActive = true;
+        window.clearTimeout(wheelGestureTimer);
+        wheelGestureTimer = window.setTimeout(() => { wheelGestureActive = false; }, 190);
+      }, { passive: false });
+    }
     viewer.addEventListener("click", event => { if (event.target === viewer) close(true); });
   }
   /* ===== END BLOCK: GALLERY_LIGHTBOX ===== */
