@@ -2130,7 +2130,7 @@ const SITE_CONFIG = {
       if (!target.closest("main,.site-page-content")) return false;
       const hasDeferredSource = ["data-full-src", "data-src", "data-lazy-src", "data-original"]
         .some(attribute => Boolean(target.getAttribute(attribute)));
-      if (hasDeferredSource || !target.complete) return true;
+      if (hasDeferredSource || target.loading === "lazy" || !target.complete) return true;
       const bounds = target.getBoundingClientRect();
       const width = Math.max(target.naturalWidth || 0, target.width || 0, bounds.width || 0);
       const height = Math.max(target.naturalHeight || 0, target.height || 0, bounds.height || 0);
@@ -2138,6 +2138,33 @@ const SITE_CONFIG = {
     };
 
     const viewableImageSelector = isGalleryPage ? "img" : "main img,.site-page-content img";
+    const imageIdentity = target => {
+      const source = imageSourceOf(target);
+      if (!source) return "";
+      try {
+        const url = new URL(source, window.location.href);
+        url.search = "";
+        url.hash = "";
+        return url.href;
+      } catch (_) {
+        return source.split(/[?#]/, 1)[0];
+      }
+    };
+    const collectViewableImages = () => {
+      const candidates = [...document.querySelectorAll(viewableImageSelector)].filter(isViewableImage);
+      if (isGalleryPage) return candidates;
+
+      /* Main-site pages can reuse the same photograph in more than one section.
+         Keep one entry per actual image file so the viewer has one coherent set
+         of pagination dots, regardless of which copy the visitor opens. */
+      const seenSources = new Set();
+      return candidates.filter(target => {
+        const identity = imageIdentity(target);
+        if (!identity || seenSources.has(identity)) return false;
+        seenSources.add(identity);
+        return true;
+      });
+    };
     const prepareViewableImages = scope => {
       const rootNode = scope && scope.querySelectorAll ? scope : document;
       if (rootNode instanceof HTMLImageElement) {
@@ -2367,15 +2394,14 @@ const SITE_CONFIG = {
     }
     function open(target) {
       if (!isViewableImage(target)) return;
-      const heroCarousel = target.closest("[data-hero-carousel]");
-      if (heroCarousel) {
-        galleryImages = [...heroCarousel.querySelectorAll("[data-hero-slide-item] img")].filter(isViewableImage);
-      } else {
-        /* Rescan at open time so every photo present in the gallery—including
-           lazy and dynamically-added images—gets one corresponding page dot. */
-        galleryImages = [...document.querySelectorAll(viewableImageSelector)].filter(isViewableImage);
-      }
-      currentImageIndex = galleryImages.indexOf(target);
+      /* Rescan at open time so lazy and dynamically-added photos are included.
+         On the main site, repeated copies of the same image file count once.
+         A gallery page keeps every gallery item as an individual slide. */
+      galleryImages = collectViewableImages();
+      const targetIdentity = imageIdentity(target);
+      currentImageIndex = galleryImages.findIndex(candidate =>
+        candidate === target || (targetIdentity && imageIdentity(candidate) === targetIdentity)
+      );
       if (currentImageIndex < 0) {
         galleryImages = [target];
         currentImageIndex = 0;
