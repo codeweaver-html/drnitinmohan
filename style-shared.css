@@ -309,6 +309,28 @@ html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { 
   animation:kg-clinic-pin-bounce 2.8s ease-in-out infinite;
 }
 .clinic-map-pin-anchor svg { display:block; width:100%; height:100%; overflow:visible; }
+.clinic-map-location-label {
+  position:absolute;
+  z-index:3;
+  top:calc(50% - 88px);
+  left:50%;
+  display:block;
+  width:max-content;
+  max-width:min(86%, 280px);
+  padding:7px 11px;
+  border:1px solid rgba(18,62,99,.14);
+  border-radius:9px;
+  background:#fff;
+  color:#173b5b;
+  box-shadow:0 3px 12px rgba(20,38,56,.2);
+  font-size:clamp(.68rem, 1.7vw, .82rem);
+  font-weight:800;
+  line-height:1.25;
+  text-align:center;
+  overflow-wrap:anywhere;
+  transform:translateX(-50%);
+  pointer-events:none;
+}
 .clinic-map-pin-ripple {
   position:absolute;
   top:50%;
@@ -378,6 +400,7 @@ html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { 
 @media (max-width:560px) {
   .clinic-map-map-controls { top:9px; right:9px; left:9px; gap:6px; max-width:none; }
   .clinic-map-map-controls .clinic-map-control { min-height:36px; flex:1 1 0; padding:7px 8px; font-size:.7rem; }
+  .clinic-map-location-label { top:calc(50% - 82px); max-width:82%; padding:6px 9px; font-size:.68rem; }
 }
 /* The primary Open in Maps action sits directly below the fixed map viewport. */
 .clinic-map-actions-below {
