@@ -2071,6 +2071,7 @@ const SITE_CONFIG = {
     let galleryImages = [];
     let currentImageIndex = -1;
     let imageAnimation = null;
+    let pendingImageDirection = 0;
     let pointerStart = null;
     let suppressNextImageClick = false;
     let wheelGestureActive = false;
@@ -2098,14 +2099,31 @@ const SITE_CONFIG = {
     }
 
     const isBrandOrUiImage = target => {
-      const src = target.getAttribute("src") || "";
-      const alt = target.getAttribute("alt") || "";
-      return Boolean(target.closest(
-        ".site-brand,.site-footer-brand,.social-icon,.image-viewer,.kg-rb-booking-dialog," +
-        ".appointment-option,.kg-rb-newsletter-form,.site-navigation,.site-footer"
-      )) || target.hasAttribute("data-no-viewer") ||
-        /kg(?:%20|\s)logo|favicon/i.test(src) ||
-        /kids?gastro logo|rezept.?rx logo/i.test(alt);
+      const assetHints = [
+        target.currentSrc,
+        target.getAttribute("src"),
+        target.getAttribute("data-full-src"),
+        target.getAttribute("data-src"),
+        target.getAttribute("data-lazy-src"),
+        target.getAttribute("data-original")
+      ].filter(Boolean).join(" ");
+      const textHints = [
+        target.getAttribute("alt"),
+        target.getAttribute("title"),
+        target.getAttribute("aria-label")
+      ].filter(Boolean).join(" ");
+      const chromeSelector = [
+        "header", "footer", "nav", '[role="banner"]', '[role="contentinfo"]',
+        "#site-header-mount", "#site-announcement-mount", "#site-footer-mount", "#image-viewer",
+        ".site-header", ".site-footer", ".site-navigation", ".site-brand", ".site-footer-brand",
+        ".kg-logo-link", '[class*="logo" i]', '[id*="logo" i]', '[aria-label*="logo" i]',
+        ".social-icon", ".social-links", ".image-viewer", ".kg-rb-booking-dialog",
+        ".appointment-option", ".kg-rb-newsletter-form", ".kg-blog-promo"
+      ].join(",");
+      const decorativeAsset = /(?:^|[\\/_\s-])(?:logo|logos|favicon|icon|icons|social|sprite|badge|watermark|decoration|decorative)(?:[._/?#\s-]|$)|kidsgastro[-_\s]?logo|kg[-_\s]?logo|rezept(?:rx)?[-_\s]?logo/i.test(assetHints);
+      const decorativeLabel = /\b(?:logo|icon|social icon|brand mark|watermark|badge)\b/i.test(textHints);
+      return Boolean(target.closest(chromeSelector)) || target.hasAttribute("data-no-viewer") ||
+        decorativeAsset || decorativeLabel;
     };
     const imageSourceOf = target => {
       if (!(target instanceof HTMLImageElement)) return "";
@@ -2120,13 +2138,54 @@ const SITE_CONFIG = {
       return candidates.find(source => !/^data:/i.test(source)) || candidates[0] || "";
     };
     const isGalleryPage = activePage === "gallery" || /^\/gallery(?:\/|\.html?$)/i.test(window.location.pathname);
+    const galleryRootSelector = [
+      "[data-gallery-photo]", "[data-gallery-photos]", "[data-gallery-grid]", "[data-photo-gallery]",
+      ".kg-gallery-grid", ".kg-gallery-photos", ".gallery-grid", ".gallery-photos", ".gallery-images",
+      ".gallery-container", ".photo-gallery", '[class*="gallery" i]', '[id*="gallery" i]'
+    ].join(",");
+    const galleryChromeSelector = [
+      "header", "footer", "nav", '[role="banner"]', '[role="contentinfo"]',
+      "#site-header-mount", "#site-announcement-mount", "#site-footer-mount", "#image-viewer",
+      ".site-header", ".site-footer", ".site-navigation", ".kg-rb-booking-dialog", ".kg-blog-promo"
+    ].join(",");
+    const galleryPhotoCandidates = () => {
+      const scopedRoots = [...document.querySelectorAll(galleryRootSelector)];
+      const scopedImages = [];
+      scopedRoots.forEach(rootNode => {
+        if (rootNode instanceof HTMLImageElement) scopedImages.push(rootNode);
+        else scopedImages.push(...rootNode.querySelectorAll("img"));
+      });
+      const scopedUnique = [...new Set(scopedImages)].filter(target =>
+        !isBrandOrUiImage(target) && imageSourceOf(target) && !target.closest(galleryChromeSelector)
+      );
+      /* Prefer the actual gallery grid when it is marked up. The fallback supports
+         legacy gallery layouts that place the three photo cards outside a main tag.
+         Shared branding, navigation, social/decorative assets and duplicate files are
+         excluded; the viewer intentionally exposes only the three gallery photographs. */
+      const candidates = scopedUnique.length
+        ? scopedUnique
+        : [...document.querySelectorAll("img")].filter(target =>
+            !isBrandOrUiImage(target) && imageSourceOf(target) && !target.closest(galleryChromeSelector)
+          );
+      const seenPhotoFiles = new Set();
+      return candidates.filter(target => {
+        const source = imageSourceOf(target);
+        if (!source) return false;
+        let identity = source.split(/[?#]/, 1)[0];
+        try {
+          const url = new URL(source, document.baseURI);
+          url.search = "";
+          url.hash = "";
+          identity = url.href;
+        } catch (_) {}
+        if (seenPhotoFiles.has(identity)) return false;
+        seenPhotoFiles.add(identity);
+        return true;
+      }).slice(0, 3);
+    };
     const isViewableImage = target => {
       if (!(target instanceof HTMLImageElement) || isBrandOrUiImage(target) || !imageSourceOf(target)) return false;
-      if (isGalleryPage) {
-        /* Gallery pages may place their photo grid outside the usual main wrapper.
-           Exclude only shared chrome and overlays, not gallery layout containers. */
-        return !target.closest("#site-header-mount,#site-announcement-mount,#site-footer-mount,#image-viewer,.kg-rb-booking-dialog,.kg-blog-promo");
-      }
+      if (isGalleryPage) return galleryPhotoCandidates().includes(target);
       if (!target.closest("main,.site-page-content")) return false;
       const hasDeferredSource = ["data-full-src", "data-src", "data-lazy-src", "data-original"]
         .some(attribute => Boolean(target.getAttribute(attribute)));
@@ -2137,7 +2196,7 @@ const SITE_CONFIG = {
       return width >= 80 || height >= 80;
     };
 
-    const viewableImageSelector = isGalleryPage ? "img" : "main img,.site-page-content img";
+    const viewableImageSelector = "img";
     const imageIdentity = target => {
       const source = imageSourceOf(target);
       if (!source) return "";
@@ -2151,12 +2210,12 @@ const SITE_CONFIG = {
       }
     };
     const collectViewableImages = () => {
-      const candidates = [...document.querySelectorAll(viewableImageSelector)].filter(isViewableImage);
-      if (isGalleryPage) return candidates;
+      const candidates = isGalleryPage
+        ? galleryPhotoCandidates()
+        : [...document.querySelectorAll(viewableImageSelector)].filter(isViewableImage);
 
-      /* Main-site pages can reuse the same photograph in more than one section.
-         Keep one entry per actual image file so the viewer has one coherent set
-         of pagination dots, regardless of which copy the visitor opens. */
+      /* A photo is one slide even if the same file is reused in multiple cards.
+         This also prevents repeated logo/photo assets from creating extra dots. */
       const seenSources = new Set();
       return candidates.filter(target => {
         const identity = imageIdentity(target);
@@ -2308,20 +2367,50 @@ const SITE_CONFIG = {
       if (nextButton) nextButton.hidden = !hasMultiple;
       renderPagination();
     }
+    function cancelImageAnimation() {
+      if (imageAnimation) {
+        imageAnimation.cancel();
+        imageAnimation = null;
+      }
+      image.style.removeProperty("will-change");
+    }
     function animateImage(direction) {
-      if (!direction || typeof image.animate !== "function" ||
+      if (!direction || !image.naturalWidth || typeof image.animate !== "function" ||
           window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-      if (imageAnimation) imageAnimation.cancel();
-      const scale = `scale(${zoom})`;
+      cancelImageAnimation();
+      const travel = Math.min(44, Math.max(28, (stage?.clientWidth || 640) * .045));
+      const startX = direction * travel;
       const animation = image.animate([
-        { opacity: .72, transform: `translate3d(${direction * 42}px,0,0) ${scale}` },
-        { opacity: 1, transform: `translate3d(0,0,0) ${scale}` }
-      ], { duration: 230, easing: "cubic-bezier(.2,.7,.2,1)" });
+        {
+          offset: 0,
+          opacity: 0,
+          transform: `translate3d(${startX}px,0,0) scale(.985)`,
+          filter: "blur(4px)"
+        },
+        {
+          offset: .68,
+          opacity: .96,
+          transform: `translate3d(${-direction * 3}px,0,0) scale(1.004)`,
+          filter: "blur(.35px)"
+        },
+        {
+          offset: 1,
+          opacity: 1,
+          transform: "translate3d(0,0,0) scale(1)",
+          filter: "blur(0)"
+        }
+      ], {
+        duration: 460,
+        easing: "cubic-bezier(.22,.61,.36,1)",
+        fill: "both"
+      });
+      image.style.willChange = "transform, opacity, filter";
       imageAnimation = animation;
       animation.onfinish = () => {
         if (imageAnimation !== animation) return;
         animation.cancel();
         imageAnimation = null;
+        image.style.removeProperty("will-change");
       };
     }
     function showImage(index, direction = 0) {
@@ -2332,12 +2421,12 @@ const SITE_CONFIG = {
       const target = galleryImages[currentImageIndex];
       const source = imageSourceOf(target);
       if (!source) return;
+      pendingImageDirection = movement;
       image.src = source;
       image.alt = target.alt || "";
       zoom = 1;
       updateZoom();
       updatePagination(previousIndex, true);
-      animateImage(movement);
     }
     function updateZoom() {
       if (stage) {
@@ -2381,8 +2470,8 @@ const SITE_CONFIG = {
     }
     function close(withHaptic = false) {
       if (withHaptic) window.KGHaptics?.("tap");
-      if (imageAnimation) imageAnimation.cancel();
-      imageAnimation = null;
+      cancelImageAnimation();
+      pendingImageDirection = 0;
       pointerStart = null;
       wheelGestureActive = false;
       window.clearTimeout(wheelGestureTimer);
@@ -2409,6 +2498,8 @@ const SITE_CONFIG = {
       previousFocus = target;
       const source = imageSourceOf(target);
       if (!source) return;
+      pendingImageDirection = 0;
+      cancelImageAnimation();
       image.src = source;
       image.alt = target.alt || "";
       updateNavigation();
@@ -2463,7 +2554,12 @@ const SITE_CONFIG = {
       zoom = 1; updateZoom();
     });
     image.addEventListener("load", () => {
-      if (!viewer.hidden) updateZoom();
+      if (!viewer.hidden) {
+        updateZoom();
+        const direction = pendingImageDirection;
+        pendingImageDirection = 0;
+        if (direction) animateImage(direction);
+      }
     });
     window.addEventListener("resize", () => {
       if (!viewer.hidden) updateZoom();
