@@ -338,6 +338,47 @@ html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { 
   .clinic-map-pin-ripple { animation:none; }
   .clinic-map-pin-ripple { opacity:.2; transform:scale(1.4); }
 }
+/* Fixed map action controls remain clickable above the gesture-locked Google Maps iframe. */
+.clinic-map-map-controls {
+  position:absolute;
+  z-index:4;
+  top:12px;
+  right:12px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:8px;
+  max-width:calc(100% - 24px);
+}
+.clinic-map-map-controls .clinic-map-control {
+  display:inline-flex;
+  min-height:38px;
+  align-items:center;
+  justify-content:center;
+  padding:8px 12px;
+  border:1px solid rgba(0,74,150,.16);
+  border-radius:10px;
+  background:#fff;
+  color:var(--kg-blue);
+  box-shadow:0 2px 9px rgba(13,45,73,.18);
+  font-size:.76rem;
+  font-weight:800;
+  line-height:1.25;
+  text-decoration:none;
+  white-space:nowrap;
+  pointer-events:auto;
+}
+.clinic-map-map-controls .clinic-map-control:hover,
+.clinic-map-map-controls .clinic-map-control:focus-visible {
+  border-color:var(--kg-blue);
+  background:#f2f8fd;
+  color:var(--kg-blue-dark);
+  outline-offset:2px;
+}
+@media (max-width:560px) {
+  .clinic-map-map-controls { top:9px; right:9px; left:9px; gap:6px; max-width:none; }
+  .clinic-map-map-controls .clinic-map-control { min-height:36px; flex:1 1 0; padding:7px 8px; font-size:.7rem; }
+}
 /* ===== END BLOCK: MAIN_CLINIC_MAP_MARKER ===== */
 
 .site-status { min-height:1.4em; margin:10px 0 0; color:var(--kg-muted); font-size:.8rem; }
