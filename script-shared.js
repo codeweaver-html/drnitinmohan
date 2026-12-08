@@ -596,6 +596,7 @@ const SITE_CONFIG = {
             <div id="booking-slot-grid" class="booking-slot-grid" role="group" tabindex="-1" aria-label="Available 30-minute appointment slots"></div>
             <div id="booking-slot-idle" class="booking-slot-idle" aria-hidden="true">${bookingLoaderSvg}</div>
           </label>
+          <p id="booking-time-notice" class="booking-time-notice" role="status" aria-live="polite" hidden>No slots left today. Please select tomorrow’s date.</p>
         </div>
         <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
         <p id="booking-error" class="site-status" role="status" aria-live="polite"></p>
@@ -658,6 +659,7 @@ const SITE_CONFIG = {
     const dateCalendarToggle = dialog.querySelector(".booking-calendar-toggle");
     const datePicker = dialog.querySelector("#booking-date-picker");
     const timeInput = dialog.querySelector("#booking-time");
+    const timeNotice = dialog.querySelector("#booking-time-notice");
     const selectionSummary = dialog.querySelector("#booking-selection-summary");
     const selectionSummaryDate = dialog.querySelector("#booking-selection-date");
     const selectionSummaryTime = dialog.querySelector("#booking-selection-time");
@@ -667,7 +669,7 @@ const SITE_CONFIG = {
     const slotIdle = dialog.querySelector("#booking-slot-idle");
     const error = dialog.querySelector("#booking-error");
     const submit = dialog.querySelector("#booking-submit");
-    if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !selectionSummary || !selectionSummaryDate || !selectionSummaryTime || !selectionSummaryDateItem || !selectionSummaryTimeItem || !slotGrid || !error || !submit) return;
+    if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !timeNotice || !selectionSummary || !selectionSummaryDate || !selectionSummaryTime || !selectionSummaryDateItem || !selectionSummaryTimeItem || !slotGrid || !error || !submit) return;
 
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
     if (!dateRestrictionDialog) {
@@ -905,6 +907,10 @@ const SITE_CONFIG = {
       });
     }
 
+    function updateBookingTimeNotice(key) {
+      timeNotice.hidden = !(key === todayKey && !hasUnpassedSlotForDate(key));
+    }
+
     function updateBookingSelectionSummary() {
       const hasDate = Boolean(dateInput.value && hasUnpassedSlotForDate(dateInput.value));
       const selectedMinutes = Number(timeInput.value);
@@ -932,6 +938,7 @@ const SITE_CONFIG = {
       timeInput.value = "";
       timeInput.disabled = !key;
       selectedTimeText = "";
+      updateBookingTimeNotice(key);
       updateBookingSelectionSummary();
       if (slotIdle) slotIdle.hidden = Boolean(key);
       if (!key) return;
@@ -1014,6 +1021,7 @@ const SITE_CONFIG = {
     function handleDateSelection() {
       refreshDateBounds();
       const key = dateInput.value;
+      updateBookingTimeNotice(key);
       if (key && (key < todayKey || key > tomorrowKey)) {
         dateInput.value = "";
         dateDisplay.value = "";

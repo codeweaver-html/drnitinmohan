@@ -509,6 +509,7 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .booking-slot-idle { display:flex; min-height:82px; align-items:center; justify-content:center; margin-top:8px; }
 .booking-slot-idle[hidden] { display:none; }
 #booking-error { color:var(--kg-red); font-weight:700; }
+.booking-time-notice { grid-column:1/-1; margin:-8px 0 0; color:var(--kg-red); font-size:.82rem; font-weight:700; line-height:1.45; }
 .booking-selection-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; margin-top:14px; padding:13px 16px; border:1px solid #d5e4f0; border-radius:12px; background:#f6faff; color:var(--kg-ink); }
 .booking-selection-summary[hidden], .booking-selection-summary-item[hidden] { display:none; }
 .booking-selection-summary:not(.has-date.has-time) { grid-template-columns:1fr; }
