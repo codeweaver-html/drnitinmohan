@@ -377,7 +377,8 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
       silver:   ["#ffffff", "#f1f7ff", "#b9d4f4", "#73a8e8"],
       spectrum: ["#ffffff", "#ffe59a", "#7fe9ff", "#ff91c9", "#b69aff"],
       aurora:   ["#ffffff", "#d4fff2", "#69f0d2", "#6fbcff", "#b99aff"],
-      ember:    ["#fffef2", "#ffe0a1", "#ff9b59", "#ff5c78", "#fff0c9"]
+      ember:    ["#fffef2", "#ffe0a1", "#ff9b59", "#ff5c78", "#fff0c9"],
+      kgBrand:  ["#ffffff", "#ffc400", "#76d9ff", "#005EB8", "#ffe680"]
     };
 
     // WWE-style rapid-fire entrance cadence: launches are evenly spaced every
@@ -466,56 +467,45 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
     ];
 
     /*
-     * The original CHOREOGRAPHY above is intentionally left unchanged.
-     * This alternate opening-show sequence reuses its patterns, palettes and
-     * launch geometry, but compresses the timing and adds mirrored partner
-     * launches between the original cues for a denser stadium-style barrage.
+     * Alternate show: ascending staircase and spiral sequence supplied as a
+     * reference. The original CHOREOGRAPHY above remains untouched.
      */
-    const WRESTLEMANIA_CHOREOGRAPHY = [];
-    const WRESTLEMANIA_TIME_SCALE = .82;
-    const WRESTLEMANIA_PARTNER_GAP = .07;
-
-    CHOREOGRAPHY.forEach((cue, index) => {
-      const openingCue = { ...cue, at: Number((cue.at * WRESTLEMANIA_TIME_SCALE).toFixed(3)) };
-      WRESTLEMANIA_CHOREOGRAPHY.push(openingCue);
-
-      // Preserve the original sputter/misfire moments; add partner salvos only
-      // to full bursts so the busier sequence remains varied rather than noisy.
-      if (cue.fallOnly || cue.misfire) return;
-
-      const { echo: _originalEcho, ...partnerBase } = cue;
-      const partner = {
-        ...partnerBase,
-        at: Number((openingCue.at + WRESTLEMANIA_PARTNER_GAP).toFixed(3)),
-        count: Math.max(18, Math.round((cue.count || 32) * .62)),
-        power: (cue.power || 1) * .82,
-        ty: Math.min(.78, (cue.ty ?? .32) + .018)
-      };
-
-      if (cue.origin === "left") {
-        partner.origin = "right";
-      } else if (cue.origin === "right") {
-        partner.origin = "left";
-      } else {
-        const sourceX = cue.x ?? .5;
-        const targetX = cue.tx ?? sourceX;
-        const mirroredSource = 1 - sourceX;
-        const mirroredTarget = 1 - targetX;
-        partner.x = Math.abs(mirroredSource - sourceX) < .10
-          ? (index % 2 ? .68 : .32)
-          : mirroredSource;
-        partner.tx = Math.abs(mirroredTarget - targetX) < .10
-          ? (partner.x < .5 ? .38 : .62)
-          : mirroredTarget;
-      }
-
-      WRESTLEMANIA_CHOREOGRAPHY.push(partner);
-    });
-
-    WRESTLEMANIA_CHOREOGRAPHY.sort((a, b) => a.at - b.at);
+    const ALTERNATE_CHOREOGRAPHY = [
+      { at:0.2, origin:"bottom", x:0.18, tx:0.2, ty:0.48, flight:0.48, pattern:"ring", count:28, palette:"ice", power:0.86 },
+      { at:0.38, origin:"bottom", x:0.34, tx:0.36, ty:0.39, flight:0.52, pattern:"ring", count:32, palette:"cyan", power:0.92 },
+      { at:0.56, origin:"bottom", x:0.5, tx:0.5, ty:0.3, flight:0.56, pattern:"double-ring", count:36, palette:"gold", power:0.98 },
+      { at:0.74, origin:"bottom", x:0.66, tx:0.64, ty:0.21, flight:0.6, pattern:"starburst", count:42, palette:"violet", power:1.04 },
+      { at:0.92, origin:"bottom", x:0.82, tx:0.8, ty:0.13, flight:0.64, pattern:"spiral", count:52, palette:"aurora", power:1.1, echo:{ delay:0.16, pattern:"ring", count:28, palette:"silver", power:0.54 } },
+      { at:1.45, origin:"bottom", x:0.82, tx:0.8, ty:0.48, flight:0.48, pattern:"peony", count:28, palette:"rose", power:0.86 },
+      { at:1.63, origin:"bottom", x:0.66, tx:0.64, ty:0.39, flight:0.52, pattern:"peony", count:32, palette:"coral", power:0.92 },
+      { at:1.81, origin:"bottom", x:0.5, tx:0.5, ty:0.3, flight:0.56, pattern:"chrysanthemum", count:36, palette:"ember", power:0.98 },
+      { at:1.99, origin:"bottom", x:0.34, tx:0.36, ty:0.21, flight:0.6, pattern:"starburst", count:42, palette:"gold", power:1.04 },
+      { at:2.17, origin:"bottom", x:0.18, tx:0.2, ty:0.13, flight:0.64, pattern:"spiral", count:52, palette:"spectrum", power:1.1, echo:{ delay:0.16, pattern:"ring", count:28, palette:"silver", power:0.54 } },
+      { at:2.75, origin:"bottom", x:0.44, tx:0.38, ty:0.42, flight:0.5, pattern:"fan", count:28, palette:"ice", power:0.9 },
+      { at:2.75, origin:"bottom", x:0.56, tx:0.62, ty:0.42, flight:0.5, pattern:"fan", count:28, palette:"ice", power:0.9 },
+      { at:3.02, origin:"bottom", x:0.38, tx:0.28, ty:0.3, flight:0.56, pattern:"crossette", count:34, palette:"cyan", power:0.98 },
+      { at:3.02, origin:"bottom", x:0.62, tx:0.72, ty:0.3, flight:0.56, pattern:"crossette", count:34, palette:"cyan", power:0.98 },
+      { at:3.32, origin:"bottom", x:0.5, tx:0.5, ty:0.14, flight:0.65, pattern:"spiral", count:60, palette:"gold", power:1.14, echo:{ delay:0.18, pattern:"double-ring", count:38, palette:"ice", power:0.6 } },
+      { at:3.9, origin:"bottom", x:0.22, tx:0.22, ty:0.46, flight:0.48, pattern:"ring", count:28, palette:"violet", power:0.88 },
+      { at:4.06, origin:"bottom", x:0.36, tx:0.36, ty:0.38, flight:0.52, pattern:"ring", count:32, palette:"rose", power:0.92 },
+      { at:4.22, origin:"bottom", x:0.5, tx:0.5, ty:0.3, flight:0.56, pattern:"ring", count:36, palette:"gold", power:0.96 },
+      { at:4.38, origin:"bottom", x:0.64, tx:0.64, ty:0.22, flight:0.6, pattern:"ring", count:40, palette:"cyan", power:1.02 },
+      { at:4.54, origin:"bottom", x:0.78, tx:0.78, ty:0.14, flight:0.64, pattern:"palm", count:56, palette:"ember", power:1.12 },
+      { at:5.05, origin:"bottom", x:0.78, tx:0.78, ty:0.46, flight:0.48, pattern:"chrysanthemum", count:28, palette:"ice", power:0.88 },
+      { at:5.21, origin:"bottom", x:0.64, tx:0.64, ty:0.38, flight:0.52, pattern:"chrysanthemum", count:32, palette:"aurora", power:0.92 },
+      { at:5.37, origin:"bottom", x:0.5, tx:0.5, ty:0.3, flight:0.56, pattern:"chrysanthemum", count:36, palette:"gold", power:0.96 },
+      { at:5.53, origin:"bottom", x:0.36, tx:0.36, ty:0.22, flight:0.6, pattern:"chrysanthemum", count:40, palette:"rose", power:1.02 },
+      { at:5.69, origin:"bottom", x:0.22, tx:0.22, ty:0.14, flight:0.64, pattern:"palm", count:56, palette:"spectrum", power:1.12 },
+      { at:6.3, origin:"bottom", x:0.28, tx:0.3, ty:0.26, flight:0.6, pattern:"spiral", count:46, palette:"cyan", power:1.02 },
+      { at:6.6, origin:"bottom", x:0.72, tx:0.7, ty:0.26, flight:0.6, pattern:"spiral", count:46, palette:"rose", power:1.02 },
+      { at:7, origin:"bottom", x:0.5, tx:0.5, ty:0.11, flight:0.68, pattern:"spiral", count:68, palette:"aurora", power:1.18, echo:{ delay:0.18, pattern:"double-ring", count:44, palette:"gold", power:0.64 } },
+      { at:7.65, origin:"bottom", x:0.35, tx:0.38, ty:0.24, flight:0.6, pattern:"starburst", count:42, palette:"ice", power:1.02 },
+      { at:7.9, origin:"bottom", x:0.65, tx:0.62, ty:0.24, flight:0.6, pattern:"starburst", count:42, palette:"gold", power:1.02 },
+      { at:8.25, origin:"bottom", x:0.5, tx:0.5, ty:0.14, flight:0.66, pattern:"palm", count:62, palette:"gold", power:1.15, echo:{ delay:0.16, pattern:"ring", count:34, palette:"silver", power:0.58 } }
+    ];
 
     let activeChoreography = CHOREOGRAPHY;
-    let nextPromoUsesWrestlemania = false;
+    let nextPromoUsesAlternate = false;
 
     const colorCache = new Map();
     const rgba = (hex, alpha) => {
@@ -1189,8 +1179,8 @@ body[data-site-page="blog"] .kg-blog-promo__vertical-title {
         if (!isVisible || pageIsClosing) return;
         stage.classList.add("is-promoting");
         document.body.classList.add("kg-blog-promo-active");
-        startPyro(nextPromoUsesWrestlemania ? WRESTLEMANIA_CHOREOGRAPHY : CHOREOGRAPHY);
-        nextPromoUsesWrestlemania = !nextPromoUsesWrestlemania;
+        startPyro(nextPromoUsesAlternate ? ALTERNATE_CHOREOGRAPHY : CHOREOGRAPHY);
+        nextPromoUsesAlternate = !nextPromoUsesAlternate;
       });
       dismissTimer = window.setTimeout(dismissPromo, DISPLAY_MS);
       repeatTimer = window.setTimeout(showPromo, REPEAT_MS);
