@@ -135,7 +135,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261208-7`;
+      link.href = `${asset("style-shared.css")}?v=20261208-8`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -585,6 +585,7 @@ const SITE_CONFIG = {
                 <button type="button" class="booking-calendar-toggle" aria-label="Open calendar" aria-controls="booking-calendar" aria-expanded="false">
                   <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
+                <span class="booking-date-or" aria-hidden="true">OR</span>
                 <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
               </div>
               <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar" hidden></div>
@@ -598,6 +599,14 @@ const SITE_CONFIG = {
         </div>
         <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
         <p id="booking-error" class="site-status" role="status" aria-live="polite"></p>
+        <div id="booking-selection-summary" class="booking-selection-summary" role="status" aria-live="polite" hidden>
+          <div class="booking-selection-summary-item" data-selection-date>
+            <span>Selected date</span><strong id="booking-selection-date"></strong>
+          </div>
+          <div class="booking-selection-summary-item" data-selection-time>
+            <span>Selected time</span><strong id="booking-selection-time"></strong>
+          </div>
+        </div>
         <div class="booking-actions"><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
         <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
       </form>`
@@ -649,11 +658,16 @@ const SITE_CONFIG = {
     const dateCalendarToggle = dialog.querySelector(".booking-calendar-toggle");
     const datePicker = dialog.querySelector("#booking-date-picker");
     const timeInput = dialog.querySelector("#booking-time");
+    const selectionSummary = dialog.querySelector("#booking-selection-summary");
+    const selectionSummaryDate = dialog.querySelector("#booking-selection-date");
+    const selectionSummaryTime = dialog.querySelector("#booking-selection-time");
+    const selectionSummaryDateItem = selectionSummary?.querySelector("[data-selection-date]");
+    const selectionSummaryTimeItem = selectionSummary?.querySelector("[data-selection-time]");
     const slotGrid = dialog.querySelector("#booking-slot-grid");
     const slotIdle = dialog.querySelector("#booking-slot-idle");
     const error = dialog.querySelector("#booking-error");
     const submit = dialog.querySelector("#booking-submit");
-    if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !slotGrid || !error || !submit) return;
+    if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !selectionSummary || !selectionSummaryDate || !selectionSummaryTime || !selectionSummaryDateItem || !selectionSummaryTimeItem || !slotGrid || !error || !submit) return;
 
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
     if (!dateRestrictionDialog) {
@@ -881,11 +895,44 @@ const SITE_CONFIG = {
       return a.period === b.period ? `${a.text}–${b.text} ${b.period}` : `${a.text} ${a.period}–${b.text} ${b.period}`;
     }
     let selectedTimeText = "";
+    function hasUnpassedSlotForDate(key, now = new Date()) {
+      if (!key) return false;
+      return allowedWindows().some(([start, end]) => {
+        for (let mins = start; mins < end; mins += 30) {
+          if (!hasSlotEnded(key, mins, now)) return true;
+        }
+        return false;
+      });
+    }
+
+    function updateBookingSelectionSummary() {
+      const hasDate = Boolean(dateInput.value && hasUnpassedSlotForDate(dateInput.value));
+      const selectedMinutes = Number(timeInput.value);
+      const hasTime = hasDate && Boolean(timeInput.value && selectedTimeText) &&
+        Number.isFinite(selectedMinutes) && !hasSlotEnded(dateInput.value, selectedMinutes);
+      selectionSummary.hidden = !hasDate && !hasTime;
+      selectionSummary.classList.toggle("has-date", hasDate);
+      selectionSummary.classList.toggle("has-time", hasTime);
+      selectionSummaryDateItem.hidden = !hasDate;
+      selectionSummaryTimeItem.hidden = !hasTime;
+
+      if (hasDate) {
+        const [year, month, day] = dateInput.value.split("-").map(Number);
+        selectionSummaryDate.textContent = new Date(year, month - 1, day).toLocaleDateString("en-IN", {
+          weekday: "short", day: "numeric", month: "short", year: "numeric"
+        });
+      } else {
+        selectionSummaryDate.textContent = "";
+      }
+      selectionSummaryTime.textContent = hasTime ? selectedTimeText : "";
+    }
+
     function renderSlots(key) {
       slotGrid.replaceChildren();
       timeInput.value = "";
       timeInput.disabled = !key;
       selectedTimeText = "";
+      updateBookingSelectionSummary();
       if (slotIdle) slotIdle.hidden = Boolean(key);
       if (!key) return;
       const now = new Date();
@@ -926,6 +973,7 @@ const SITE_CONFIG = {
               timeInput.value = String(mins);
               selectedTimeText = timeText;
               error.textContent = "";
+              updateBookingSelectionSummary();
             });
           }
           slotGrid.append(option);

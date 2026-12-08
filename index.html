@@ -45,11 +45,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preload" as="script" href="/script-shared.js?v=20261208-10"> 
+  <link rel="preload" as="script" href="/script-shared.js?v=20261208-12"> 
   <link rel="icon" href="/assets/kidsgastro-logo.webp?v=20261122" type="image/webp">
   <link rel="apple-touch-icon" href="/assets/kidsgastro-logo.webp">
   <link rel="preload" as="image" href="/assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/style-shared.css?v=20261208-7">
+  <link rel="stylesheet" href="/style-shared.css?v=20261208-9">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -322,11 +322,12 @@
                 <button type="button" class="booking-calendar-toggle" aria-label="Open calendar" aria-controls="booking-calendar" aria-expanded="false">
                   <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
+                <span class="booking-date-or" aria-hidden="true">OR</span>
                 <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
               </div>
               <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar" hidden></div>
             </div>
-            <small class="booking-date-hint">Type DD/MM/YYYY (or 8 digits), or tap the calendar icon. Only today and tomorrow are available.</small>
+            <small class="booking-date-hint">Select a date using the calendar, or type it as DD/MM/YYYY. Only today and tomorrow are available.</small>
           </div>
         <label class="booking-time-field">Preferred time (30-minute slots)
           <input id="booking-time" name="time" type="hidden" required>
@@ -337,6 +338,14 @@
       
       <p id="booking-error" class="site-status" aria-live="polite"></p>
       <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
+      <div id="booking-selection-summary" class="booking-selection-summary" role="status" aria-live="polite" hidden>
+        <div class="booking-selection-summary-item" data-selection-date>
+          <span>Selected date</span><strong id="booking-selection-date"></strong>
+        </div>
+        <div class="booking-selection-summary-item" data-selection-time>
+          <span>Selected time</span><strong id="booking-selection-time"></strong>
+        </div>
+      </div>
       <div class="booking-actions"><button type="button" class="site-button site-button-secondary" data-close-booking>Cancel</button><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
       <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
     </form>
@@ -661,7 +670,7 @@
   })();
   </script>
 
-  <script src="/script-shared.js?v=20261208-10" defer></script>
+  <script src="/script-shared.js?v=20261208-12" defer></script>
 
 </body>
 </html>

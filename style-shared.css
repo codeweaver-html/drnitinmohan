@@ -461,11 +461,12 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .booking-date-label.is-calendar-open { z-index:5; }
 .booking-date-title { color:var(--kg-navy); font-size:.84rem; font-weight:700; }
 .booking-date-control-wrap { position:relative; min-width:0; }
-.booking-date-control { display:flex; min-width:0; align-items:stretch; overflow:hidden; border:1px solid #b9cddd; border-radius:11px; background:#fff; box-shadow:0 1px 2px rgba(15,55,90,.04); transition:border-color 150ms ease,box-shadow 150ms ease; }
-.booking-date-control:focus-within { border-color:var(--kg-blue); box-shadow:0 0 0 3px rgba(0,94,184,.12); }
-.booking-fields .booking-date-control input { min-width:0; min-height:48px; flex:1 1 auto; padding:9px 13px; border:0; border-radius:0; outline:0; background:#fff; color:var(--kg-ink); font-size:.9rem; font-weight:600; letter-spacing:.015em; }
+.booking-date-control { display:flex; min-width:0; align-items:center; gap:10px; }
+.booking-fields .booking-date-control input { min-width:0; min-height:48px; flex:1 1 180px; padding:9px 13px; border:1px solid #b9cddd; border-radius:9px; outline:0; background:#fff; color:var(--kg-ink); font-size:.9rem; font-weight:600; letter-spacing:.015em; }
+.booking-fields .booking-date-control input:focus { border-color:var(--kg-blue); box-shadow:0 0 0 3px rgba(0,94,184,.12); }
+.booking-date-or { flex:0 0 auto; color:var(--kg-blue); font-size:.76rem; font-weight:800; letter-spacing:.04em; }
 .booking-date-control input::placeholder { color:#64788a; font-weight:500; opacity:1; }
-.booking-calendar-toggle { display:grid; width:52px; min-width:52px; min-height:48px; flex:0 0 52px; place-items:center; padding:0; border:0; border-right:1px solid #dce8f1; background:#edf5fb; color:var(--kg-blue-dark); transition:background-color 150ms ease,color 150ms ease; }
+.booking-calendar-toggle { display:grid; width:52px; min-width:52px; min-height:48px; flex:0 0 52px; place-items:center; padding:0; border:1px solid #b9cddd; border-radius:9px; background:#edf5fb; color:var(--kg-blue-dark); transition:background-color 150ms ease,color 150ms ease; }
 .booking-calendar-toggle:hover, .booking-calendar-toggle:focus-visible, .booking-calendar-toggle[aria-expanded="true"] { background:var(--kg-blue); color:#fff; outline:0; }
 .booking-calendar-toggle:focus-visible { box-shadow:inset 0 0 0 2px #fff; }
 .booking-calendar { position:absolute; top:calc(100% + 9px); left:0; z-index:20; width:min(100%,430px); padding:16px; overflow:hidden; border:1px solid #d1e2f1; border-radius:14px; background:var(--kg-pale); color:var(--kg-ink); box-shadow:0 16px 34px rgba(13,55,91,.14); animation:booking-calendar-arrive 160ms ease-out both; }
@@ -508,6 +509,13 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .booking-slot-idle { display:flex; min-height:82px; align-items:center; justify-content:center; margin-top:8px; }
 .booking-slot-idle[hidden] { display:none; }
 #booking-error { color:var(--kg-red); font-weight:700; }
+.booking-selection-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; margin-top:14px; padding:13px 16px; border:1px solid #d5e4f0; border-radius:12px; background:#f6faff; color:var(--kg-ink); }
+.booking-selection-summary[hidden], .booking-selection-summary-item[hidden] { display:none; }
+.booking-selection-summary:not(.has-date.has-time) { grid-template-columns:1fr; }
+.booking-selection-summary-item { display:flex; min-width:0; flex-direction:column; gap:4px; }
+.booking-selection-summary.has-date.has-time .booking-selection-summary-item + .booking-selection-summary-item { padding-left:16px; border-left:1px solid #d5e4f0; }
+.booking-selection-summary-item span { color:var(--kg-blue-dark); font-size:.72rem; font-weight:700; line-height:1.35; }
+.booking-selection-summary-item strong { color:var(--kg-ink); font-size:.94rem; font-weight:700; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .booking-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
 .booking-actions button { min-width:140px; }
 .recaptcha-slot { min-height:0; margin:0; }
