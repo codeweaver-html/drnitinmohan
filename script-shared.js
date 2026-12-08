@@ -135,7 +135,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261208-6`;
+      link.href = `${asset("style-shared.css")}?v=20261208-7`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -582,10 +582,10 @@ const SITE_CONFIG = {
             <input id="booking-date" name="date" type="hidden" required>
             <div class="booking-date-control-wrap">
               <div class="booking-date-control">
-                <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
                 <button type="button" class="booking-calendar-toggle" aria-label="Open calendar" aria-controls="booking-calendar" aria-expanded="false">
                   <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 3.5v3M16.5 3.5v3M4 9h16M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                 </button>
+                <input id="booking-date-display" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" aria-label="Type preferred date as day, month and year">
               </div>
               <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar" hidden></div>
             </div>
