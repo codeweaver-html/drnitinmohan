@@ -281,7 +281,8 @@ html[data-nav-style="dropdown"] .site-nav-links .site-nav-login:focus-visible { 
 .clinic-photo img { width:100%; height:100%; min-height:300px; object-fit:cover; }
 .clinic-photo figcaption { position:absolute; bottom:14px; left:14px; padding:7px 12px; border-radius:9px; background:#fff; color:var(--kg-navy); font-size:.8rem; font-weight:700; }
 .clinic-map { display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--kg-line); border-radius:18px; background:#f6f9fc; }
-.clinic-map iframe { display:block; width:100%; height:100%; min-height:330px; border:0; pointer-events:auto; }
+/* Keep the embedded map fixed beneath the animated clinic marker. Use the separate Google Maps link for interactive navigation. */
+.clinic-map iframe { display:block; width:100%; height:100%; min-height:330px; border:0; pointer-events:none; touch-action:none; }
 .kg-rb-clinic-map-actions { padding:16px 20px; }
 .clinic-map a { color:var(--kg-blue); font-weight:800; }
 
