@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v85";
+const CACHE_NAME = "kidsgastro-cache-v88";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -15,8 +15,8 @@ const ROOT_PAGE_SLUGS = new Set([
    cache naturally as visitors open them, avoiding a large first-visit download. */
 const SHELL_FILES = [
   "./",
-  "./style-shared.css?v=20261208-3",
-  "./script-shared.js?v=20261208-3",
+  "./style-shared.css?v=20261208-6",
+  "./script-shared.js?v=20261208-6",
   "./service-worker.js",
   "./assets/kidsgastro-logo.webp",
   "./assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp",
@@ -119,11 +119,24 @@ async function networkFirst(request, event) {
       return response;
     }
 
-    if (response.status === 404 && ROOT_PAGE_SLUGS.has(cleanSlug)) {
-      const candidates = [
-        new URL(`${cleanSlug}/index.html${requestedUrl.search}`, APP_ROOT),
-        new URL(`${cleanSlug}.html${requestedUrl.search}`, APP_ROOT)
-      ];
+    if (response.status === 404) {
+      const candidates = [];
+      if (ROOT_PAGE_SLUGS.has(cleanSlug)) {
+        candidates.push(
+          new URL(`${cleanSlug}/index.html${requestedUrl.search}`, APP_ROOT),
+          new URL(`${cleanSlug}.html${requestedUrl.search}`, APP_ROOT)
+        );
+      }
+
+      const blogArticleMatch = requestedUrl.pathname.match(/^\/blog\/([a-z0-9-]+)\/?$/i);
+      if (blogArticleMatch) {
+        const articleSlug = blogArticleMatch[1].toLowerCase();
+        candidates.push(
+          new URL(`blog/${articleSlug}/index.html${requestedUrl.search}`, APP_ROOT),
+          new URL(`blog-posts/${articleSlug}.html${requestedUrl.search}`, APP_ROOT)
+        );
+      }
+
       for (const pageFile of candidates) {
         const pageResponse = await fetch(pageFile.href, { cache: "no-cache" });
         if (pageResponse.ok) {

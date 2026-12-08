@@ -132,15 +132,15 @@ const SITE_CONFIG = {
   function ensureSharedAssets() {
     const sharedStylesheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .find(link => /(?:^|\/)style-shared\.css(?:[?#]|$)/i.test(link.getAttribute("href") || ""));
-    if (sharedStylesheet) {
-      sharedStylesheet.href = `${asset("style-shared.css")}?v=20261208-1`;
-    } else {
+    if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261208-1`;
+      link.href = `${asset("style-shared.css")}?v=20261208-6`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
+    /* Keep an existing render-blocking stylesheet in place. Rewriting its href
+       after first paint can trigger a second download and a flash of unstyled UI. */
     const faviconUrl = `${asset("assets/kidsgastro-logo.webp")}?v=20261122`;
     const icons = [...document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"]')];
     if (icons.length) {
@@ -192,6 +192,43 @@ const SITE_CONFIG = {
       footerMount.id = "site-footer-mount";
       if (main) main.insertAdjacentElement("afterend", footerMount);
       else body.append(footerMount);
+    }
+
+    if (feature("scrollProgress") && !document.getElementById("scroll-progress")) {
+      const progress = document.createElement("div");
+      progress.id = "scroll-progress";
+      progress.className = "scroll-progress";
+      progress.setAttribute("aria-hidden", "true");
+      progress.hidden = true;
+      body.append(progress);
+    }
+
+    if (feature("galleryLightbox")) {
+      let viewer = document.getElementById("image-viewer");
+      const viewerIsComplete = viewer && viewer.querySelector(".viewer-toolbar") &&
+        viewer.querySelector(".viewer-stage img") && viewer.querySelector("[data-viewer-pagination]");
+      if (!viewer) {
+        viewer = document.createElement("div");
+        viewer.id = "image-viewer";
+        body.append(viewer);
+      }
+      if (!viewerIsComplete) {
+        viewer.className = "image-viewer";
+        viewer.hidden = true;
+        viewer.setAttribute("role", "dialog");
+        viewer.setAttribute("aria-modal", "true");
+        viewer.setAttribute("aria-label", "Image viewer");
+        viewer.innerHTML = `
+          <div class="viewer-toolbar" role="toolbar" aria-label="Image zoom controls">
+            <button class="viewer-zoom-out" type="button" aria-label="Zoom out">−</button>
+            <button class="viewer-reset" type="button" aria-label="Reset zoom">Reset</button>
+            <span class="viewer-zoom-level" aria-live="polite">100%</span>
+            <button class="viewer-zoom-in" type="button" aria-label="Zoom in">+</button>
+            <button class="viewer-close" type="button" aria-label="Close image viewer">×</button>
+          </div>
+          <div class="viewer-stage"><img alt="" src=""></div>
+          <div class="nhs-inchworm is-inverted" data-viewer-pagination hidden aria-label="Image pagination"></div>`;
+      }
     }
   }
 
@@ -2070,30 +2107,82 @@ const SITE_CONFIG = {
         /kg(?:%20|\s)logo|favicon/i.test(src) ||
         /kids?gastro logo|rezept.?rx logo/i.test(alt);
     };
-    const isViewableImage = target => target instanceof HTMLImageElement &&
-      !isBrandOrUiImage(target) && Boolean(target.closest("main,.site-page-content")) &&
-      (target.naturalWidth >= 80 || target.width >= 80);
+    const imageSourceOf = target => {
+      if (!(target instanceof HTMLImageElement)) return "";
+      const candidates = [
+        target.currentSrc,
+        target.getAttribute("data-full-src"),
+        target.getAttribute("data-src"),
+        target.getAttribute("data-lazy-src"),
+        target.getAttribute("data-original"),
+        target.getAttribute("src")
+      ].filter(Boolean);
+      return candidates.find(source => !/^data:/i.test(source)) || candidates[0] || "";
+    };
+    const isGalleryPage = activePage === "gallery" || /^\/gallery(?:\/|\.html?$)/i.test(window.location.pathname);
+    const isViewableImage = target => {
+      if (!(target instanceof HTMLImageElement) || isBrandOrUiImage(target) || !imageSourceOf(target)) return false;
+      if (isGalleryPage) {
+        /* Gallery pages may place their photo grid outside the usual main wrapper.
+           Exclude only shared chrome and overlays, not gallery layout containers. */
+        return !target.closest("#site-header-mount,#site-announcement-mount,#site-footer-mount,#image-viewer,.kg-rb-booking-dialog,.kg-blog-promo");
+      }
+      if (!target.closest("main,.site-page-content")) return false;
+      const hasDeferredSource = ["data-full-src", "data-src", "data-lazy-src", "data-original"]
+        .some(attribute => Boolean(target.getAttribute(attribute)));
+      if (hasDeferredSource || !target.complete) return true;
+      const bounds = target.getBoundingClientRect();
+      const width = Math.max(target.naturalWidth || 0, target.width || 0, bounds.width || 0);
+      const height = Math.max(target.naturalHeight || 0, target.height || 0, bounds.height || 0);
+      return width >= 80 || height >= 80;
+    };
 
-    document.querySelectorAll("main img,.site-page-content img").forEach(target => {
-      if (!isViewableImage(target)) return;
-      target.tabIndex = 0;
-      target.setAttribute("role", "button");
-      target.setAttribute("aria-label", target.alt ? `Open image: ${target.alt}` : "Open image in viewer");
-      target.classList.add("kg-viewable-image");
-    });
+    const viewableImageSelector = isGalleryPage ? "img" : "main img,.site-page-content img";
+    const prepareViewableImages = scope => {
+      const rootNode = scope && scope.querySelectorAll ? scope : document;
+      if (rootNode instanceof HTMLImageElement) {
+        if (isViewableImage(rootNode)) {
+          rootNode.tabIndex = 0;
+          rootNode.setAttribute("role", "button");
+          rootNode.setAttribute("aria-label", rootNode.alt ? `Open image: ${rootNode.alt}` : "Open image in viewer");
+          rootNode.classList.add("kg-viewable-image");
+        }
+        return;
+      }
+      rootNode.querySelectorAll(viewableImageSelector).forEach(target => {
+        if (!isViewableImage(target)) return;
+        target.tabIndex = 0;
+        target.setAttribute("role", "button");
+        target.setAttribute("aria-label", target.alt ? `Open image: ${target.alt}` : "Open image in viewer");
+        target.classList.add("kg-viewable-image");
+      });
+    };
+    prepareViewableImages(document);
+    /* Support galleries that append more thumbnails after initial page load. */
+    if (isGalleryPage && window.MutationObserver) {
+      const galleryImageObserver = new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node instanceof HTMLImageElement) prepareViewableImages(node);
+          else prepareViewableImages(node);
+        }));
+      });
+      galleryImageObserver.observe(document.body, { childList:true, subtree:true });
+    }
 
     function paginationMetrics() {
       const styles = window.getComputedStyle(pagination);
       const dotSize = parseFloat(styles.getPropertyValue("--dot-size")) || 8;
       const dotGap = parseFloat(styles.getPropertyValue("--dot-gap")) || 10;
+      const activeWidth = parseFloat(styles.getPropertyValue("--active-dot-width")) || dotSize;
       const duration = parseFloat(styles.getPropertyValue("--anim-duration")) || 380;
-      return { dotSize, step: dotSize + dotGap, duration };
+      return { dotSize, activeWidth, activeOffset: (activeWidth - dotSize) / 2, step: dotSize + dotGap, duration };
     }
     function snapPagination(index) {
       if (!paginationWorm) return;
-      const { dotSize, step } = paginationMetrics();
-      paginationWorm.style.width = `${dotSize}px`;
-      paginationWorm.style.transform = `translate3d(${index * step}px,-50%,0)`;
+      const { activeWidth, activeOffset, step } = paginationMetrics();
+      paginationWorm.style.width = `${activeWidth}px`;
+      paginationWorm.style.transform = `translate3d(${index * step - activeOffset}px,-50%,0)`;
     }
     function animatePagination(previousIndex, targetIndex) {
       if (!paginationWorm) return;
@@ -2102,16 +2191,16 @@ const SITE_CONFIG = {
         snapPagination(targetIndex);
         return;
       }
-      const { dotSize, step, duration } = paginationMetrics();
-      const startX = previousIndex * step;
-      const endX = targetIndex * step;
+      const { activeWidth, activeOffset, step, duration } = paginationMetrics();
+      const startX = previousIndex * step - activeOffset;
+      const endX = targetIndex * step - activeOffset;
       const spanLeft = Math.min(startX, endX);
-      const spanWidth = Math.abs(endX - startX) + dotSize;
+      const spanWidth = Math.abs(endX - startX) + activeWidth;
       if (paginationAnimation) paginationAnimation.cancel();
       const animation = paginationWorm.animate([
         {
           transform: `translate3d(${startX}px,-50%,0)`,
-          width: `${dotSize}px`,
+          width: `${activeWidth}px`,
           easing: "cubic-bezier(.25,1,.5,1)"
         },
         {
@@ -2122,13 +2211,13 @@ const SITE_CONFIG = {
         },
         {
           transform: `translate3d(${endX}px,-50%,0)`,
-          width: `${dotSize}px`
+          width: `${activeWidth}px`
         }
       ], { duration, fill: "forwards" });
       paginationAnimation = animation;
       animation.onfinish = () => {
         if (paginationAnimation !== animation) return;
-        paginationWorm.style.width = `${dotSize}px`;
+        paginationWorm.style.width = `${activeWidth}px`;
         paginationWorm.style.transform = `translate3d(${endX}px,-50%,0)`;
         animation.cancel();
         paginationAnimation = null;
@@ -2145,6 +2234,15 @@ const SITE_CONFIG = {
         if (paginationAnimation) paginationAnimation.cancel();
         paginationAnimation = null;
         snapPagination(currentImageIndex);
+      }
+      const activeDot = paginationDots[currentImageIndex];
+      if (activeDot && pagination) {
+        const desiredLeft = activeDot.offsetLeft - (pagination.clientWidth - activeDot.offsetWidth) / 2;
+        const maximumLeft = Math.max(0, pagination.scrollWidth - pagination.clientWidth);
+        pagination.scrollTo({
+          left: Math.max(0, Math.min(maximumLeft, desiredLeft)),
+          behavior: animate ? "smooth" : "auto"
+        });
       }
     }
     function renderPagination() {
@@ -2205,7 +2303,9 @@ const SITE_CONFIG = {
       const movement = direction || (index === previousIndex ? 0 : index > previousIndex ? 1 : -1);
       currentImageIndex = (index + galleryImages.length) % galleryImages.length;
       const target = galleryImages[currentImageIndex];
-      image.src = target.currentSrc || target.src;
+      const source = imageSourceOf(target);
+      if (!source) return;
+      image.src = source;
       image.alt = target.alt || "";
       zoom = 1;
       updateZoom();
@@ -2269,9 +2369,11 @@ const SITE_CONFIG = {
       if (!isViewableImage(target)) return;
       const heroCarousel = target.closest("[data-hero-carousel]");
       if (heroCarousel) {
-        galleryImages = [...heroCarousel.querySelectorAll("[data-hero-slide-item] img")];
+        galleryImages = [...heroCarousel.querySelectorAll("[data-hero-slide-item] img")].filter(isViewableImage);
       } else {
-        galleryImages = [...document.querySelectorAll("main img,.site-page-content img")].filter(isViewableImage);
+        /* Rescan at open time so every photo present in the gallery—including
+           lazy and dynamically-added images—gets one corresponding page dot. */
+        galleryImages = [...document.querySelectorAll(viewableImageSelector)].filter(isViewableImage);
       }
       currentImageIndex = galleryImages.indexOf(target);
       if (currentImageIndex < 0) {
@@ -2279,7 +2381,9 @@ const SITE_CONFIG = {
         currentImageIndex = 0;
       }
       previousFocus = target;
-      image.src = target.currentSrc || target.src;
+      const source = imageSourceOf(target);
+      if (!source) return;
+      image.src = source;
       image.alt = target.alt || "";
       updateNavigation();
       updatePagination(currentImageIndex, false);
@@ -2602,6 +2706,7 @@ const SITE_CONFIG = {
   if (typeof initBookHaloEcho === "function") initBookHaloEcho();
   if (typeof initHeroTyping === "function") initHeroTyping();
   if (typeof initAnnouncement === "function") initAnnouncement();
+  root.classList.remove("kg-site-pending");
   if (typeof initBooking === "function") initBooking();
   if (typeof initWhatsAppFloat === "function") initWhatsAppFloat();
   if (typeof initPhotoOfMonth === "function") initPhotoOfMonth();
