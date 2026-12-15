@@ -857,6 +857,25 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   font-size:.72rem;
   line-height:1.5;
 }
+.patient-question-field-help { color:var(--kg-muted); font-size:.7rem; font-weight:500; line-height:1.4; }
+.patient-question-contact-field { grid-column:1/-1; }
+.patient-question-disclaimer-details { margin-top:12px; color:var(--kg-muted); font-size:.74rem; }
+.patient-question-disclaimer-details summary { width:max-content; color:var(--kg-blue); font-weight:750; cursor:pointer; text-underline-offset:3px; }
+.patient-question-disclaimer-details[open] summary { margin-bottom:8px; }
+.patient-question-disclaimer-details .patient-question-disclaimer { margin:0; }
+.patient-question-success-mark { display:grid; width:66px; height:66px; place-items:center; margin:2px auto 14px; }
+.patient-question-success-mark svg { width:66px; height:66px; overflow:visible; }
+.patient-question-success-mark circle { fill:#e9f8ef; stroke:#16a34a; stroke-width:2.5; stroke-dasharray:145; stroke-dashoffset:145; animation:kg-success-circle 550ms ease-out forwards; }
+.patient-question-success-mark path { fill:none; stroke:#16a34a; stroke-width:3.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:34; stroke-dashoffset:34; animation:kg-success-check 360ms 420ms ease-out forwards; }
+@keyframes kg-success-circle { to { stroke-dashoffset:0; } }
+@keyframes kg-success-check { to { stroke-dashoffset:0; } }
+.patient-question-success-disclaimer { margin:14px 0 18px; }
+.patient-question-success .patient-question-home-button { border:1.5px solid var(--kg-blue); background:#fff; color:var(--kg-blue); box-shadow:0 2px 7px rgba(0,94,184,.08); }
+.patient-question-success .patient-question-home-button:hover { background:#eef6ff; }
+#appointment-trigger, .patient-question-trigger { color:var(--kg-blue); }
+@media (prefers-reduced-motion:reduce) {
+  .patient-question-success-mark circle, .patient-question-success-mark path { animation:none; stroke-dashoffset:0; }
+}
 .patient-question-success h2 {
   margin:0 0 14px;
   color:var(--kg-blue);

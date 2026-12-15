@@ -2964,6 +2964,12 @@ const SITE_CONFIG = {
                 <small id="patient-question-count" class="patient-question-count"
                   aria-live="polite" aria-atomic="true">0/250 characters</small>
               </label>
+              <label class="patient-question-contact-field" for="patient-question-contact">Your email ID or phone number
+                <input id="patient-question-contact" name="contact" type="text"
+                  inputmode="text" autocomplete="email" maxlength="120" required
+                  aria-describedby="patient-question-contact-help">
+                <small id="patient-question-contact-help" class="patient-question-field-help">Enter your email or phone number for further communication.</small>
+              </label>
             </div>
 
             <div class="patient-question-honeypot" aria-hidden="true">
@@ -2983,17 +2989,23 @@ const SITE_CONFIG = {
                 id="patient-question-submit" data-haptic="action">Send your question</button>
             </div>
 
-            <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
-            <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
+            <details class="patient-question-disclaimer-details">
+              <summary>View disclaimer</summary>
+              <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
+              <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
+            </details>
           </form>
 
           <section id="patient-question-success" class="patient-question-success"
             aria-live="polite" tabindex="-1" hidden>
+            <div class="patient-question-success-mark" aria-hidden="true"><svg viewBox="0 0 52 52" focusable="false"><circle cx="26" cy="26" r="23"/><path d="M14 27l8 8 16-18"/></svg></div>
             <h2>Question Submitted Successfully!</h2>
-            <p>Thank you for contacting KidsGastro.</p>
-            <p>Your question has been forwarded to Dr. Nitin Mohan for review.</p>
-            <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
-            <a class="site-button site-button-secondary" href="${homeUrl()}">Back to Homepage</a>
+            <p><strong>Thank you for contacting KidsGastro.</strong></p>
+            <details class="patient-question-disclaimer-details patient-question-success-disclaimer">
+              <summary>View disclaimer</summary>
+              <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
+            </details>
+            <a class="site-button site-button-secondary patient-question-home-button" href="${homeUrl()}">Back to home page</a>
           </section>
         </div>`;
       body.append(dialog);
@@ -3006,12 +3018,13 @@ const SITE_CONFIG = {
     const honeypot = dialog.querySelector("#patient-question-website");
     const nameInput = dialog.querySelector("#patient-question-name");
     const ageInput = dialog.querySelector("#patient-question-age");
+    const contactInput = dialog.querySelector("#patient-question-contact");
     const questionInput = dialog.querySelector("#patient-question-message");
     const questionCount = dialog.querySelector("#patient-question-count");
     if (!form || !success || !error || !submit || !honeypot ||
-        !nameInput || !ageInput || !questionInput || !questionCount) return;
+        !nameInput || !ageInput || !contactInput || !questionInput || !questionCount) return;
 
-    const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v2";
+    const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v3";
     const QUESTION_CHARACTER_LIMIT = 250;
     questionInput.maxLength = QUESTION_CHARACTER_LIMIT;
     let lastOpener = null;
@@ -3034,7 +3047,8 @@ const SITE_CONFIG = {
         sessionStorage.setItem(QUESTION_DRAFT_KEY, JSON.stringify({
           name: nameInput.value,
           age: ageInput.value,
-          question: questionInput.value
+          question: questionInput.value,
+          contact: contactInput.value
         }));
       } catch (_) {
         /* Session storage may be blocked; browser autocomplete remains available. */
@@ -3051,6 +3065,7 @@ const SITE_CONFIG = {
       if (!draft || typeof draft !== "object") return;
       nameInput.value = typeof draft.name === "string" ? draft.name : "";
       ageInput.value = typeof draft.age === "string" ? draft.age : "";
+      contactInput.value = typeof draft.contact === "string" ? draft.contact : "";
       questionInput.value = typeof draft.question === "string" ? draft.question : "";
       updateQuestionCharacterCount();
     }
@@ -3127,11 +3142,12 @@ const SITE_CONFIG = {
       const requiredValues = [
         { value: nameInput.value.trim(), element: nameInput },
         { value: ageInput.value.trim(), element: ageInput },
-        { value: questionInput.value.trim(), element: questionInput }
+        { value: questionInput.value.trim(), element: questionInput },
+        { value: contactInput.value.trim(), element: contactInput, message: "Enter an email ID or phone number so the clinic can reply." }
       ];
       const emptyValue = requiredValues.find(item => !item.value);
       if (emptyValue) {
-        emptyValue.element.setCustomValidity("Please complete this field.");
+        emptyValue.element.setCustomValidity(emptyValue.message || "Please complete this field.");
         emptyValue.element.reportValidity();
         emptyValue.element.addEventListener("input", () => emptyValue.element.setCustomValidity(""), { once: true });
         return;
@@ -3153,6 +3169,7 @@ const SITE_CONFIG = {
             name: nameInput.value.trim(),
             age: ageInput.value.trim(),
             question: questionInput.value.trim(),
+            contact: contactInput.value.trim(),
             website: honeypot.value
           })
         });
