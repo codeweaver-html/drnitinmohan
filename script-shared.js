@@ -2984,16 +2984,16 @@ const SITE_CONFIG = {
               <p>Something went wrong while submitting your question. Please check your internet connection and try again.</p>
             </div>
 
-            <div class="patient-question-actions">
-              <button type="submit" class="site-button site-button-primary"
-                id="patient-question-submit" data-haptic="action">Send your question</button>
-            </div>
-
             <details class="patient-question-disclaimer-details">
               <summary>View disclaimer</summary>
               <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
               <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
             </details>
+
+            <div class="patient-question-actions">
+              <button type="submit" class="site-button site-button-primary"
+                id="patient-question-submit" data-haptic="action">Send your question</button>
+            </div>
           </form>
 
           <section id="patient-question-success" class="patient-question-success"
@@ -3021,7 +3021,8 @@ const SITE_CONFIG = {
     const contactInput = dialog.querySelector("#patient-question-contact");
     const questionInput = dialog.querySelector("#patient-question-message");
     const questionCount = dialog.querySelector("#patient-question-count");
-    if (!form || !success || !error || !submit || !honeypot ||
+    const disclaimer = form && form.querySelector(".patient-question-disclaimer-details");
+    if (!form || !success || !error || !submit || !honeypot || !disclaimer ||
         !nameInput || !ageInput || !contactInput || !questionInput || !questionCount) return;
 
     const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v3";
@@ -3135,8 +3136,28 @@ const SITE_CONFIG = {
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (submitting || !form.reportValidity()) return;
+      if (submitting) return;
 
+      /* The first submit tap reveals the disclaimer and moves the dialog to its
+         bottom when the device viewport cannot show the full form at once.
+         A second tap submits; an already-open disclaimer needs no extra tap. */
+      if (!disclaimer.open) {
+        disclaimer.open = true;
+        const reduceMotion = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.requestAnimationFrame(() => {
+          const bottom = dialog.scrollHeight - dialog.clientHeight;
+          if (bottom > dialog.scrollTop + 1) {
+            dialog.scrollTo({
+              top: bottom,
+              behavior: reduceMotion ? "auto" : "smooth"
+            });
+          }
+        });
+        return;
+      }
+
+      if (!form.reportValidity()) return;
       updateQuestionCharacterCount();
 
       const requiredValues = [
