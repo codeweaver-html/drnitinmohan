@@ -2950,10 +2950,6 @@ const SITE_CONFIG = {
 
           <form id="patient-question-form" class="patient-question-form" novalidate autocomplete="on">
             <div class="patient-question-fields">
-              <label for="patient-question-name">Parent/guardian name
-                <input id="patient-question-name" name="name" type="text"
-                  autocomplete="name" maxlength="100" required>
-              </label>
               <label for="patient-question-age">Patient age
                 <input id="patient-question-age" name="age" type="text"
                   autocomplete="on" maxlength="40" required>
@@ -2964,11 +2960,15 @@ const SITE_CONFIG = {
                 <small id="patient-question-count" class="patient-question-count"
                   aria-live="polite" aria-atomic="true">0/250 characters</small>
               </label>
-              <label class="patient-question-contact-field" for="patient-question-contact">Your email ID or phone number
-                <input id="patient-question-contact" name="contact" type="text"
-                  inputmode="text" autocomplete="email" maxlength="120" required
+              <label for="patient-question-name">Parent/guardian name
+                <input id="patient-question-name" name="guardianName" type="text"
+                  autocomplete="name" maxlength="100" required>
+              </label>
+              <label class="patient-question-contact-field" for="patient-question-contact">Parent/guardian phone number
+                <input id="patient-question-contact" name="guardianPhone" type="tel"
+                  inputmode="tel" autocomplete="tel" maxlength="30" required
                   aria-describedby="patient-question-contact-help">
-                <small id="patient-question-contact-help" class="patient-question-field-help">Enter your email or phone number for further communication.</small>
+                <small id="patient-question-contact-help" class="patient-question-field-help">Enter a phone number where the clinic can reach the parent/guardian.</small>
               </label>
             </div>
 
@@ -3024,6 +3024,28 @@ const SITE_CONFIG = {
     const disclaimer = form && form.querySelector(".patient-question-disclaimer-details");
     if (!form || !success || !error || !submit || !honeypot || !disclaimer ||
         !nameInput || !ageInput || !contactInput || !questionInput || !questionCount) return;
+
+    /* Once opened, keep the pre-submission disclaimer expanded for this page
+       session. Closing and reopening the dialog does not reset this lock; a
+       full page reload starts a fresh session. */
+    let disclaimerLocked = disclaimer.open;
+    const disclaimerSummary = disclaimer.querySelector("summary");
+    if (disclaimerSummary) {
+      disclaimerSummary.addEventListener("click", event => {
+        if (disclaimerLocked && disclaimer.open) {
+          event.preventDefault();
+          return;
+        }
+        if (!disclaimer.open) disclaimerLocked = true;
+      });
+    }
+    disclaimer.addEventListener("toggle", () => {
+      if (disclaimer.open) {
+        disclaimerLocked = true;
+      } else if (disclaimerLocked) {
+        disclaimer.open = true;
+      }
+    });
 
     const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v3";
     const QUESTION_CHARACTER_LIMIT = 250;
@@ -3142,6 +3164,7 @@ const SITE_CONFIG = {
          bottom when the device viewport cannot show the full form at once.
          A second tap submits; an already-open disclaimer needs no extra tap. */
       if (!disclaimer.open) {
+        disclaimerLocked = true;
         disclaimer.open = true;
         const reduceMotion = window.matchMedia &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3161,10 +3184,10 @@ const SITE_CONFIG = {
       updateQuestionCharacterCount();
 
       const requiredValues = [
-        { value: nameInput.value.trim(), element: nameInput },
         { value: ageInput.value.trim(), element: ageInput },
         { value: questionInput.value.trim(), element: questionInput },
-        { value: contactInput.value.trim(), element: contactInput, message: "Enter an email ID or phone number so the clinic can reply." }
+        { value: nameInput.value.trim(), element: nameInput },
+        { value: contactInput.value.trim(), element: contactInput, message: "Enter a parent/guardian phone number so the clinic can reply." }
       ];
       const emptyValue = requiredValues.find(item => !item.value);
       if (emptyValue) {
@@ -3187,10 +3210,10 @@ const SITE_CONFIG = {
           cache: "no-store",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({
-            name: nameInput.value.trim(),
             age: ageInput.value.trim(),
             question: questionInput.value.trim(),
-            contact: contactInput.value.trim(),
+            guardianName: nameInput.value.trim(),
+            guardianPhone: contactInput.value.trim(),
             website: honeypot.value
           })
         });
