@@ -45,11 +45,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preload" as="script" href="/script-shared.js?v=20261208-15"> 
+  <link rel="preload" as="script" href="/script-shared.js?v=20261216-marquee-morph-parent-250char"> 
   <link rel="icon" href="/assets/kidsgastro-logo.webp?v=20261122" type="image/webp">
   <link rel="apple-touch-icon" href="/assets/kidsgastro-logo.webp">
   <link rel="preload" as="image" href="/assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/style-shared.css?v=20261208-10">
+  <link rel="stylesheet" href="/style-shared.css?v=20261216-marquee-morph-parent-250char">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -195,7 +195,7 @@
           <div class="appointment-picker" id="booking" hidden>
             <span class="book-halo" style="display:inline-flex;border-radius:999px"><button class="site-button site-button-primary" id="appointment-trigger" type="button" disabled aria-disabled="true" aria-expanded="false" aria-controls="appointment-options"><span class="appointment-button-label">Book an appointment</span></button></span>
             <div class="appointment-options" id="appointment-options" hidden>
-              <p class="appointment-options-title">Choose booking method</p>
+              <p class="appointment-options-title">Choose a booking method</p>
               <button type="button" class="appointment-option" data-open-booking>
                 <span class="booking-method-copy">
                   <strong>Book via WhatsApp</strong>
@@ -205,6 +205,13 @@
                 <span class="rezeptrx-label">Book via RezeptRx</span>
               </a>
             </div>
+          </div>
+          <div class="patient-question-cta">
+            <button class="patient-question-trigger" id="patient-question-trigger" type="button"
+              data-haptic="action" aria-haspopup="dialog" aria-expanded="false"
+              aria-controls="kg-patient-question-dialog">
+              Ask Dr. Nitin Mohan
+            </button>
           </div>
         </div>
         <div class="home-hero-visual" data-hero-carousel role="region" aria-label="KidsGastro highlights">
@@ -312,7 +319,7 @@
     <form id="booking-form" class="booking-form" novalidate autocomplete="on">
       <div class="booking-head"><h2 id="kg-rb-booking-heading">Enter details</h2><button type="button" class="dialog-close" data-close-booking aria-label="Close appointment form">×</button></div>
       <div class="booking-fields">
-        <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="on" required></label>
+        <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
         <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="on" maxlength="60" required></label>
         <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
             <span class="booking-date-title" id="booking-date-title">Preferred date</span>
@@ -418,6 +425,8 @@
   };
 
   const buttonName = (button) => {
+    if (button.id === 'patient-question-trigger') return 'patient_question_open';
+    if (button.id === 'patient-question-submit') return 'patient_question_submit';
     if (button.id === 'appointment-trigger') return 'appointment_trigger';
     if (button.id === 'floating-booking') return 'floating_booking';
     if (button.id === 'back-to-top') return 'back_to_top';
@@ -447,6 +456,9 @@
         button_area: getArea(button)
       });
 
+      if (button.id === 'patient-question-trigger') {
+        send('kg_patient_question_open', { placement: 'hero' });
+      }
       if (button.id === 'appointment-trigger') {
         send('kg_booking_options_open', { placement: 'hero' });
       }
@@ -671,7 +683,7 @@
   })();
   </script>
 
-  <script src="/script-shared.js?v=20261208-15" defer></script>
+  <script src="/script-shared.js?v=20261216-marquee-morph-parent-250char" defer></script>
 
 </body>
 </html>

@@ -26,7 +26,8 @@ const SITE_CONFIG = {
     maps: "https://www.google.com/maps?cid=9598972484913852260&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF",
     rezeptRx: "https://rezeptrx.com/dr/dr-nitin-mohan-pediatrician-hisar#book",
     recaptchaSiteKey: "6LfFKg4uAAAAAOxm7Evqvms6EGZHfO5AoulNITCc",
-    recaptchaVerifyUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/recaptcha/verify"
+    recaptchaVerifyUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/recaptcha/verify",
+    patientQuestionUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/patient-question"
   },
   nav: [
     { label: "Why Dr. Nitin Mohan", path: "/about/" },
@@ -121,6 +122,29 @@ const SITE_CONFIG = {
   };
   const safeText = value => String(value == null ? "" : value);
   const escapeHtml = value => safeText(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
+
+  function syncHeroCtaExpansion() {
+    const heroCopy = document.querySelector(".home-hero-copy");
+    if (!heroCopy) return;
+
+    const appointmentOptions = document.getElementById("appointment-options");
+    const bookingDialog = document.getElementById("kg-rb-booking-dialog");
+    const questionDialog = document.getElementById("kg-patient-question-dialog");
+    const isOpen = element => Boolean(
+      element && (element.open || element.hasAttribute("open"))
+    );
+
+    const bookingExpanded = Boolean(
+      (appointmentOptions && !appointmentOptions.hidden) ||
+      isOpen(bookingDialog)
+    );
+
+    heroCopy.classList.toggle("kg-booking-cta-expanded", bookingExpanded);
+    heroCopy.classList.toggle(
+      "kg-question-cta-expanded",
+      isOpen(questionDialog)
+    );
+  }
   const currentFile = String(window.location.pathname || "").split("/").pop().replace(/\.html?$/i, "").toLowerCase();
   let activePage = body.dataset.sitePage || (currentFile && currentFile !== "index" ? currentFile : "home");
   const endoscopyAnimation = document.querySelector(".kg-endoscopy-animation svg");
@@ -135,7 +159,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261208-8`;
+      link.href = `${asset("style-shared.css")}?v=20261216-cta-question-3`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -525,31 +549,74 @@ const SITE_CONFIG = {
     const mount = document.getElementById("site-announcement-mount");
     if (!mount) return;
     const text = escapeHtml(SITE_CONFIG.content.announcement);
-    mount.innerHTML = `<div class="site-announcement" role="region" aria-label="KidsGastro announcement"><div class="site-announcement-track"><span>${text}</span><span aria-hidden="true">${text}</span><span aria-hidden="true">${text}</span><span aria-hidden="true">${text}</span></div></div>`;
+    mount.innerHTML = `
+      <div class="site-announcement" role="region" aria-label="KidsGastro announcement">
+        <div class="site-announcement-viewport">
+          <div class="site-announcement-track">
+            <span>${text}</span>
+            <span aria-hidden="true">${text}</span>
+            <span aria-hidden="true">${text}</span>
+            <span aria-hidden="true">${text}</span>
+          </div>
+        </div>
+        <button class="site-announcement-toggle" type="button" data-haptic="toggle"
+          aria-label="Pause announcement" aria-pressed="false" title="Pause announcement">
+          <svg class="site-announcement-pause-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <rect x="6.5" y="5.5" width="4" height="13" rx="1.25" fill="currentColor"/>
+            <rect x="13.5" y="5.5" width="4" height="13" rx="1.25" fill="currentColor"/>
+          </svg>
+          <svg class="site-announcement-play-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M8 5.25c0-.62.68-.99 1.2-.65l10.1 6.65a.9.9 0 0 1 0 1.5L9.2 19.4c-.52.34-1.2-.03-1.2-.65V5.25Z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>`;
 
     const ticker = mount.querySelector(".site-announcement");
+    const toggle = ticker.querySelector(".site-announcement-toggle");
+    const pauseIcon = toggle.querySelector(".site-announcement-pause-icon");
+    const playIcon = toggle.querySelector(".site-announcement-play-icon");
     applyAnnouncementSettings(cachedSiteControls, ticker);
-    let resumeTimer = 0;
-    const pauseTicker = event => {
-      if (event.pointerType === "mouse") return;
-      window.clearTimeout(resumeTimer);
-      ticker.classList.add("is-paused");
-    };
-    const resumeTicker = event => {
-      if (event.pointerType === "mouse") return;
-      window.clearTimeout(resumeTimer);
-      resumeTimer = window.setTimeout(() => ticker.classList.remove("is-paused"), 250);
-    };
 
-    if ("PointerEvent" in window) {
-      ticker.addEventListener("pointerdown", pauseTicker, { passive: true });
-      window.addEventListener("pointerup", resumeTicker, { passive: true });
-      window.addEventListener("pointercancel", resumeTicker, { passive: true });
-    } else {
-      ticker.addEventListener("touchstart", pauseTicker, { passive: true });
-      window.addEventListener("touchend", resumeTicker, { passive: true });
-      window.addEventListener("touchcancel", resumeTicker, { passive: true });
-    }
+    const setAnnouncementPaused = paused => {
+      ticker.classList.toggle("is-paused", paused);
+      toggle.classList.toggle("is-paused", paused);
+      toggle.setAttribute("aria-pressed", String(paused));
+      toggle.setAttribute("aria-label", paused ? "Play announcement" : "Pause announcement");
+      toggle.title = paused ? "Play announcement" : "Pause announcement";
+      pauseIcon.setAttribute("aria-hidden", "true");
+      playIcon.setAttribute("aria-hidden", "true");
+    };
+    setAnnouncementPaused(ticker.classList.contains("is-paused"));
+
+    toggle.addEventListener("click", () => {
+      setAnnouncementPaused(!ticker.classList.contains("is-paused"));
+      toggle.classList.remove("is-tapped");
+      void toggle.offsetWidth;
+      toggle.classList.add("is-tapped");
+    });
+    toggle.addEventListener("animationend", event => {
+      if (event.animationName === "kg-announcement-control-tap") {
+        toggle.classList.remove("is-tapped");
+      }
+    });
+
+    /* Keep the default and remotely supplied marquee copy unselectable and uncopiable. */
+    ["selectstart", "copy", "cut", "dragstart", "contextmenu"].forEach(type => {
+      ticker.addEventListener(type, event => {
+        if (!event.target.closest(".site-announcement-toggle")) event.preventDefault();
+      });
+    });
+    const preventMarqueeCopy = event => {
+      const selection = window.getSelection && window.getSelection();
+      if (!selection || !selection.rangeCount) return;
+      try {
+        if (selection.getRangeAt(0).intersectsNode(ticker)) event.preventDefault();
+      } catch (_) {
+        /* Some browser selection implementations do not expose intersectsNode. */
+      }
+    };
+    document.addEventListener("copy", preventMarqueeCopy, true);
+    document.addEventListener("cut", preventMarqueeCopy, true);
   }
   /* ===== END BLOCK: ANNOUNCEMENT ===== */
 
@@ -575,7 +642,7 @@ const SITE_CONFIG = {
       <form id="booking-form" class="booking-form" novalidate autocomplete="on">
         <div class="booking-head"><h2 id="kg-rb-booking-heading">Enter details</h2><button type="button" class="dialog-close" data-close-booking aria-label="Close appointment form">×</button></div>
         <div class="booking-fields">
-          <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="on" required></label>
+          <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
           <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="on" maxlength="60" required></label>
           <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
             <span class="booking-date-title" id="booking-date-title">Preferred date</span>
@@ -670,6 +737,29 @@ const SITE_CONFIG = {
     const error = dialog.querySelector("#booking-error");
     const submit = dialog.querySelector("#booking-submit");
     if (!form || !dateInput || !dateDisplay || !dateCalendar || !dateCalendarToggle || !datePicker || !timeInput || !timeNotice || !selectionSummary || !selectionSummaryDate || !selectionSummaryTime || !selectionSummaryDateItem || !selectionSummaryTimeItem || !slotGrid || !error || !submit) return;
+
+    function stopContinueAttention() {
+      submit.classList.remove("needs-attention");
+    }
+
+    function revealContinueBooking() {
+      submit.classList.add("needs-attention");
+      const reducedMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const behavior = reducedMotion ? "auto" : "smooth";
+      const scrollToDialogEnd = () => {
+        if (!isDialogOpen()) return;
+        const top = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+        if (typeof dialog.scrollTo === "function") {
+          dialog.scrollTo({ top, behavior });
+        } else {
+          dialog.scrollTop = top;
+        }
+      };
+
+      window.requestAnimationFrame(scrollToDialogEnd);
+      window.setTimeout(scrollToDialogEnd, 180);
+    }
 
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
     if (!dateRestrictionDialog) {
@@ -934,6 +1024,7 @@ const SITE_CONFIG = {
     }
 
     function renderSlots(key) {
+      stopContinueAttention();
       slotGrid.replaceChildren();
       timeInput.value = "";
       timeInput.disabled = !key;
@@ -981,6 +1072,8 @@ const SITE_CONFIG = {
               selectedTimeText = timeText;
               error.textContent = "";
               updateBookingSelectionSummary();
+              saveBookingDraft();
+              revealContinueBooking();
             });
           }
           slotGrid.append(option);
@@ -1040,6 +1133,59 @@ const SITE_CONFIG = {
         lastRenderedDateKey = key;
       }
       renderDateCalendar();
+    }
+
+    /* Keep unfinished booking details only for this browser tab. Closing the
+       dialog preserves the draft; a successful WhatsApp hand-off clears it. */
+    const BOOKING_DRAFT_KEY = "kg_booking_form_draft_v2";
+
+    function saveBookingDraft() {
+      try {
+        sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify({
+          patientName: dialog.querySelector("#booking-patient-name")?.value || "",
+          patientAge: dialog.querySelector("#booking-patient-age")?.value || "",
+          dateKey: dateInput.value || "",
+          dateDisplay: dateDisplay.value || "",
+          time: timeInput.value || ""
+        }));
+      } catch (_) {
+        /* Session storage may be blocked; browser autocomplete remains available. */
+      }
+    }
+
+    function restoreBookingDraft() {
+      let draft;
+      try {
+        draft = JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY) || "null");
+      } catch (_) {
+        draft = null;
+      }
+      if (!draft || typeof draft !== "object") return;
+
+      const patientName = dialog.querySelector("#booking-patient-name");
+      const patientAge = dialog.querySelector("#booking-patient-age");
+      if (patientName) patientName.value = typeof draft.patientName === "string" ? draft.patientName : "";
+      if (patientAge) patientAge.value = typeof draft.patientAge === "string" ? draft.patientAge : "";
+
+      const savedDate = typeof draft.dateKey === "string" ? draft.dateKey : "";
+      if (savedDate === todayKey || savedDate === tomorrowKey) {
+        dateInput.value = savedDate;
+        dateDisplay.value = formatDateForDisplay(savedDate);
+        lastRenderedDateKey = "";
+        handleDateSelection();
+
+        const savedTime = String(draft.time || "");
+        if (savedTime) {
+          const savedSlot = Array.from(slotGrid.querySelectorAll(".booking-slot.is-available"))
+            .find(slot => slot.dataset.minutes === savedTime);
+          if (savedSlot) savedSlot.click();
+        }
+      } else {
+        dateInput.value = "";
+        dateDisplay.value = typeof draft.dateDisplay === "string" ? draft.dateDisplay.slice(0, 10) : "";
+        lastRenderedDateKey = "";
+        renderSlots("");
+      }
     }
 
     function setMaskedDateDisplay(digitsValue, caretDigitCount) {
@@ -1181,10 +1327,15 @@ const SITE_CONFIG = {
       selectCalendarDate(dayButton);
       window.KGHaptics?.("tap");
     });
-    form.addEventListener("input", () => { error.textContent = ""; });
+    form.addEventListener("input", () => {
+      error.textContent = "";
+      saveBookingDraft();
+    });
+    form.addEventListener("change", saveBookingDraft);
 
     function finishClose() {
       if (isDialogOpen()) return;
+      stopContinueAttention();
       if (requestInProgress && !handoffInProgress) {
         attemptId += 1;
         requestInProgress = false;
@@ -1197,6 +1348,8 @@ const SITE_CONFIG = {
       if (bookingBackdrop) bookingBackdrop.hidden = true;
       body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
+      trigger.setAttribute("aria-expanded", "false");
+      syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
@@ -1221,6 +1374,7 @@ const SITE_CONFIG = {
       hideWhatsAppTransition();
       lastOpener = opener || null;
       form.reset();
+      stopContinueAttention();
       dateInput.value = "";
       dateDisplay.value = "";
       setCalendarOpen(false);
@@ -1238,6 +1392,7 @@ const SITE_CONFIG = {
       lastRenderedDateKey = "";
       resetRecaptcha();
       renderSlots("");
+      restoreBookingDraft();
       if (options) options.hidden = true;
       if (trigger) trigger.setAttribute("aria-expanded", "false");
       if (typeof setNavOpen === "function") setNavOpen(false);
@@ -1246,6 +1401,7 @@ const SITE_CONFIG = {
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
       syncFloatingBookingVisibility();
+      syncHeroCtaExpansion();
       ensureRecaptcha().catch(reason => {
         if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
       });
@@ -1271,11 +1427,13 @@ const SITE_CONFIG = {
         const open = options.hidden;
         options.hidden = !open;
         trigger.setAttribute("aria-expanded", String(open));
+        syncHeroCtaExpansion();
       });
       document.addEventListener("click", event => {
         if (!options.contains(event.target) && !trigger.contains(event.target)) {
           options.hidden = true;
           trigger.setAttribute("aria-expanded", "false");
+          syncHeroCtaExpansion();
         }
       });
     }
@@ -1504,6 +1662,7 @@ const SITE_CONFIG = {
       });
     }
 
+    form.addEventListener("submit", stopContinueAttention, true);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (requestInProgress) return;
@@ -1585,6 +1744,7 @@ const SITE_CONFIG = {
 
         /* The verification request above yields to rendering; hand off immediately
            once it succeeds, without adding a fixed delay to the transition. */
+        try { sessionStorage.removeItem(BOOKING_DRAFT_KEY); } catch (_) {}
         whatsappNavigationStarted = true;
         window.location.assign(waUrl);
       } catch (reason) {
@@ -2767,6 +2927,259 @@ const SITE_CONFIG = {
   }
   /* ===== END BLOCK: BACK_TO_TOP ===== */
 
+
+  /* ===== BLOCK: PATIENT_QUESTION ===== */
+  function initPatientQuestion() {
+    const trigger = document.getElementById("patient-question-trigger");
+    if (!trigger) return;
+
+    let dialog = document.getElementById("kg-patient-question-dialog");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "kg-patient-question-dialog";
+      dialog.className = "kg-patient-question-dialog";
+      dialog.setAttribute("aria-labelledby", "kg-patient-question-heading");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.innerHTML = `
+        <div class="patient-question-panel">
+          <div class="booking-head">
+            <h2 id="kg-patient-question-heading">Ask Dr. Nitin Mohan</h2>
+            <button type="button" class="dialog-close" data-close-patient-question
+              aria-label="Close question form">×</button>
+          </div>
+
+          <form id="patient-question-form" class="patient-question-form" novalidate autocomplete="on">
+            <div class="patient-question-fields">
+              <label for="patient-question-name">Parent/guardian name
+                <input id="patient-question-name" name="name" type="text"
+                  autocomplete="name" maxlength="100" required>
+              </label>
+              <label for="patient-question-age">Patient age
+                <input id="patient-question-age" name="age" type="text"
+                  autocomplete="on" maxlength="40" required>
+              </label>
+              <label class="patient-question-message-field" for="patient-question-message">Your question
+                <textarea id="patient-question-message" name="question" rows="3" maxlength="250"
+                  autocomplete="off" aria-describedby="patient-question-count" required></textarea>
+                <small id="patient-question-count" class="patient-question-count"
+                  aria-live="polite" aria-atomic="true">0/250 characters</small>
+              </label>
+            </div>
+
+            <div class="patient-question-honeypot" aria-hidden="true">
+              <label for="patient-question-website">Leave this field empty</label>
+              <input id="patient-question-website" name="website" type="text"
+                tabindex="-1" autocomplete="off">
+            </div>
+
+            <div id="patient-question-error" class="patient-question-error"
+              role="status" aria-live="polite" hidden>
+              <strong>Unable to submit your question</strong>
+              <p>Something went wrong while submitting your question. Please check your internet connection and try again.</p>
+            </div>
+
+            <div class="patient-question-actions">
+              <button type="submit" class="site-button site-button-primary"
+                id="patient-question-submit" data-haptic="action">Send your question</button>
+            </div>
+
+            <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
+            <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
+          </form>
+
+          <section id="patient-question-success" class="patient-question-success"
+            aria-live="polite" tabindex="-1" hidden>
+            <h2>Question Submitted Successfully!</h2>
+            <p>Thank you for contacting KidsGastro.</p>
+            <p>Your question has been forwarded to Dr. Nitin Mohan for review.</p>
+            <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
+            <a class="site-button site-button-secondary" href="${homeUrl()}">Back to Homepage</a>
+          </section>
+        </div>`;
+      body.append(dialog);
+    }
+
+    const form = dialog.querySelector("#patient-question-form");
+    const success = dialog.querySelector("#patient-question-success");
+    const error = dialog.querySelector("#patient-question-error");
+    const submit = dialog.querySelector("#patient-question-submit");
+    const honeypot = dialog.querySelector("#patient-question-website");
+    const nameInput = dialog.querySelector("#patient-question-name");
+    const ageInput = dialog.querySelector("#patient-question-age");
+    const questionInput = dialog.querySelector("#patient-question-message");
+    const questionCount = dialog.querySelector("#patient-question-count");
+    if (!form || !success || !error || !submit || !honeypot ||
+        !nameInput || !ageInput || !questionInput || !questionCount) return;
+
+    const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v2";
+    const QUESTION_CHARACTER_LIMIT = 250;
+    questionInput.maxLength = QUESTION_CHARACTER_LIMIT;
+    let lastOpener = null;
+    let submitting = false;
+
+    function updateQuestionCharacterCount() {
+      if (questionInput.value.length > QUESTION_CHARACTER_LIMIT) {
+        questionInput.value = questionInput.value.slice(0, QUESTION_CHARACTER_LIMIT);
+      }
+      const currentLength = questionInput.value.length;
+      questionCount.textContent = `${currentLength}/${QUESTION_CHARACTER_LIMIT} characters`;
+      questionCount.classList.toggle(
+        "is-limit-reached",
+        currentLength >= QUESTION_CHARACTER_LIMIT
+      );
+    }
+
+    function saveQuestionDraft() {
+      try {
+        sessionStorage.setItem(QUESTION_DRAFT_KEY, JSON.stringify({
+          name: nameInput.value,
+          age: ageInput.value,
+          question: questionInput.value
+        }));
+      } catch (_) {
+        /* Session storage may be blocked; browser autocomplete remains available. */
+      }
+    }
+
+    function restoreQuestionDraft() {
+      let draft;
+      try {
+        draft = JSON.parse(sessionStorage.getItem(QUESTION_DRAFT_KEY) || "null");
+      } catch (_) {
+        draft = null;
+      }
+      if (!draft || typeof draft !== "object") return;
+      nameInput.value = typeof draft.name === "string" ? draft.name : "";
+      ageInput.value = typeof draft.age === "string" ? draft.age : "";
+      questionInput.value = typeof draft.question === "string" ? draft.question : "";
+      updateQuestionCharacterCount();
+    }
+
+    function closeQuestionDialog() {
+      if (dialog.open) {
+        try { dialog.close(); }
+        catch (_) { dialog.removeAttribute("open"); }
+      } else {
+        dialog.removeAttribute("open");
+      }
+      syncHeroCtaExpansion();
+      if (lastOpener && lastOpener.isConnected) lastOpener.focus();
+      lastOpener = null;
+    }
+
+    function openQuestionDialog(opener) {
+      if (dialog.open) return;
+      lastOpener = opener || trigger;
+      form.reset();
+      restoreQuestionDraft();
+      updateQuestionCharacterCount();
+      form.hidden = false;
+      success.hidden = true;
+      error.hidden = true;
+      submit.disabled = false;
+      submit.textContent = "Send your question";
+      submitting = false;
+      if (typeof dialog.showModal === "function") {
+        try { dialog.showModal(); }
+        catch (_) { dialog.setAttribute("open", ""); }
+      } else {
+        dialog.setAttribute("open", "");
+      }
+      trigger.setAttribute("aria-expanded", "true");
+      syncHeroCtaExpansion();
+      nameInput.focus({ preventScroll: true });
+    }
+
+    trigger.addEventListener("click", () => openQuestionDialog(trigger));
+
+    dialog.querySelectorAll("[data-close-patient-question]").forEach(button => {
+      button.addEventListener("click", closeQuestionDialog);
+    });
+
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) {
+        window.KGHaptics?.("tap");
+        closeQuestionDialog();
+      }
+    });
+
+    dialog.addEventListener("cancel", event => {
+      event.preventDefault();
+      window.KGHaptics?.("toggle");
+      closeQuestionDialog();
+    });
+    dialog.addEventListener("close", syncHeroCtaExpansion);
+
+    form.addEventListener("input", () => {
+      updateQuestionCharacterCount();
+      saveQuestionDraft();
+      error.hidden = true;
+      submit.textContent = "Send your question";
+    });
+    form.addEventListener("change", saveQuestionDraft);
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (submitting || !form.reportValidity()) return;
+
+      updateQuestionCharacterCount();
+
+      const requiredValues = [
+        { value: nameInput.value.trim(), element: nameInput },
+        { value: ageInput.value.trim(), element: ageInput },
+        { value: questionInput.value.trim(), element: questionInput }
+      ];
+      const emptyValue = requiredValues.find(item => !item.value);
+      if (emptyValue) {
+        emptyValue.element.setCustomValidity("Please complete this field.");
+        emptyValue.element.reportValidity();
+        emptyValue.element.addEventListener("input", () => emptyValue.element.setCustomValidity(""), { once: true });
+        return;
+      }
+
+      submitting = true;
+      submit.disabled = true;
+      submit.textContent = "Sending…";
+      error.hidden = true;
+
+      try {
+        const response = await fetch(SITE_CONFIG.contact.patientQuestionUrl, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            name: nameInput.value.trim(),
+            age: ageInput.value.trim(),
+            question: questionInput.value.trim(),
+            website: honeypot.value
+          })
+        });
+
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result || result.success !== true) {
+          throw new Error("Question submission was not accepted.");
+        }
+
+        try { sessionStorage.removeItem(QUESTION_DRAFT_KEY); } catch (_) {}
+        form.reset();
+        updateQuestionCharacterCount();
+        form.hidden = true;
+        success.hidden = false;
+        success.focus({ preventScroll: true });
+      } catch (_) {
+        error.hidden = false;
+        submit.textContent = "Try Again";
+        error.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } finally {
+        submitting = false;
+        submit.disabled = !success.hidden;
+      }
+    });
+  }
+  /* ===== END BLOCK: PATIENT_QUESTION ===== */
+
   /* ===== BLOCK: NEWSLETTER ===== */
   function initNewsletter() {
     const section = document.getElementById("newsletter-section");
@@ -2886,6 +3299,7 @@ const SITE_CONFIG = {
   if (typeof initAnnouncement === "function") initAnnouncement();
   root.classList.remove("kg-site-pending");
   if (typeof initBooking === "function") initBooking();
+  if (typeof initPatientQuestion === "function") initPatientQuestion();
   if (typeof initWhatsAppFloat === "function") initWhatsAppFloat();
   if (typeof initPhotoOfMonth === "function") initPhotoOfMonth();
   if (typeof initVideoCarousel === "function") initVideoCarousel();
