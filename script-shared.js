@@ -26,7 +26,6 @@ const SITE_CONFIG = {
     maps: "https://www.google.com/maps?cid=9598972484913852260&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF",
     rezeptRx: "https://rezeptrx.com/dr/dr-nitin-mohan-pediatrician-hisar#book",
     recaptchaSiteKey: "6LfFKg4uAAAAAOxm7Evqvms6EGZHfO5AoulNITCc",
-    recaptchaVerifyUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/recaptcha/verify",
     patientQuestionUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/patient-question"
   },
   nav: [
@@ -295,36 +294,6 @@ const SITE_CONFIG = {
     });
   }
 
-  function installRecaptchaBadgeVisibility() {
-    if (document.documentElement.dataset.kgRecaptchaBadgeVisibility === "true") return;
-    document.documentElement.dataset.kgRecaptchaBadgeVisibility = "true";
-
-    const isOpen = element => Boolean(element && (element.open || element.hasAttribute("open")));
-    const syncBadge = () => {
-      const activeDialog = isOpen(document.getElementById("kg-patient-question-dialog")) ||
-        isOpen(document.getElementById("kg-rb-booking-dialog"));
-      document.querySelectorAll(".grecaptcha-badge").forEach(badge => {
-        const visibility = activeDialog ? "visible" : "hidden";
-        if (badge.style.visibility !== visibility) badge.style.visibility = visibility;
-        badge.setAttribute("aria-hidden", String(!activeDialog));
-      });
-    };
-
-    /* Keep Google's own badge markup, position, size and hover behaviour intact.
-       Only toggle visibility while a protected form is open. */
-    window.KGRecaptchaBadgeSync = syncBadge;
-    syncBadge();
-    if (window.MutationObserver && document.body) {
-      const observer = new MutationObserver(syncBadge);
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["open"]
-      });
-    }
-  }
-
   function syncWhatsAppFloatForDialogs() {
     const floatingButton = document.getElementById("floating-booking");
     if (!floatingButton) return;
@@ -335,8 +304,8 @@ const SITE_CONFIG = {
       element && (element.open || element.hasAttribute("open"))
     );
 
-    /* Keep the WhatsApp shortcut out of the way while either protected form
-       is active. Restore it only after both dialogs have closed. */
+    /* Keep the WhatsApp shortcut out of the way while either dialog is active.
+       Restore it only after both dialogs have closed. */
     floatingButton.hidden = !feature("whatsappFloat") ||
       isOpen(bookingDialog) || isOpen(questionDialog);
   }
@@ -377,7 +346,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-question-scroll-badge-close-2`;
+      link.href = `${asset("style-shared.css")}?v=20261216-hide-recaptcha-badge-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -883,7 +852,6 @@ const SITE_CONFIG = {
           </label>
           <p id="booking-time-notice" class="booking-time-notice" role="status" aria-live="polite" hidden>No slots left today. Please select tomorrow’s date.</p>
         </div>
-        <div id="recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
         <p id="booking-error" class="site-status" role="status" aria-live="polite"></p>
         <div id="booking-selection-summary" class="booking-selection-summary" role="status" aria-live="polite" hidden>
           <div class="booking-selection-summary-item" data-selection-date>
@@ -894,7 +862,6 @@ const SITE_CONFIG = {
           </div>
         </div>
         <div class="booking-actions"><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
-        <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
       </form>`
 
     let dialog = document.getElementById("kg-rb-booking-dialog");
@@ -961,22 +928,36 @@ const SITE_CONFIG = {
     }
 
     function revealContinueBooking() {
+      /* Restart the existing attention animation each time a visitor chooses
+         an available slot, including when they change their selection. */
+      submit.classList.remove("needs-attention");
+      void submit.offsetWidth;
       submit.classList.add("needs-attention");
+
       const reducedMotion = window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const behavior = reducedMotion ? "auto" : "smooth";
-      const scrollToDialogEnd = () => {
-        if (!isDialogOpen()) return;
-        const top = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
-        if (typeof dialog.scrollTo === "function") {
-          dialog.scrollTo({ top, behavior });
+      const scrollToContinueButton = () => {
+        if (!isDialogOpen() || !form.isConnected) return;
+        /* .booking-form, not the outer dialog, owns vertical scrolling. Keep
+           the action button inside its visible bottom edge with a small gap. */
+        const formRect = form.getBoundingClientRect();
+        const buttonRect = submit.getBoundingClientRect();
+        const visibleBottom = formRect.top + form.clientTop + form.clientHeight - 18;
+        const overflow = buttonRect.bottom - visibleBottom;
+        if (overflow <= 0) return;
+
+        const maxScroll = Math.max(0, form.scrollHeight - form.clientHeight);
+        const top = Math.min(maxScroll, Math.max(0, form.scrollTop + overflow));
+        if (typeof form.scrollTo === "function") {
+          form.scrollTo({ top, behavior });
         } else {
-          dialog.scrollTop = top;
+          form.scrollTop = top;
         }
       };
 
-      window.requestAnimationFrame(scrollToDialogEnd);
-      window.setTimeout(scrollToDialogEnd, 180);
+      window.requestAnimationFrame(scrollToContinueButton);
+      window.setTimeout(scrollToContinueButton, 220);
     }
 
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
@@ -1027,13 +1008,7 @@ const SITE_CONFIG = {
       }
     });
 
-    let recaptchaWidget = null;
-    let recaptchaLoading = null;
-    let recaptchaToken = "";
-    let recaptchaPending = null;
     let requestInProgress = false;
-    let attemptId = 0;
-    let activeVerifyController = null;
     let lastOpener = null;
     let handoffInProgress = false;
     let whatsappLaunchPending = false;
@@ -1282,7 +1257,6 @@ const SITE_CONFIG = {
               selectedTimeText = timeText;
               error.textContent = "";
               updateBookingSelectionSummary();
-              saveBookingDraft();
               revealContinueBooking();
             });
           }
@@ -1345,57 +1319,13 @@ const SITE_CONFIG = {
       renderDateCalendar();
     }
 
-    /* Keep unfinished booking details only for this browser tab. Closing the
-       dialog preserves the draft; a successful WhatsApp hand-off clears it. */
-    const BOOKING_DRAFT_KEY = "kg_booking_form_draft_v2";
-
-    function saveBookingDraft() {
-      try {
-        sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify({
-          patientName: dialog.querySelector("#booking-patient-name")?.value || "",
-          patientAge: dialog.querySelector("#booking-patient-age")?.value || "",
-          dateKey: dateInput.value || "",
-          dateDisplay: dateDisplay.value || "",
-          time: timeInput.value || ""
-        }));
-      } catch (_) {
-        /* Session storage may be blocked; browser autocomplete remains available. */
-      }
-    }
-
-    function restoreBookingDraft() {
-      let draft;
-      try {
-        draft = JSON.parse(sessionStorage.getItem(BOOKING_DRAFT_KEY) || "null");
-      } catch (_) {
-        draft = null;
-      }
-      if (!draft || typeof draft !== "object") return;
-
-      const patientName = dialog.querySelector("#booking-patient-name");
-      const patientAge = dialog.querySelector("#booking-patient-age");
-      if (patientName) patientName.value = typeof draft.patientName === "string" ? draft.patientName : "";
-      if (patientAge) patientAge.value = typeof draft.patientAge === "string" ? draft.patientAge : "";
-
-      const savedDate = typeof draft.dateKey === "string" ? draft.dateKey : "";
-      if (savedDate === todayKey || savedDate === tomorrowKey) {
-        dateInput.value = savedDate;
-        dateDisplay.value = formatDateForDisplay(savedDate);
-        lastRenderedDateKey = "";
-        handleDateSelection();
-
-        const savedTime = String(draft.time || "");
-        if (savedTime) {
-          const savedSlot = Array.from(slotGrid.querySelectorAll(".booking-slot.is-available"))
-            .find(slot => slot.dataset.minutes === savedTime);
-          if (savedSlot) savedSlot.click();
-        }
-      } else {
-        dateInput.value = "";
-        dateDisplay.value = typeof draft.dateDisplay === "string" ? draft.dateDisplay.slice(0, 10) : "";
-        lastRenderedDateKey = "";
-        renderSlots("");
-      }
+    /* Older versions stored unfinished booking details in sessionStorage.
+       Remove that legacy draft; native browser autofill remains available. */
+    try {
+      sessionStorage.removeItem("kg_booking_form_draft_v2");
+      sessionStorage.removeItem("kg_pending_appointment_confirmation");
+    } catch (_) {
+      /* The form still starts blank without storage access. */
     }
 
     function setMaskedDateDisplay(digitsValue, caretDigitCount) {
@@ -1539,20 +1469,13 @@ const SITE_CONFIG = {
     });
     form.addEventListener("input", () => {
       error.textContent = "";
-      saveBookingDraft();
     });
-    form.addEventListener("change", saveBookingDraft);
 
     function finishClose() {
       if (isDialogOpen()) return;
       stopContinueAttention();
       if (requestInProgress && !handoffInProgress) {
-        attemptId += 1;
         requestInProgress = false;
-        if (activeVerifyController) activeVerifyController.abort();
-        activeVerifyController = null;
-        settlePendingCaptcha(new DOMException("Appointment verification was cancelled.", "AbortError"));
-        resetRecaptcha();
         submit.disabled = false;
         submit.textContent = "Continue Booking";
       }
@@ -1561,8 +1484,6 @@ const SITE_CONFIG = {
       body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
       if (trigger) trigger.setAttribute("aria-expanded", "false");
-      window.KGRecaptchaBadgeSync?.();
-      window.requestAnimationFrame(() => window.KGRecaptchaBadgeSync?.());
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -1595,32 +1516,22 @@ const SITE_CONFIG = {
       refreshDateBounds();
       error.textContent = "";
       selectedTimeText = "";
-      if (recaptchaWidget !== null && window.grecaptcha) {
-        try { window.grecaptcha.reset(recaptchaWidget); } catch (_) {}
-      }
       requestInProgress = false;
       submit.disabled = false;
       submit.textContent = "Continue Booking";
       refreshDateBounds();
       renderDateCalendar();
       lastRenderedDateKey = "";
-      resetRecaptcha();
       renderSlots("");
-      restoreBookingDraft();
       if (options) options.hidden = true;
       if (trigger) trigger.setAttribute("aria-expanded", "false");
       if (typeof setNavOpen === "function") setNavOpen(false);
-      /* Hide the floating WhatsApp shortcut before the form becomes visible,
-         so it cannot overlap any field or the reCAPTCHA area. */
+      /* Hide the floating WhatsApp shortcut before the booking form becomes visible,
+         so it cannot overlap any field or date/time control. */
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
       syncFloatingBookingVisibility();
       syncHeroCtaExpansion();
-      /* Start security-widget setup after opening, without blocking form entry.
-         Google owns its badge positioning; the site does not hide or cover it. */
-      ensureRecaptcha().catch(problem => {
-        if (isDialogOpen()) error.textContent = problem?.message || "Google reCAPTCHA could not be loaded. Please try again.";
-      });
       const name = dialog.querySelector("#booking-patient-name");
       if (name) name.focus();
     }
@@ -1703,103 +1614,8 @@ const SITE_CONFIG = {
       }
     });
 
-    function settlePendingCaptcha(errorValue, tokenValue) {
-      if (!recaptchaPending) return;
-      const pending = recaptchaPending;
-      recaptchaPending = null;
-      window.clearTimeout(pending.timeoutId);
-      if (errorValue) pending.reject(errorValue);
-      else pending.resolve(tokenValue);
-    }
-
-    function resetRecaptcha() {
-      recaptchaToken = "";
-      if (recaptchaWidget !== null && window.grecaptcha) {
-        try { window.grecaptcha.reset(recaptchaWidget); } catch (_) {}
-      }
-    }
-
-    function ensureRecaptcha() {
-      installRecaptchaBadgeVisibility();
-      if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
-      if (recaptchaLoading) return recaptchaLoading;
-      recaptchaLoading = loadRecaptchaApi().then(() => {
-        try {
-          const slot = dialog.querySelector("#recaptcha-slot");
-          recaptchaWidget = window.grecaptcha.render(slot, {
-            sitekey: SITE_CONFIG.contact.recaptchaSiteKey,
-            size: "invisible",
-            badge: "bottomright",
-            theme: "light",
-            callback: token => {
-              recaptchaToken = token || "";
-              error.textContent = "";
-              if (recaptchaToken) settlePendingCaptcha(null, recaptchaToken);
-            },
-            "error-callback": () => {
-              const problem = new Error("Google reCAPTCHA encountered a network or configuration error. Please try again.");
-              if (isDialogOpen()) error.textContent = problem.message;
-              settlePendingCaptcha(problem);
-            },
-            "expired-callback": () => {
-              recaptchaToken = "";
-              const problem = new Error("reCAPTCHA verification expired. Please submit again.");
-              if (isDialogOpen()) error.textContent = problem.message;
-              settlePendingCaptcha(problem);
-            }
-          });
-          return recaptchaWidget;
-        } catch (_) {
-          throw new Error("Unable to initialize invisible reCAPTCHA. Confirm that the site key is registered as Invisible reCAPTCHA v2 for drnitinmohan.com.");
-        }
-      }).finally(() => { recaptchaLoading = null; });
-      return recaptchaLoading;
-    }
-
-    async function executeRecaptcha() {
-      let readyTimeoutId;
-      try {
-        await Promise.race([
-          ensureRecaptcha(),
-          new Promise((_, reject) => {
-            readyTimeoutId = window.setTimeout(() => reject(new Error("Google reCAPTCHA is still loading. Please wait for its badge to appear, then try again.")), 15000);
-          })
-        ]);
-      } finally {
-        if (readyTimeoutId) window.clearTimeout(readyTimeoutId);
-      }
-      if (recaptchaToken) return recaptchaToken;
-      if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
-        throw new Error("Invisible reCAPTCHA is not ready. Close and reopen the appointment form.");
-      }
-      if (recaptchaPending) {
-        settlePendingCaptcha(new DOMException("A previous reCAPTCHA check was cancelled.", "AbortError"));
-      }
-      return new Promise((resolve, reject) => {
-        const pending = { resolve, reject, timeoutId: null };
-        pending.timeoutId = window.setTimeout(() => {
-          if (recaptchaPending !== pending) return;
-          recaptchaPending = null;
-          reject(new Error("reCAPTCHA verification timed out. Please try again."));
-        }, 20000);
-        recaptchaPending = pending;
-        try {
-          window.grecaptcha.ready(() => {
-            if (recaptchaPending !== pending) return;
-            try {
-              window.grecaptcha.execute(recaptchaWidget);
-            } catch (_) {
-              settlePendingCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
-            }
-          });
-        } catch (_) {
-          settlePendingCaptcha(new Error("Google reCAPTCHA is not ready. Please try again."));
-        }
-      });
-    }
-
     form.addEventListener("submit", stopContinueAttention, true);
-    form.addEventListener("submit", async event => {
+    form.addEventListener("submit", event => {
       event.preventDefault();
       if (requestInProgress) return;
       error.textContent = "";
@@ -1847,85 +1663,19 @@ const SITE_CONFIG = {
         "Please confirm availability."
       ].join("\n");
       const waUrl = `https://wa.me/${SITE_CONFIG.contact.phoneE164}?text=${encodeURIComponent(message)}`;
+
       requestInProgress = true;
-      const thisAttempt = ++attemptId;
       submit.disabled = true;
-      submit.textContent = "Verifying…";
-      error.textContent = "Verifying securely. Please complete any reCAPTCHA challenge…";
-      try {
-        const token = await executeRecaptcha();
-        if (thisAttempt !== attemptId || !isDialogOpen()) return;
-        if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
-
-        /* Keep any Google CAPTCHA challenge usable. Once its token is received,
-           switch to the full-screen handoff while the server verifies the token. */
-        handoffInProgress = true;
-        lastOpener = null;
-        closeBooking();
-        showWhatsAppTransition();
-
-        const verifyController = new AbortController();
-        activeVerifyController = verifyController;
-        const verifyTimeoutId = window.setTimeout(() => verifyController.abort(), 12000);
-        let response;
-        try {
-          response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
-            method: "POST",
-            mode: "cors",
-            credentials: "omit",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify({ token, action: "BOOK_APPOINTMENT" }),
-            signal: verifyController.signal
-          });
-        } catch (fetchError) {
-          if (verifyController.signal.aborted) {
-            throw new Error("Security verification took too long. Your appointment request was not sent; please try again.");
-          }
-          throw fetchError;
-        } finally {
-          window.clearTimeout(verifyTimeoutId);
-          if (activeVerifyController === verifyController) activeVerifyController = null;
-        }
-        if (thisAttempt !== attemptId || !handoffInProgress) return;
-        const verification = await response.json().catch(() => null);
-        if (!response.ok) {
-          throw new Error(verification?.error || `The verification service returned an error (${response.status}). Please try again.`);
-        }
-        if (thisAttempt !== attemptId || !handoffInProgress) return;
-        if (!verification || verification.success !== true) {
-          throw new Error(verification?.error || "We could not verify this request. Please try again.");
-        }
-
-        try { sessionStorage.setItem("kg_pending_appointment_confirmation", JSON.stringify({ patientName, date: dateText, time: timeText, savedAt: Date.now() })); } catch (_) {}
-        requestInProgress = false;
-        submit.disabled = false;
-        submit.textContent = "Continue Booking";
-        handoffInProgress = false;
-
-        /* The verification request above yields to rendering; hand off immediately
-           once it succeeds, without adding a fixed delay to the transition. */
-        try { sessionStorage.removeItem(BOOKING_DRAFT_KEY); } catch (_) {}
-        whatsappNavigationStarted = true;
-        window.location.assign(waUrl);
-      } catch (reason) {
-        if (thisAttempt === attemptId) {
-          handoffInProgress = false;
-          hideWhatsAppTransition();
-          if (!isDialogOpen()) showBookingDialog();
-          error.textContent = reason && reason.message ? reason.message : "Verification failed. Please try again.";
-          resetRecaptcha();
-          const nameField = dialog.querySelector("#booking-patient-name");
-          if (nameField && isDialogOpen()) nameField.focus();
-        }
-      } finally {
-        if (thisAttempt === attemptId) {
-          requestInProgress = false;
-          activeVerifyController = null;
-          submit.disabled = false;
-          submit.textContent = "Continue Booking";
-        }
-      }
+      submit.textContent = "Opening WhatsApp…";
+      handoffInProgress = true;
+      lastOpener = null;
+      closeBooking();
+      showWhatsAppTransition();
+      whatsappNavigationStarted = true;
+      requestInProgress = false;
+      submit.disabled = false;
+      submit.textContent = "Continue Booking";
+      window.location.assign(waUrl);
     });
 
   }
@@ -3125,7 +2875,7 @@ const SITE_CONFIG = {
               </label>
               <label class="patient-question-message-field" for="patient-question-message"><span>Your question <span class="required-asterisk" aria-hidden="true">*</span></span>
                 <textarea id="patient-question-message" name="question" rows="3" maxlength="250"
-                  autocomplete="off" aria-describedby="patient-question-count" required></textarea>
+                  autocomplete="on" aria-describedby="patient-question-count" required></textarea>
                 <small id="patient-question-count" class="patient-question-count"
                   aria-live="polite" aria-atomic="true">0/250 characters</small>
               </label>
@@ -3163,7 +2913,7 @@ const SITE_CONFIG = {
               <button type="submit" class="site-button site-button-primary"
                 id="patient-question-submit" data-haptic="action">Proceed</button>
             </div>
-            <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
+            <p class="captcha-disclosure">This site is protected by reCAPTCHA.</p>
           </form>
 
           <section id="patient-question-success" class="patient-question-success"
@@ -3284,7 +3034,6 @@ const SITE_CONFIG = {
     }
 
     function ensureQuestionRecaptcha() {
-      installRecaptchaBadgeVisibility();
       if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
       if (recaptchaLoading) return recaptchaLoading;
       recaptchaLoading = loadRecaptchaApi().then(() => {
@@ -3406,7 +3155,10 @@ const SITE_CONFIG = {
     });
     syncSubmitLabel();
 
-    const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v3";
+    /* Remove any draft saved by an older version. Form values are never
+       persisted by the site; browser/keyboard autofill suggestions remain on. */
+    try { sessionStorage.removeItem("kg_patient_question_draft_v3"); }
+    catch (_) { /* Storage may be unavailable; the form still opens blank. */ }
     const QUESTION_CHARACTER_LIMIT = 250;
     questionInput.maxLength = QUESTION_CHARACTER_LIMIT;
 
@@ -3422,41 +3174,11 @@ const SITE_CONFIG = {
       );
     }
 
-    function saveQuestionDraft() {
-      try {
-        sessionStorage.setItem(QUESTION_DRAFT_KEY, JSON.stringify({
-          name: nameInput.value,
-          age: ageInput.value,
-          question: questionInput.value,
-          contact: contactInput.value
-        }));
-      } catch (_) {
-        /* Session storage may be blocked; browser autocomplete remains available. */
-      }
-    }
-
-    function restoreQuestionDraft() {
-      let draft;
-      try {
-        draft = JSON.parse(sessionStorage.getItem(QUESTION_DRAFT_KEY) || "null");
-      } catch (_) {
-        draft = null;
-      }
-      if (!draft || typeof draft !== "object") return;
-      nameInput.value = typeof draft.name === "string" ? draft.name : "";
-      ageInput.value = typeof draft.age === "string" ? draft.age : "";
-      contactInput.value = typeof draft.contact === "string" ? draft.contact : "";
-      questionInput.value = typeof draft.question === "string" ? draft.question : "";
-      updateQuestionCharacterCount();
-    }
-
     function finishCloseQuestionDialog() {
       questionBackdrop.hidden = true;
       body.classList.remove("kg-question-open");
       trigger.setAttribute("aria-expanded", "false");
       syncWhatsAppFloatForDialogs();
-      window.KGRecaptchaBadgeSync?.();
-      window.requestAnimationFrame(() => window.KGRecaptchaBadgeSync?.());
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -3485,7 +3207,6 @@ const SITE_CONFIG = {
       lastOpener = opener || trigger;
       form.reset();
       contactInput.setCustomValidity("");
-      restoreQuestionDraft();
       updateQuestionCharacterCount();
       form.hidden = false;
       success.hidden = true;
@@ -3511,7 +3232,7 @@ const SITE_CONFIG = {
       ensureQuestionRecaptcha().catch(problem => {
         if (isQuestionDialogOpen()) showQuestionError(problem?.message || "Google reCAPTCHA could not be loaded. Please try again.");
       });
-      nameInput.focus({ preventScroll: true });
+      ageInput.focus({ preventScroll: true });
     }
 
     trigger.addEventListener("click", () => openQuestionDialog(trigger));
@@ -3574,11 +3295,9 @@ const SITE_CONFIG = {
     form.addEventListener("input", event => {
       if (event.target === contactInput) contactInput.setCustomValidity("");
       updateQuestionCharacterCount();
-      saveQuestionDraft();
       showQuestionError("");
       syncSubmitLabel();
     });
-    form.addEventListener("change", saveQuestionDraft);
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -3672,7 +3391,6 @@ const SITE_CONFIG = {
             : "Question submission was not accepted. Please try again.");
         }
 
-        try { sessionStorage.removeItem(QUESTION_DRAFT_KEY); } catch (_) {}
         form.reset();
         contactInput.setCustomValidity("");
         updateQuestionCharacterCount();

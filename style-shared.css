@@ -452,13 +452,13 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .rezeptrx-label { color:var(--kg-blue); font-size:1rem; font-weight:500; letter-spacing:.015em; white-space:nowrap; }
 .appointment-option-arrow { margin-left:auto; color:var(--kg-blue); }
 .captcha-disclosure { margin:12px 0 0; color:var(--kg-muted); font-size:.65rem; line-height:1.5; }
-.captcha-disclosure a { color:var(--kg-blue); text-decoration:underline; }
+.grecaptcha-badge { visibility:hidden; }
 .kg-booking-open, .kg-question-open { overflow:hidden; }
 .kg-booking-backdrop { position:fixed; inset:0; z-index:1000000; background:rgba(4,24,48,.62); }
 .kg-booking-backdrop[hidden] { display:none; }
 .kg-rb-booking-dialog { position:fixed; z-index:1000001; width:min(620px, calc(100vw - 24px)); max-height:min(90vh, 860px); max-height:min(90dvh, 860px); padding:0; overflow:hidden; border:0; border-radius:22px; background:#fff; color:var(--kg-ink); box-shadow:0 28px 90px rgba(0,20,48,.35); }
 .kg-rb-booking-dialog[open] { display:flex; flex-direction:column; inset:0; margin:auto; overscroll-behavior:contain; }
-.booking-form { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px) clamp(20px,4vw,34px) 112px; }
+.booking-form { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px) clamp(20px,4vw,34px) 24px; }
 .booking-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:22px; }
 .booking-head h2 { margin:0; font-size:1.65rem; }
 .dialog-close { display:inline-flex; width:42px; height:42px; min-width:42px; flex:0 0 42px; align-items:center; justify-content:center; padding:0; border:1px solid var(--kg-line); border-radius:50%; background:#fff; color:var(--kg-blue); font-size:1.6rem; font-weight:500; line-height:1; cursor:pointer; transition:background-color 150ms ease,border-color 150ms ease; }
