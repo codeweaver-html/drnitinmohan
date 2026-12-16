@@ -117,7 +117,7 @@ window.KG_TELECONSULTATION_CONFIG = Object.freeze({
       ZoomMtg.prepareWebSDK();
       clientInitPromise = callbackPromise((resolve, reject) => {
         ZoomMtg.init({
-          leaveUrl: options.leaveUrl || `${location.origin}/consultation/?left=1`,
+          leaveUrl: options.leaveUrl || `${location.origin}/consultation.html?left=1`,
           patchJsMedia: true,
           disableRecord: true,
           disableInvite: true,
@@ -410,7 +410,7 @@ if (document.body?.dataset.tcPage === "patient") {
         zoomCall = await window.KGZoomMeeting.join(
           meetingData,
           document.getElementById("patient-zoom-root"),
-          { leaveUrl: `${location.origin}/consultation/?left=1` }
+          { leaveUrl: `${location.origin}/consultation.html?left=1` }
         );
         setRoomState("You are connected to the KidsGastro consultation. The doctor is available in the meeting.", "success");
         joinButton.hidden = true;
@@ -671,7 +671,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       }
       refreshButton.disabled = true;
       try {
-        const result = await post("/api/clinic/list", {});
+        const result = await post("/api/clinic.htmllist", {});
         const receivedIds = new Set();
         (result.consultations || []).forEach(row => {
           receivedIds.add(row.consultationId);
@@ -710,7 +710,7 @@ if (document.body?.dataset.tcPage === "doctor") {
         if (heartbeatBusy || zoomConsultationId !== consultationId || !zoomCall) return;
         heartbeatBusy = true;
         try {
-          await post("/api/clinic/host-ready", { consultationId });
+          await post("/api/clinic.htmlhost-ready", { consultationId });
         } catch (_) {
           const item = appointments.get(consultationId);
           if (item) item.hostReady = false;
@@ -726,7 +726,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       const item = appointments.get(consultationId);
       if (state === "Connected") {
         if (item?.hostReady) return;
-        post("/api/clinic/host-ready", { consultationId, connected: true }).then(() => {
+        post("/api/clinic.htmlhost-ready", { consultationId, connected: true }).then(() => {
           if (zoomConsultationId !== consultationId || !zoomCall) return;
           if (item) item.hostReady = true;
           startHostHeartbeat(consultationId);
@@ -740,7 +740,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       }
       stopHostHeartbeat();
       if (item) item.hostReady = false;
-      post("/api/clinic/host-ready", { consultationId, connected: false }).catch(() => {});
+      post("/api/clinic.htmlhost-ready", { consultationId, connected: false }).catch(() => {});
       if (state === "Closed") {
         zoomCall = null;
         zoomConsultationId = "";
@@ -779,7 +779,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       createButton.textContent = "Generating access code…";
       status("Creating the appointment and generating a one-time private code…");
       try {
-        const result = await post("/api/clinic/create", {
+        const result = await post("/api/clinic.htmlcreate", {
           meetingNumber,
           passcode,
           startsAt,
@@ -834,7 +834,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       leaveMeetingButton.disabled = true;
       try {
         await zoomCall.leave();
-        await post("/api/clinic/host-ready", { consultationId, connected: false }).catch(() => {});
+        await post("/api/clinic.htmlhost-ready", { consultationId, connected: false }).catch(() => {});
         const item = appointments.get(consultationId);
         if (item) item.hostReady = false;
         stopHostHeartbeat();
@@ -875,7 +875,7 @@ if (document.body?.dataset.tcPage === "doctor") {
       }
       if (action === "copy-message") {
         if (!item.accessCode) return status("The access code is no longer available in this tab. Generate a replacement first.", "error");
-        const message = `KidsGastro video consultation\nOpen the guardian portal: ${location.origin}/consultation/\nEnter this one-time access code: ${item.accessCode}\nPlease share this code only with the booked parent or guardian.`;
+        const message = `KidsGastro video consultation\nOpen the guardian portal: ${location.origin}/consultation.html\nEnter this one-time access code: ${item.accessCode}\nPlease share this code only with the booked parent or guardian.`;
         try {
           await navigator.clipboard.writeText(message);
           status("Guardian instructions copied. Send them only to the booked guardian.", "success");
@@ -883,33 +883,33 @@ if (document.body?.dataset.tcPage === "doctor") {
         return;
       }
       if (action === "open-lobby") {
-        window.open(`${location.origin}/consultation/`, "_blank", "noopener,noreferrer");
+        window.open(`${location.origin}/consultation.html`, "_blank", "noopener,noreferrer");
         return;
       }
       button.disabled = true;
       try {
         if (action === "rotate-code") {
-          const result = await post("/api/clinic/rotate-code", { consultationId });
+          const result = await post("/api/clinic.htmlrotate-code", { consultationId });
           item.accessCode = result.accessCode;
             status("A replacement access code was generated. The previous code is now invalid.", "success");
         } else if (action === "join") {
           if (zoomCall && zoomConsultationId !== consultationId) throw new Error("End the currently connected consultation before joining another Zoom meeting in this clinic console.");
           if (zoomCall && zoomConsultationId === consultationId) return status("The doctor is already connected to this Zoom meeting.");
           status("Requesting a short-lived Zoom host signature…");
-          const meetingData = await post("/api/clinic/join", { consultationId });
+          const meetingData = await post("/api/clinic.htmljoin", { consultationId });
           meetingShell.classList.remove("kg-hidden");
           meetingShell.scrollIntoView({ behavior: "smooth", block: "start" });
           zoomCall = await window.KGZoomMeeting.join(
             meetingData,
             document.getElementById("doctor-zoom-root"),
             {
-              leaveUrl: `${location.origin}/clinic/?left=1`,
+              leaveUrl: `${location.origin}/clinic.html?left=1`,
               onConnectionChange: state => handleHostConnectionChange(consultationId, state)
             }
           );
           zoomConsultationId = consultationId;
           try {
-            await post("/api/clinic/host-ready", { consultationId });
+            await post("/api/clinic.htmlhost-ready", { consultationId });
           } catch (error) {
             if (zoomCall && typeof zoomCall.leave === "function") await zoomCall.leave().catch(() => {});
             zoomCall = null;
@@ -923,16 +923,16 @@ if (document.body?.dataset.tcPage === "doctor") {
           status("You are connected to Zoom. Verify the guardian using the clinic's existing appointment details before admitting them.", "success");
         } else if (action === "admit") {
           if (!item.hostReady) throw new Error("Connect to the Zoom meeting as doctor before admitting the guardian.");
-          await post("/api/clinic/admit", { consultationId });
+          await post("/api/clinic.htmladmit", { consultationId });
           status("Guardian admitted. The patient page can now join the embedded Zoom meeting.", "success");
         } else if (action === "reject") {
           if (!confirm("Reject this waiting request and revoke its access code? The guardian will need a new consultation code.")) return;
-          await post("/api/clinic/reject", { consultationId });
+          await post("/api/clinic.htmlreject", { consultationId });
           item.accessCode = "";
           status("The waiting request was rejected and its access code revoked.", "success");
         } else if (action === "end") {
           if (!confirm("End this consultation and revoke the access code and patient session? Also verify that the Zoom meeting ends.")) return;
-          await post("/api/clinic/end", { consultationId });
+          await post("/api/clinic.htmlend", { consultationId });
           if (zoomConsultationId === consultationId && zoomCall && typeof zoomCall.end === "function") {
             try { await zoomCall.end(); } catch (_) { status("Access has been revoked. Please verify in Zoom that the live meeting has ended.", "error"); }
             zoomCall = null;
