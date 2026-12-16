@@ -251,8 +251,17 @@ const SITE_CONFIG = {
 
       /* Keep Google's badge visible only while one of the protected forms is
          open. Reopening either form restores the same Google-rendered badge. */
-      badge.style.visibility = activeDialog ? "visible" : "hidden";
-      badge.setAttribute("aria-hidden", String(!activeDialog));
+      /* Do not write an unchanged inline style here. This function is called
+         by a MutationObserver watching style changes; an unconditional write
+         would retrigger the observer continuously and freeze the page. */
+      const desiredVisibility = activeDialog ? "visible" : "hidden";
+      if (badge.style.visibility !== desiredVisibility) {
+        badge.style.visibility = desiredVisibility;
+      }
+      const desiredAriaHidden = String(!activeDialog);
+      if (badge.getAttribute("aria-hidden") !== desiredAriaHidden) {
+        badge.setAttribute("aria-hidden", desiredAriaHidden);
+      }
       setBadgeExpanded(badge, Boolean(activeDialog && badge.dataset.kgExpanded === "true"));
       const style = window.getComputedStyle(badge);
       const rect = badge.getBoundingClientRect();
@@ -268,7 +277,9 @@ const SITE_CONFIG = {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["style", "class", "open"]
+        /* Dialog open/close changes are observed; inline style changes are
+           deliberately excluded because this routine also adjusts badge styles. */
+        attributeFilter: ["open"]
       });
     }
 
@@ -317,7 +328,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-recaptcha-edge-badge-2`;
+      link.href = `${asset("style-shared.css")}?v=20261216-recaptcha-edge-badge-3`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
