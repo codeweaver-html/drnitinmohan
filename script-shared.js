@@ -942,12 +942,15 @@ const SITE_CONFIG = {
       const behavior = reducedMotion ? "auto" : "smooth";
       const scrollToContinueButton = () => {
         if (!isDialogOpen() || !form.isConnected) return;
-        /* .booking-form, not the outer dialog, owns vertical scrolling. Keep
-           the action button inside its visible bottom edge with a small gap. */
+        /* .booking-form, not the outer dialog, owns vertical scrolling. Scroll
+           far enough to show the complete reCAPTCHA disclosure below the action
+           button, rather than stopping as soon as the button itself is visible. */
         const formRect = form.getBoundingClientRect();
-        const buttonRect = submit.getBoundingClientRect();
+        const disclosure = form.querySelector(".captcha-disclosure");
+        const actionRect = submit.getBoundingClientRect();
+        const targetRect = disclosure ? disclosure.getBoundingClientRect() : actionRect;
         const visibleBottom = formRect.top + form.clientTop + form.clientHeight - 18;
-        const overflow = buttonRect.bottom - visibleBottom;
+        const overflow = targetRect.bottom - visibleBottom;
         if (overflow <= 0) return;
 
         const maxScroll = Math.max(0, form.scrollHeight - form.clientHeight);
