@@ -9,8 +9,8 @@
   <meta name="description" content="KidsGastro clinic appointment and video consultation console.">
   <title>Clinic Console | KidsGastro</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-2">
-  <script defer src="/teleconsultation.js?v=portal-20261217-2"></script>
+  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-3">
+  <script defer src="/teleconsultation.js?v=portal-20261217-3"></script>
 </head>
 <body class="kg-tele-page kg-doctor-page" data-tc-page="doctor">
   <div class="kg-app-shell">
@@ -32,7 +32,7 @@
       <section class="kg-card kg-create-card" id="doctor-panel" aria-labelledby="create-title">
         <div class="kg-simple-heading">
           <span class="kg-step-number">1</span>
-          <div><h2 id="create-title">Create an appointment</h2><p>Schedule a new Zoom meeting in the clinic account before creating the appointment here.</p></div>
+          <div><h2 id="create-title">Create an appointment</h2><p>Enter the scheduled Zoom meeting ID. Appointment timing and passcode are retrieved automatically.</p></div>
         </div>
 
         <form id="doctor-create-form" novalidate>
@@ -45,24 +45,9 @@
           <div class="kg-simple-grid">
             <div class="kg-field">
               <label for="zoom-meeting-number">Zoom meeting ID</label>
-              <input class="kg-input" id="zoom-meeting-number" inputmode="numeric" autocomplete="off" required pattern="[0-9]{9,11}" maxlength="11" placeholder="Scheduled meeting ID">
+              <input class="kg-input" id="zoom-meeting-number" inputmode="numeric" autocomplete="off" required pattern="[0-9]{9,13}" maxlength="13" placeholder="Scheduled meeting ID">
             </div>
-            <div class="kg-field">
-              <label for="zoom-passcode">Zoom passcode</label>
-              <input class="kg-input" id="zoom-passcode" type="password" autocomplete="off" required maxlength="10" placeholder="Meeting passcode">
-            </div>
-            <div class="kg-field">
-              <label for="starts-at">Appointment date and time</label>
-              <input class="kg-input" id="starts-at" type="datetime-local" required>
-            </div>
-            <div class="kg-field">
-              <label for="duration">Appointment window</label>
-              <select class="kg-input" id="duration">
-                <option value="20">20 minutes</option>
-                <option value="30" selected>30 minutes</option>
-                <option value="40">40 minutes</option>
-              </select>
-            </div>
+
           </div>
 
           <details class="kg-fallback-setup">
@@ -74,21 +59,7 @@
             <small class="kg-help">Only shown to the guardian after clinic admission.</small>
           </details>
 
-          <details class="kg-fallback-setup kg-security-details">
-            <summary>Meeting security checklist</summary>
-            <ul>
-              <li>Use a new Zoom meeting under the same Zoom account as the Meeting SDK app. Do not use the Personal Meeting ID.</li>
-              <li>Turn Zoom Waiting Room off and keep Join Before Host off. The appointment-specific KidsGastro lobby controls entry.</li>
-              <li>Disable recording, transcription and participant screen sharing in Zoom settings.</li>
-              <li>Share the one-time code only with the booked guardian through a contact already known to the clinic.</li>
-            </ul>
-            <p class="kg-help">The code opens 15 minutes before the appointment and expires five minutes after the appointment window ends.</p>
-          </details>
-
-          <label class="kg-consent kg-confirm-line">
-            <input id="meeting-confirm" type="checkbox" required>
-            <span>I have checked the Zoom meeting and security settings above.</span>
-          </label>
+          <p class="kg-help">Use a scheduled meeting with a passcode. The portal uses the meeting's scheduled start time and duration to set the patient access window.</p>
           <button class="kg-button kg-create-button" id="create-button" type="submit">Create appointment &amp; generate code</button>
         </form>
         <div class="kg-status" id="doctor-status" role="status" aria-live="polite"></div>
@@ -122,7 +93,7 @@
               <option value="pending">Not yet waiting</option>
             </select>
           </label>
-          <a class="kg-text-link" href="/consultation/" target="_blank" rel="noopener noreferrer">Open guardian portal</a>
+          <a class="kg-text-link" href="/consultation.html" target="_blank" rel="noopener noreferrer">Open guardian portal</a>
         </div>
 
         <div class="kg-appointment-list" id="appointments-list">

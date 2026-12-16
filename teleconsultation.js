@@ -749,43 +749,23 @@ if (document.body?.dataset.tcPage === "doctor") {
       renderDashboard();
     }
 
-    // Default appointment time is local, rounded up to the next five minutes.
-    const startInput = document.getElementById("starts-at");
-    const now = new Date();
-    now.setMinutes(Math.ceil(now.getMinutes() / 5) * 5, 0, 0);
-    const localDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    startInput.value = localDateTime;
-
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (!apiReady()) return status("Enter your deployed teleconsultation Worker URL in teleconsultation.js first.", "error");
+      if (!apiReady()) return status("The teleconsultation service is not configured.", "error");
       clinicKey = keyInput.value.trim();
       if (!validClinicKey(clinicKey)) return status("Enter the 64-character clinic access key configured in Cloudflare.", "error");
       const meetingNumber = document.getElementById("zoom-meeting-number").value.replace(/\s+/g, "");
-      const passcode = document.getElementById("zoom-passcode").value.trim();
-      const localStart = startInput.value;
-      const startsAt = localStart ? new Date(localStart).toISOString() : "";
-      const durationMinutes = Number(document.getElementById("duration").value);
       const whatsappGuestLink = document.getElementById("whatsapp-url").value.trim();
-      if (!/^[0-9]{9,11}$/.test(meetingNumber)) return status("Enter the 9–11 digit Zoom meeting ID from the scheduled meeting.", "error");
-      if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) return status("Enter the Zoom passcode (up to 10 permitted characters).", "error");
-      if (!startsAt || Number.isNaN(Date.parse(startsAt))) return status("Choose the appointment start date and time.", "error");
-      if (!document.getElementById("meeting-confirm").checked) return status("Confirm the Zoom meeting and security settings.", "error");
+      if (!/^[0-9]{9,13}$/.test(meetingNumber)) return status("Enter the scheduled Zoom meeting ID.", "error");
       if (whatsappGuestLink) {
         try { const url = new URL(whatsappGuestLink); if (url.protocol !== "https:" || url.hostname !== "call.whatsapp.com") throw new Error(); }
         catch (_) { return status("Use the HTTPS guest-call link created by WhatsApp (call.whatsapp.com), or leave it blank.", "error"); }
       }
       createButton.disabled = true;
-      createButton.textContent = "Generating access code…";
-      status("Creating the appointment and generating a one-time private code…");
+      createButton.textContent = "Checking Zoom meeting…";
+      status("Retrieving the scheduled time and duration from Zoom, then creating the private appointment…");
       try {
-        const result = await post("/api/clinic.htmlcreate", {
-          meetingNumber,
-          passcode,
-          startsAt,
-          durationMinutes,
-          whatsappGuestLink
-        });
+        const result = await post("/api/clinic/create-from-zoom", { meetingNumber, whatsappGuestLink });
         appointments.set(result.consultationId, {
           consultationId: result.consultationId,
           accessCode: result.accessCode,
@@ -798,14 +778,12 @@ if (document.body?.dataset.tcPage === "doctor") {
           hostReady: false
         });
         renderDashboard();
-        document.getElementById("zoom-passcode").value = "";
         document.getElementById("whatsapp-url").value = "";
-        document.getElementById("meeting-confirm").checked = false;
         status("Appointment created. Copy the access code and share it privately with the booked guardian.", "success");
         await refreshDashboard(true);
         document.getElementById("appointments-panel").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (error) {
-        status(error.message || "Unable to create the consultation. Check Worker configuration.", "error");
+        status(error.message || "Unable to create the consultation. Check Zoom API access and Worker configuration.", "error");
       } finally {
         createButton.disabled = false;
         createButton.textContent = "Generate private access code";
