@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#005EB8">
+  <meta name="description" content="Private appointment lobby for invited KidsGastro patients and guardians.">
+  <title>KidsGastro Private Consultation Lobby</title>
+  <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
+  <link rel="stylesheet" href="/teleconsultation.css?v=private-lobby-1">
+  <script defer src="/teleconsultation.js?v=private-lobby-1"></script>
+</head>
+<body class="kg-tele-page" data-tc-page="patient">
+  <div class="kg-app-shell">
+    <header class="kg-header">
+      <a class="kg-brand" href="/" aria-label="KidsGastro home">
+        <span class="kg-logo-mark" aria-hidden="true">KG</span>
+        <span>KidsGastro<small>by Dr. Nitin Mohan</small></span>
+      </a>
+      <span class="kg-header-label"><span class="kg-lock-dot"></span> Private consultation</span>
+    </header>
+
+    <main class="kg-main" id="main-content">
+      <section class="kg-intro">
+        <p class="kg-eyebrow">Paediatric gastroenterology · Hisar</p>
+        <h1>KidsGastro Private Lobby</h1>
+        <p class="kg-subtitle">Enter the appointment-specific access code shared with you by the clinic. The doctor will admit you before the video consultation can begin.</p>
+      </section>
+
+      <section class="kg-card kg-privacy-card" aria-labelledby="privacy-title">
+        <div class="kg-card-title-row">
+          <span class="kg-icon" aria-hidden="true">⌑</span>
+          <div><h2 id="privacy-title">Before you enter</h2><p>Private access and consultation information</p></div>
+        </div>
+        <ul class="kg-check-list">
+          <li>Your access code is specific to one appointment, valid only during its appointment window and can be used once to register one active browser session. Do not share it with anyone else.</li>
+          <li>Entering the code does not prove your identity. The clinic will verify the parent or guardian against its existing appointment details before admitting you.</li>
+          <li>You will remain in the KidsGastro lobby until the doctor admits you. The embedded Zoom video option becomes available only after admission and while the doctor is connected.</li>
+          <li>The video consultation uses Zoom Meeting SDK inside this page. Zoom's browser SDK provides transport encryption but should not be described as end-to-end encrypted against Zoom.</li>
+          <li>A clinic-provided WhatsApp guest-call fallback may be shown after admission. It opens outside the KidsGastro video interface.</li>
+          <li>This service does not intentionally record consultations. It cannot prevent screenshots, external screen recording or another device photographing the screen. This service is not for emergencies.</li>
+        </ul>
+      </section>
+
+      <section class="kg-card" id="join-panel" aria-labelledby="join-title">
+        <div class="kg-card-title-row">
+          <span class="kg-icon" aria-hidden="true">🔐</span>
+          <div><h2 id="join-title">Enter your private access code</h2><p>Use the code provided by the KidsGastro clinic.</p></div>
+        </div>
+        <form id="patient-access-form" novalidate>
+          <div class="kg-field">
+            <label for="access-code">Consultation access code</label>
+            <input class="kg-input kg-code-input kg-access-code-input" id="access-code" name="accessCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="28" placeholder="KG-XXXX-XXXX-XXXX-XXXX" aria-describedby="access-code-help">
+            <small class="kg-help" id="access-code-help">Enter all four groups. Hyphens and spaces are optional.</small>
+          </div>
+          <label class="kg-consent"><input id="guardian-confirm" type="checkbox" required><span>I am the child's parent/legal guardian or have the guardian's authority to participate.</span></label>
+          <label class="kg-consent"><input id="privacy-confirm" type="checkbox" required><span>I have read the privacy information above and agree to proceed with this online consultation.</span></label>
+          <button class="kg-button" id="enter-lobby-button" type="submit">Enter private lobby</button>
+        </form>
+        <div class="kg-status" id="patient-status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="kg-card kg-lobby-card kg-hidden" id="patient-lobby" aria-labelledby="lobby-title">
+        <div class="kg-card-title-row">
+          <span class="kg-icon" aria-hidden="true">◷</span>
+          <div><h2 id="lobby-title">Your private waiting room</h2><p>Keep this page open while the clinic checks your request.</p></div>
+          <span class="kg-pill kg-pill-pending" id="lobby-badge">Waiting</span>
+        </div>
+        <div class="kg-session-note" id="patient-room-state" role="status" aria-live="polite">Your access code has been accepted. You are in the private lobby.</div>
+        <p class="kg-note" id="patient-appointment-time"></p>
+        <div class="kg-identity-reminder" id="identity-reminder">The clinic will confirm your identity using the appointment details or the contact number already held by the clinic. Please keep your phone available.</div>
+        <div class="kg-zoom-actions">
+          <button class="kg-button" id="join-zoom-button" type="button" hidden>Join video consultation</button>
+        </div>
+        <div class="kg-meeting-shell kg-zoom-shell kg-hidden" id="patient-meeting-shell" aria-label="Video consultation">
+          <div class="kg-meeting-bar"><strong>KidsGastro · Private consultation</strong><span class="kg-pill">Admitted</span></div>
+          <div class="kg-meeting-stage kg-zoom-stage" id="patient-zoom-stage" hidden>
+            <div id="patient-zoom-root" class="kg-zoom-root" aria-label="Zoom video meeting"></div>
+            <div class="kg-watermark" aria-hidden="true">PRIVATE CONSULTATION · KIDSGASTRO</div>
+          </div>
+          <div class="kg-fallback" id="whatsapp-fallback" hidden>
+            <div><strong>Video is not connecting?</strong><p>The clinic has supplied an appointment-specific WhatsApp guest-call fallback. It opens WhatsApp outside this website.</p></div>
+            <a class="kg-button kg-button-secondary" id="whatsapp-fallback-link" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp guest call</a>
+          </div>
+        </div>
+        <p class="kg-fallback-hint">Do not close this tab while waiting. Your access code cannot be reused in another browser session.</p>
+      </section>
+    </main>
+
+    <footer class="kg-footer">
+      <span>KidsGastro by Dr. Nitin Mohan</span>
+      <span>Private consultation portal · No public appointment directory</span>
+      <a href="https://drnitinmohan.com/contact/">Contact the clinic</a>
+    </footer>
+    <!-- No GA4, marketing pixels, shared site bundle or service-worker registration on this private page. -->
+  </div>
+</body>
+</html>

@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v145";
+const CACHE_NAME = "kidsgastro-cache-v147";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -43,6 +43,27 @@ const inFlightRefreshes = new Map();
 
 function isInsideAppScope(url) {
   return url.origin === APP_ORIGIN && url.pathname.startsWith(APP_ROOT.pathname);
+}
+
+/* Private teleconsultation pages and their shared assets must never enter Cache Storage. */
+const PRIVATE_TELECONSULTATION_PATHS = new Set([
+  "/teleconsultation.html",
+  "/teleconsultation-doctor.html",
+  "/teleconsultation.css",
+  "/teleconsultation.js"
+]);
+function isPrivateTeleconsultationPath(pathname) {
+  return PRIVATE_TELECONSULTATION_PATHS.has(pathname);
+}
+async function fetchPrivateNoStore(request) {
+  const response = await fetch(request, { cache: "no-store", credentials: "same-origin" });
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+  headers.set("Pragma", "no-cache");
+  headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet, noimageindex");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 function isCacheableResponse(response) {
@@ -96,6 +117,18 @@ self.addEventListener("activate", event => {
       /^kidsgastro-(?:shell|runtime|cache)-v\d+$/.test(key) && key !== CACHE_NAME
     );
     await Promise.all(oldKidsGastroCaches.map(key => caches.delete(key)));
+    /* Also remove any private consultation page/assets cached by an older worker. */
+    const remainingKeys = await caches.keys();
+    await Promise.all(remainingKeys.map(async cacheName => {
+      const cache = await caches.open(cacheName);
+      const requests = await cache.keys();
+      await Promise.all(requests.map(request => {
+        const cachedUrl = new URL(request.url);
+        return isInsideAppScope(cachedUrl) && isPrivateTeleconsultationPath(cachedUrl.pathname)
+          ? cache.delete(request)
+          : Promise.resolve(false);
+      }));
+    }));
     await self.clients.claim();
   })());
 });
@@ -239,6 +272,11 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
   if (!isInsideAppScope(url)) return;
+
+  if (isPrivateTeleconsultationPath(url.pathname)) {
+    event.respondWith(fetchPrivateNoStore(request));
+    return;
+  }
 
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(networkFirst(request, event));
