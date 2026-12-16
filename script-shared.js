@@ -249,13 +249,19 @@ const SITE_CONFIG = {
       const activeDialog = getActiveCaptchaDialog();
       dockCaptchaElement(badge, activeDialog);
       dockCaptchaElement(badgeToggle, activeDialog, true);
-      setBadgeExpanded(badge, badge.dataset.kgExpanded === "true");
+
+      /* Keep Google's badge visible only while one of the protected forms is
+         open. Reopening either form restores the same Google-rendered badge. */
+      badge.style.visibility = activeDialog ? "visible" : "hidden";
+      badge.setAttribute("aria-hidden", String(!activeDialog));
+      setBadgeExpanded(badge, Boolean(activeDialog && badge.dataset.kgExpanded === "true"));
       const style = window.getComputedStyle(badge);
       const rect = badge.getBoundingClientRect();
-      badgeToggle.hidden = style.display === "none" || style.visibility === "hidden" ||
-        rect.height === 0 || hasVisibleCaptchaChallenge();
+      badgeToggle.hidden = !activeDialog || style.display === "none" ||
+        style.visibility === "hidden" || rect.height === 0 || hasVisibleCaptchaChallenge();
     };
 
+    window.KGRecaptchaBadgeSync = syncBadge;
     syncBadge();
     if (window.MutationObserver && document.body) {
       const observer = new MutationObserver(syncBadge);
@@ -1495,6 +1501,7 @@ const SITE_CONFIG = {
       body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
       trigger.setAttribute("aria-expanded", "false");
+      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -1547,6 +1554,7 @@ const SITE_CONFIG = {
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
       syncFloatingBookingVisibility();
+      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       ensureRecaptcha().catch(reason => {
         if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
@@ -3287,6 +3295,7 @@ const SITE_CONFIG = {
       questionBackdrop.hidden = true;
       body.classList.remove("kg-question-open");
       trigger.setAttribute("aria-expanded", "false");
+      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -3333,6 +3342,7 @@ const SITE_CONFIG = {
         dialog.setAttribute("open", "");
       }
       trigger.setAttribute("aria-expanded", "true");
+      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       ensureQuestionRecaptcha().catch(problem => {
         if (isQuestionDialogOpen()) showQuestionError(problem.message);
