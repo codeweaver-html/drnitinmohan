@@ -3381,27 +3381,49 @@ const SITE_CONFIG = {
       if (!field?.element || !field.element.isConnected) return;
       const panel = dialog.querySelector(".patient-question-panel");
       const target = field.element;
-      /* The label contains the instruction text immediately above each input.
-         Align that complete group, not just the input, inside the scroll panel. */
+      /* Scroll the complete label group so its heading and helper text are visible.
+         Focus first: on mobile, opening the keyboard can change the panel height. */
       const fieldGroup = target.closest("label") || target;
-      const scrollAndFocus = () => {
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+
+      const alignFieldGroup = () => {
         if (!panel || !panel.isConnected || !target.isConnected || !fieldGroup.isConnected) return;
         const panelRect = panel.getBoundingClientRect();
         const groupRect = fieldGroup.getBoundingClientRect();
-        const visibleTop = panelRect.top + panel.clientTop;
-        const desiredTop = visibleTop + 18;
+        const visibleTop = panelRect.top + panel.clientTop + 14;
+        const visibleBottom = panelRect.bottom - 14;
         const maxScroll = Math.max(0, panel.scrollHeight - panel.clientHeight);
-        const delta = groupRect.top - desiredTop;
-        const nextTop = Math.min(maxScroll, Math.max(0, panel.scrollTop + delta));
-        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (Math.abs(nextTop - panel.scrollTop) > 1) {
-          if (typeof panel.scrollTo === "function") panel.scrollTo({ top: nextTop, behavior: reduceMotion ? "auto" : "smooth" });
-          else panel.scrollTop = nextTop;
+        const groupHeight = groupRect.height;
+        const availableHeight = Math.max(0, visibleBottom - visibleTop);
+        let delta = 0;
+
+        /* Keep the full label group visible, including its heading above the input.
+           If the group fits, align whichever edge is outside the panel; if it is
+           taller than the viewport, prioritise bringing its heading into view. */
+        if (groupRect.top < visibleTop) {
+          delta = groupRect.top - visibleTop;
+        } else if (groupRect.bottom > visibleBottom) {
+          delta = groupHeight <= availableHeight
+            ? groupRect.bottom - visibleBottom
+            : groupRect.top - visibleTop;
         }
-        target.focus({ preventScroll: true });
+        const nextTop = Math.min(maxScroll, Math.max(0, panel.scrollTop + delta));
+        if (Math.abs(nextTop - panel.scrollTop) > 1) {
+          const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (typeof panel.scrollTo === "function") {
+            panel.scrollTo({ top: nextTop, behavior: reduceMotion ? "auto" : "smooth" });
+          } else {
+            panel.scrollTop = nextTop;
+          }
+        }
       };
-      window.requestAnimationFrame(scrollAndFocus);
-      window.setTimeout(scrollAndFocus, 320);
+
+      /* Re-align after focus/keyboard layout settles, especially on mobile. */
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(alignFieldGroup);
+      });
+      window.setTimeout(alignFieldGroup, 240);
+      window.setTimeout(alignFieldGroup, 480);
     }
 
     function updateQuestionValidationFeedback({ scroll = false } = {}) {
@@ -3726,6 +3748,13 @@ const SITE_CONFIG = {
       }
       updateQuestionCharacterCount();
       syncSubmitLabel();
+    });
+
+    /* Once validation has started, leaving a completed field guides the visitor
+       to the next missing field. Do not auto-scroll while they are still typing. */
+    form.addEventListener("change", event => {
+      if (!questionValidationAttempted || !questionRequiredFields.some(field => field.element === event.target)) return;
+      if (event.target.value.trim()) updateQuestionValidationFeedback({ scroll: true });
     });
 
     form.addEventListener("submit", async event => {

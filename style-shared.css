@@ -705,7 +705,7 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
 .patient-question-trigger {
   position:relative;
   display:inline-flex;
-  width:min(100%,237.6px);
+  width:min(100%,225.72px);
   min-height:54px;
   align-items:center;
   justify-content:center;
