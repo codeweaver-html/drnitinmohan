@@ -700,12 +700,12 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
 .patient-question-cta {
   display:flex;
   justify-content:center;
-  margin-top:31px;
+  margin-top:34.1px;
 }
 .patient-question-trigger {
   position:relative;
   display:inline-flex;
-  width:min(100%,216px);
+  width:min(100%,237.6px);
   min-height:54px;
   align-items:center;
   justify-content:center;
@@ -718,7 +718,7 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   color:var(--kg-blue-dark);
   box-shadow:0 8px 22px rgba(3,36,72,.2);
   font:inherit;
-  font-size:.9rem;
+  font-size:.99rem;
   font-weight:800;
   line-height:1.35;
   text-align:center;

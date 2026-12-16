@@ -1549,16 +1549,20 @@ const SITE_CONFIG = {
 
     function scrollBookingToField(field) {
       if (!field || !form.isConnected) return;
+      /* Scroll the complete field group, including its label/title above the
+         input. Focusing only the input can leave that text clipped at the top
+         of the form on short mobile viewports. */
+      const fieldGroup = field.closest("label, .booking-date-label, .booking-time-field") || field;
       const scrollAndFocus = () => {
-        if (!form.isConnected || !field.isConnected) return;
+        if (!form.isConnected || !field.isConnected || !fieldGroup.isConnected) return;
         const formRect = form.getBoundingClientRect();
-        const fieldRect = field.getBoundingClientRect();
+        const groupRect = fieldGroup.getBoundingClientRect();
         const visibleTop = formRect.top + form.clientTop;
-        const visibleBottom = visibleTop + form.clientHeight;
-        let delta = 0;
-        if (fieldRect.top < visibleTop + 16) delta = fieldRect.top - visibleTop - 16;
-        else if (fieldRect.bottom > visibleBottom - 16) delta = fieldRect.bottom - visibleBottom + 16;
+        const desiredTop = visibleTop + 18;
         const maxScroll = Math.max(0, form.scrollHeight - form.clientHeight);
+        /* Align the group heading first, so the label and control are both
+           visible together instead of aligning only the input itself. */
+        const delta = groupRect.top - desiredTop;
         const nextTop = Math.min(maxScroll, Math.max(0, form.scrollTop + delta));
         const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (Math.abs(nextTop - form.scrollTop) > 1) {
@@ -1568,7 +1572,7 @@ const SITE_CONFIG = {
         if (typeof field.focus === "function") field.focus({ preventScroll: true });
       };
       window.requestAnimationFrame(scrollAndFocus);
-      window.setTimeout(scrollAndFocus, 180);
+      window.setTimeout(scrollAndFocus, 320);
     }
 
     let bookingValidationAttempted = false;
@@ -3377,16 +3381,17 @@ const SITE_CONFIG = {
       if (!field?.element || !field.element.isConnected) return;
       const panel = dialog.querySelector(".patient-question-panel");
       const target = field.element;
+      /* The label contains the instruction text immediately above each input.
+         Align that complete group, not just the input, inside the scroll panel. */
+      const fieldGroup = target.closest("label") || target;
       const scrollAndFocus = () => {
-        if (!panel || !panel.isConnected || !target.isConnected) return;
+        if (!panel || !panel.isConnected || !target.isConnected || !fieldGroup.isConnected) return;
         const panelRect = panel.getBoundingClientRect();
-        const fieldRect = target.getBoundingClientRect();
+        const groupRect = fieldGroup.getBoundingClientRect();
         const visibleTop = panelRect.top + panel.clientTop;
-        const visibleBottom = visibleTop + panel.clientHeight;
-        let delta = 0;
-        if (fieldRect.top < visibleTop + 16) delta = fieldRect.top - visibleTop - 16;
-        else if (fieldRect.bottom > visibleBottom - 16) delta = fieldRect.bottom - visibleBottom + 16;
+        const desiredTop = visibleTop + 18;
         const maxScroll = Math.max(0, panel.scrollHeight - panel.clientHeight);
+        const delta = groupRect.top - desiredTop;
         const nextTop = Math.min(maxScroll, Math.max(0, panel.scrollTop + delta));
         const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (Math.abs(nextTop - panel.scrollTop) > 1) {
@@ -3396,7 +3401,7 @@ const SITE_CONFIG = {
         target.focus({ preventScroll: true });
       };
       window.requestAnimationFrame(scrollAndFocus);
-      window.setTimeout(scrollAndFocus, 180);
+      window.setTimeout(scrollAndFocus, 320);
     }
 
     function updateQuestionValidationFeedback({ scroll = false } = {}) {
