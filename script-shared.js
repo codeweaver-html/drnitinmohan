@@ -154,38 +154,84 @@ const SITE_CONFIG = {
   const escapeHtml = value => safeText(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 
 
+  const PRODUCTION_FORM_ORIGINS = new Set([
+    "https://drnitinmohan.com",
+    "https://www.drnitinmohan.com"
+  ]);
+
+  function getFormEnvironmentError() {
+    if (PRODUCTION_FORM_ORIGINS.has(window.location.origin)) return "";
+    return "For security, online form submissions are available on the live KidsGastro website only. Please open https://drnitinmohan.com to submit this form. Local and offline previews are for viewing and cannot submit forms.";
+  }
+
   let recaptchaApiLoading = null;
 
   function loadRecaptchaApi() {
     if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
-      return new Promise(resolve => window.grecaptcha.ready(resolve));
+      return new Promise((resolve, reject) => {
+        try { window.grecaptcha.ready(resolve); }
+        catch (_) { reject(new Error("Google reCAPTCHA is not ready. Please try again.")); }
+      });
     }
     if (recaptchaApiLoading) return recaptchaApiLoading;
 
     recaptchaApiLoading = new Promise((resolve, reject) => {
-      const handleLoad = () => {
-        if (!window.grecaptcha || typeof window.grecaptcha.ready !== "function") {
-          reject(new Error("Google reCAPTCHA is unavailable. Refresh the page and try again."));
+      let settled = false;
+      let readyQueued = false;
+      let pollTimer = null;
+      let timeoutTimer = null;
+      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
+
+      const cleanup = () => {
+        if (pollTimer !== null) window.clearTimeout(pollTimer);
+        if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+        if (apiScript) {
+          apiScript.removeEventListener("load", checkReady);
+          apiScript.removeEventListener("error", handleError);
+        }
+      };
+      const fail = message => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error(message));
+      };
+      const handleError = () => fail(
+        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker, then reopen the form."
+      );
+      const checkReady = () => {
+        if (settled || readyQueued) return;
+        const api = window.grecaptcha;
+        if (api && typeof api.ready === "function") {
+          readyQueued = true;
+          try {
+            api.ready(() => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              resolve();
+            });
+          } catch (_) {
+            fail("Google reCAPTCHA could not be initialized. Please reopen the form and try again.");
+          }
           return;
         }
-        window.grecaptcha.ready(resolve);
+        pollTimer = window.setTimeout(checkReady, 60);
       };
-      const handleError = () => reject(new Error(
-        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker."
-      ));
-      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
-      if (apiScript) {
-        apiScript.addEventListener("load", handleLoad, { once: true });
-        apiScript.addEventListener("error", handleError, { once: true });
-        return;
+
+      if (!apiScript) {
+        apiScript = document.createElement("script");
+        apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+        apiScript.async = true;
+        apiScript.defer = true;
       }
-      apiScript = document.createElement("script");
-      apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
-      apiScript.async = true;
-      apiScript.defer = true;
-      apiScript.addEventListener("load", handleLoad, { once: true });
+      apiScript.addEventListener("load", checkReady);
       apiScript.addEventListener("error", handleError, { once: true });
-      document.head.append(apiScript);
+      timeoutTimer = window.setTimeout(() => fail(
+        "Google reCAPTCHA did not become ready. Check your connection or browser content blocker, then reopen the form."
+      ), 15000);
+      checkReady();
+      if (!apiScript.isConnected) document.head.append(apiScript);
     }).catch(error => {
       recaptchaApiLoading = null;
       throw error;
@@ -1626,9 +1672,14 @@ const SITE_CONFIG = {
       syncFloatingBookingVisibility();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      ensureRecaptcha().catch(reason => {
-        if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
-      });
+      const formEnvironmentError = getFormEnvironmentError();
+      if (formEnvironmentError) {
+        error.textContent = formEnvironmentError;
+      } else {
+        ensureRecaptcha().catch(reason => {
+          if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
+        });
+      }
       const name = dialog.querySelector("#booking-patient-name");
       if (name) name.focus();
     }
@@ -1818,6 +1869,12 @@ const SITE_CONFIG = {
         return;
       }
 
+      const formEnvironmentError = getFormEnvironmentError();
+      if (formEnvironmentError) {
+        error.textContent = formEnvironmentError;
+        return;
+      }
+
       const dateText = date.split("-").reverse().join("/");
       const timeText = selectedTimeText;
       const message = [
@@ -1851,16 +1908,23 @@ const SITE_CONFIG = {
         activeVerifyController = new AbortController();
         const response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ token, action: "BOOK_APPOINTMENT" }),
           signal: activeVerifyController.signal
         });
         activeVerifyController = null;
         if (thisAttempt !== attemptId || !handoffInProgress) return;
-        if (!response.ok) throw new Error("The verification service is temporarily unavailable. Please try again.");
-        const verification = await response.json();
+        const verification = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(verification?.error || `The verification service returned an error (${response.status}). Please try again.`);
+        }
         if (thisAttempt !== attemptId || !handoffInProgress) return;
-        if (!verification || verification.success !== true) throw new Error("We could not verify this request. Please try again.");
+        if (!verification || verification.success !== true) {
+          throw new Error(verification?.error || "We could not verify this request. Please try again.");
+        }
 
         try { sessionStorage.setItem("kg_pending_appointment_confirmation", JSON.stringify({ patientName, date: dateText, time: timeText, savedAt: Date.now() })); } catch (_) {}
         requestInProgress = false;
@@ -3470,9 +3534,14 @@ const SITE_CONFIG = {
       syncWhatsAppFloatForDialogs();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      ensureQuestionRecaptcha().catch(problem => {
-        if (isQuestionDialogOpen()) showQuestionError(problem.message);
-      });
+      const formEnvironmentError = getFormEnvironmentError();
+      if (formEnvironmentError) {
+        showQuestionError(formEnvironmentError);
+      } else {
+        ensureQuestionRecaptcha().catch(problem => {
+          if (isQuestionDialogOpen()) showQuestionError(problem.message);
+        });
+      }
       nameInput.focus({ preventScroll: true });
     }
 
@@ -3574,6 +3643,12 @@ const SITE_CONFIG = {
         emptyValue.element.setCustomValidity("Please complete this field.");
         emptyValue.element.reportValidity();
         emptyValue.element.addEventListener("input", () => emptyValue.element.setCustomValidity(""), { once: true });
+        return;
+      }
+
+      const formEnvironmentError = getFormEnvironmentError();
+      if (formEnvironmentError) {
+        showQuestionError(formEnvironmentError);
         return;
       }
 
