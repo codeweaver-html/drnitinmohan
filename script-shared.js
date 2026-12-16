@@ -1608,6 +1608,8 @@ const SITE_CONFIG = {
         requestInProgress = false;
         if (activeVerifyController) activeVerifyController.abort();
         activeVerifyController = null;
+        settlePendingCaptcha(new DOMException("Appointment verification was cancelled.", "AbortError"));
+        resetRecaptcha();
         submit.disabled = false;
         submit.textContent = "Continue Booking";
       }
@@ -1672,14 +1674,8 @@ const SITE_CONFIG = {
       syncFloatingBookingVisibility();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      const formEnvironmentError = getFormEnvironmentError();
-      if (formEnvironmentError) {
-        error.textContent = formEnvironmentError;
-      } else {
-        ensureRecaptcha().catch(reason => {
-          if (isDialogOpen() && reason && reason.name !== "AbortError") error.textContent = reason.message;
-        });
-      }
+      /* Load reCAPTCHA only when the visitor submits valid details. A blocked
+         Google script must not delay opening or interacting with the form. */
       const name = dialog.querySelector("#booking-patient-name");
       if (name) name.focus();
     }
@@ -1821,20 +1817,28 @@ const SITE_CONFIG = {
       if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
         throw new Error("Invisible reCAPTCHA is not ready. Close and reopen the appointment form.");
       }
+      if (recaptchaPending) {
+        settlePendingCaptcha(new DOMException("A previous reCAPTCHA check was cancelled.", "AbortError"));
+      }
       return new Promise((resolve, reject) => {
-        const pending = {
-          resolve,
-          reject,
-          timeoutId: window.setTimeout(() => {
-            recaptchaPending = null;
-            reject(new Error("reCAPTCHA verification timed out. Please try again."));
-          }, 20000)
-        };
+        const pending = { resolve, reject, timeoutId: null };
+        pending.timeoutId = window.setTimeout(() => {
+          if (recaptchaPending !== pending) return;
+          recaptchaPending = null;
+          reject(new Error("reCAPTCHA verification timed out. Please try again."));
+        }, 20000);
         recaptchaPending = pending;
         try {
-          window.grecaptcha.execute(recaptchaWidget);
+          window.grecaptcha.ready(() => {
+            if (recaptchaPending !== pending) return;
+            try {
+              window.grecaptcha.execute(recaptchaWidget);
+            } catch (_) {
+              settlePendingCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
+            }
+          });
         } catch (_) {
-          settlePendingCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
+          settlePendingCaptcha(new Error("Google reCAPTCHA is not ready. Please try again."));
         }
       });
     }
@@ -1905,17 +1909,29 @@ const SITE_CONFIG = {
         closeBooking();
         showWhatsAppTransition();
 
-        activeVerifyController = new AbortController();
-        const response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
-          method: "POST",
-          mode: "cors",
-          credentials: "omit",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ token, action: "BOOK_APPOINTMENT" }),
-          signal: activeVerifyController.signal
-        });
-        activeVerifyController = null;
+        const verifyController = new AbortController();
+        activeVerifyController = verifyController;
+        const verifyTimeoutId = window.setTimeout(() => verifyController.abort(), 12000);
+        let response;
+        try {
+          response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
+            method: "POST",
+            mode: "cors",
+            credentials: "omit",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ token, action: "BOOK_APPOINTMENT" }),
+            signal: verifyController.signal
+          });
+        } catch (fetchError) {
+          if (verifyController.signal.aborted) {
+            throw new Error("Security verification took too long. Your appointment request was not sent; please try again.");
+          }
+          throw fetchError;
+        } finally {
+          window.clearTimeout(verifyTimeoutId);
+          if (activeVerifyController === verifyController) activeVerifyController = null;
+        }
         if (thisAttempt !== attemptId || !handoffInProgress) return;
         const verification = await response.json().catch(() => null);
         if (!response.ok) {
@@ -1938,7 +1954,7 @@ const SITE_CONFIG = {
         whatsappNavigationStarted = true;
         window.location.assign(waUrl);
       } catch (reason) {
-        if (thisAttempt === attemptId && (!reason || reason.name !== "AbortError")) {
+        if (thisAttempt === attemptId) {
           handoffInProgress = false;
           hideWhatsAppTransition();
           if (!isDialogOpen()) showBookingDialog();
@@ -2159,19 +2175,28 @@ const SITE_CONFIG = {
     }
 
     let settings = null;
+    const fallbackBookingEnabled = cachedSiteControls
+      ? cachedSiteControls.bookingEnabled
+      : true;
     try {
-      const received = await siteControlsRequest;
+      /* A slow settings request must not leave the appointment control disabled
+         indefinitely. Six seconds is enough for a normal edge response; on a
+         network failure, retain the last valid value or the worker's default. */
+      const received = await Promise.race([
+        siteControlsRequest,
+        new Promise(resolve => window.setTimeout(() => resolve(null), 6000))
+      ]);
       if (
         !received || received.schemaVersion !== 1 || !received.announcement ||
         !["default", "custom"].includes(received.announcement.mode) ||
         typeof received.bookingEnabled !== "boolean"
       ) {
-        applyBookingAvailability(false);
+        applyBookingAvailability(fallbackBookingEnabled);
         return null;
       }
       settings = received;
     } catch (_) {
-      applyBookingAvailability(false);
+      applyBookingAvailability(fallbackBookingEnabled);
       return null;
     }
 
@@ -3534,14 +3559,8 @@ const SITE_CONFIG = {
       syncWhatsAppFloatForDialogs();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      const formEnvironmentError = getFormEnvironmentError();
-      if (formEnvironmentError) {
-        showQuestionError(formEnvironmentError);
-      } else {
-        ensureQuestionRecaptcha().catch(problem => {
-          if (isQuestionDialogOpen()) showQuestionError(problem.message);
-        });
-      }
+      /* reCAPTCHA is loaded on submit, not while the visitor is entering text.
+         The production-origin restriction is still checked before any request. */
       nameInput.focus({ preventScroll: true });
     }
 
@@ -3664,25 +3683,38 @@ const SITE_CONFIG = {
         if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
 
         submit.textContent = "Sending…";
-        activeRequestController = new AbortController();
-        const response = await fetch(SITE_CONFIG.contact.patientQuestionUrl, {
-          method: "POST",
-          mode: "cors",
-          credentials: "omit",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          signal: activeRequestController.signal,
-          body: JSON.stringify({
-            age: ageInput.value.trim(),
-            question: questionInput.value.trim(),
-            guardianName: nameInput.value.trim(),
-            guardianContact: contactInput.value.trim(),
-            website: honeypot.value,
-            recaptchaToken: token
-          })
-        });
-        activeRequestController = null;
-        const result = await response.json().catch(() => null);
+        const requestController = new AbortController();
+        activeRequestController = requestController;
+        const requestTimeoutId = window.setTimeout(() => requestController.abort(), 15000);
+        let response;
+        let result;
+        try {
+          response = await fetch(SITE_CONFIG.contact.patientQuestionUrl, {
+            method: "POST",
+            mode: "cors",
+            credentials: "omit",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            signal: requestController.signal,
+            body: JSON.stringify({
+              age: ageInput.value.trim(),
+              question: questionInput.value.trim(),
+              guardianName: nameInput.value.trim(),
+              guardianContact: contactInput.value.trim(),
+              website: honeypot.value,
+              recaptchaToken: token
+            })
+          });
+          result = await response.json().catch(() => null);
+        } catch (requestError) {
+          if (requestController.signal.aborted) {
+            throw new Error("Sending your question took too long. Please check your connection and try again.");
+          }
+          throw requestError;
+        } finally {
+          window.clearTimeout(requestTimeoutId);
+          if (activeRequestController === requestController) activeRequestController = null;
+        }
         if (thisAttempt !== submissionAttempt || !isQuestionDialogOpen()) return;
         if (!response.ok || !result || result.success !== true) {
           throw new Error(result && typeof result.error === "string"
@@ -3817,45 +3849,54 @@ const SITE_CONFIG = {
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 
   /* ===== BLOCK: BOOTSTRAP ===== */
-  ensureSharedAssets();
-  ensureSharedShell();
-  initHeaderFooter();
-  initHeaderFooterHaptics();
-  /* Start the settings request before page widgets are initialized. */
-  window.__kgSiteControlsReady = typeof initPersistentSiteControls === "function"
-    ? initPersistentSiteControls()
-    : Promise.resolve(null);
-  initPage();
-  initCanonicalUrls();
-  initBrandLogoLinks();
-  initNav();
-  if (typeof initHomeContent === "function") initHomeContent();
-  if (typeof initBookHaloEcho === "function") initBookHaloEcho();
-  if (typeof initHeroTyping === "function") initHeroTyping();
-  if (typeof initAnnouncement === "function") initAnnouncement();
+  const runStartupStep = (name, callback) => {
+    try {
+      callback();
+    } catch (error) {
+      console.error(`[KidsGastro] ${name} initialization failed:`, error);
+    }
+  };
+
+  /* Mount only the essential shared shell before revealing the page. Remote
+     fonts are non-blocking in index.html, and an optional feature failure can
+     no longer leave the entire website hidden behind kg-site-pending. */
+  runStartupStep("shared assets", ensureSharedAssets);
+  runStartupStep("shared shell", ensureSharedShell);
+  runStartupStep("header and footer", initHeaderFooter);
+  runStartupStep("announcement", initAnnouncement);
   root.classList.remove("kg-site-pending");
-  /* Keep the two critical forms independent: an error in one cannot prevent
-     the other form or the rest of the website from initializing. */
-  try {
-    if (typeof initBooking === "function") initBooking();
-  } catch (error) {
-    console.error("[KidsGastro] Booking form initialization failed:", error);
-  }
-  try {
-    if (typeof initPatientQuestion === "function") initPatientQuestion();
-  } catch (error) {
-    console.error("[KidsGastro] Patient-question form initialization failed:", error);
-  }
-  if (typeof initWhatsAppFloat === "function") initWhatsAppFloat();
-  if (typeof initPhotoOfMonth === "function") initPhotoOfMonth();
-  if (typeof initVideoCarousel === "function") initVideoCarousel();
-  if (typeof initGalleryLightbox === "function") initGalleryLightbox();
-  if (typeof initFooterShare === "function") initFooterShare();
-  if (typeof initBackToTop === "function") initBackToTop();
-  if (typeof initNewsletter === "function") initNewsletter();
-  if (typeof initScrollProgress === "function") initScrollProgress();
-  if (typeof initMotion === "function") initMotion();
-  if (typeof initServiceWorker === "function") initServiceWorker();
+
+  runStartupStep("header/footer haptics", initHeaderFooterHaptics);
+  window.__kgSiteControlsReady = Promise.resolve()
+    .then(() => initPersistentSiteControls())
+    .catch(error => {
+      console.error("[KidsGastro] Site settings could not be applied:", error);
+      applyBookingAvailability(cachedSiteControls ? cachedSiteControls.bookingEnabled : true);
+      return null;
+    });
+
+  runStartupStep("page routing", initPage);
+  runStartupStep("canonical URLs", initCanonicalUrls);
+  runStartupStep("brand links", initBrandLogoLinks);
+  runStartupStep("navigation", initNav);
+  runStartupStep("home content", initHomeContent);
+  runStartupStep("booking halo", initBookHaloEcho);
+  runStartupStep("hero typing", initHeroTyping);
+
+  /* Keep the protected forms independent from one another and from optional
+     site features. A failure in one initializer must not interrupt the rest. */
+  runStartupStep("booking form", initBooking);
+  runStartupStep("patient-question form", initPatientQuestion);
+  runStartupStep("WhatsApp shortcut", initWhatsAppFloat);
+  runStartupStep("photo of the month", initPhotoOfMonth);
+  runStartupStep("video carousel", initVideoCarousel);
+  runStartupStep("gallery lightbox", initGalleryLightbox);
+  runStartupStep("footer sharing", initFooterShare);
+  runStartupStep("back to top", initBackToTop);
+  runStartupStep("newsletter", initNewsletter);
+  runStartupStep("scroll progress", initScrollProgress);
+  runStartupStep("motion", initMotion);
+  runStartupStep("service worker", initServiceWorker);
   ensureGoogleAnalytics();
   /* Homepage scheduled rules await the early settings request above. */
   /* ===== END BLOCK: BOOTSTRAP ===== */
