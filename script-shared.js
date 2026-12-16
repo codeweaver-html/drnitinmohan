@@ -167,71 +167,117 @@ const SITE_CONFIG = {
   let recaptchaApiLoading = null;
 
   function loadRecaptchaApi() {
-    if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
-      return new Promise((resolve, reject) => {
-        try { window.grecaptcha.ready(resolve); }
-        catch (_) { reject(new Error("Google reCAPTCHA is not ready. Please try again.")); }
-      });
-    }
     if (recaptchaApiLoading) return recaptchaApiLoading;
 
     recaptchaApiLoading = new Promise((resolve, reject) => {
       let settled = false;
-      let readyQueued = false;
       let pollTimer = null;
-      let timeoutTimer = null;
-      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
+      let hostTimer = null;
+      let activeScript = null;
+      let triedFallback = false;
+      let readyQueuedFor = null;
 
       const cleanup = () => {
         if (pollTimer !== null) window.clearTimeout(pollTimer);
-        if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
-        if (apiScript) {
-          apiScript.removeEventListener("load", checkReady);
-          apiScript.removeEventListener("error", handleError);
+        if (hostTimer !== null) window.clearTimeout(hostTimer);
+        if (activeScript) {
+          activeScript.removeEventListener('load', checkReady);
+          activeScript.removeEventListener('error', handleScriptError);
         }
       };
-      const fail = message => {
+
+      const finish = (problem, api) => {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(new Error(message));
-      };
-      const handleError = () => fail(
-        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker, then reopen the form."
-      );
-      const checkReady = () => {
-        if (settled || readyQueued) return;
-        const api = window.grecaptcha;
-        if (api && typeof api.ready === "function") {
-          readyQueued = true;
-          try {
-            api.ready(() => {
-              if (settled) return;
-              settled = true;
-              cleanup();
-              resolve();
-            });
-          } catch (_) {
-            fail("Google reCAPTCHA could not be initialized. Please reopen the form and try again.");
-          }
-          return;
-        }
-        pollTimer = window.setTimeout(checkReady, 60);
+        if (problem) reject(problem);
+        else resolve(api);
       };
 
-      if (!apiScript) {
-        apiScript = document.createElement("script");
-        apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
-        apiScript.async = true;
-        apiScript.defer = true;
+      const pollReady = () => {
+        if (settled) return;
+        const api = window.grecaptcha;
+        if (api && typeof api.ready === 'function' &&
+            typeof api.render === 'function' && typeof api.execute === 'function') {
+          if (readyQueuedFor !== api) {
+            readyQueuedFor = api;
+            try {
+              api.ready(() => {
+                if (settled) return;
+                readyQueuedFor = null;
+                const readyApi = window.grecaptcha;
+                if (readyApi && typeof readyApi.render === 'function' &&
+                    typeof readyApi.execute === 'function') {
+                  finish(null, readyApi);
+                } else {
+                  pollTimer = window.setTimeout(pollReady, 80);
+                }
+              });
+            } catch (_) {
+              readyQueuedFor = null;
+            }
+          }
+        } else {
+          readyQueuedFor = null;
+        }
+        pollTimer = window.setTimeout(pollReady, 80);
+      };
+
+      const handleScriptError = () => {
+        if (!triedFallback) {
+          loadHost('www.recaptcha.net');
+        } else {
+          finish(new Error('Google reCAPTCHA could not be loaded from either Google or recaptcha.net. Check the connection or browser content blocker, then try again.'));
+        }
+      };
+
+      const checkReady = () => pollReady();
+
+      const loadHost = host => {
+        if (settled) return;
+        if (host === 'www.recaptcha.net') triedFallback = true;
+        if (activeScript) {
+          activeScript.removeEventListener('load', checkReady);
+          activeScript.removeEventListener('error', handleScriptError);
+        }
+        activeScript = document.createElement('script');
+        activeScript.src = `https://${host}/recaptcha/api.js?render=explicit`;
+        activeScript.async = true;
+        activeScript.defer = true;
+        activeScript.addEventListener('load', checkReady, { once: true });
+        activeScript.addEventListener('error', handleScriptError, { once: true });
+        document.head.append(activeScript);
+
+        if (hostTimer !== null) window.clearTimeout(hostTimer);
+        hostTimer = window.setTimeout(() => {
+          if (settled) return;
+          if (!triedFallback) loadHost('www.recaptcha.net');
+          else finish(new Error('reCAPTCHA did not become ready. Check your internet connection, browser privacy settings or content blocker, then reload and try again.'));
+        }, 12000);
+        pollReady();
+      };
+
+      const existingScript = document.querySelector('script[src*="/recaptcha/api.js"]');
+      if (window.grecaptcha && typeof window.grecaptcha.ready === 'function' &&
+          typeof window.grecaptcha.render === 'function' &&
+          typeof window.grecaptcha.execute === 'function') {
+        pollReady();
+        hostTimer = window.setTimeout(() => {
+          if (!settled && !triedFallback) loadHost('www.recaptcha.net');
+          else if (!settled) finish(new Error('reCAPTCHA did not become ready. Please reload and try again.'));
+        }, 12000);
+      } else if (existingScript) {
+        activeScript = existingScript;
+        activeScript.addEventListener('load', checkReady, { once: true });
+        activeScript.addEventListener('error', handleScriptError, { once: true });
+        pollReady();
+        hostTimer = window.setTimeout(() => {
+          if (!settled && !triedFallback) loadHost('www.recaptcha.net');
+          else if (!settled) finish(new Error('reCAPTCHA did not become ready. Check your connection or browser privacy settings, then try again.'));
+        }, 12000);
+      } else {
+        loadHost('www.google.com');
       }
-      apiScript.addEventListener("load", checkReady);
-      apiScript.addEventListener("error", handleError, { once: true });
-      timeoutTimer = window.setTimeout(() => fail(
-        "Google reCAPTCHA did not become ready. Check your connection or browser content blocker, then reopen the form."
-      ), 15000);
-      checkReady();
-      if (!apiScript.isConnected) document.head.append(apiScript);
     }).catch(error => {
       recaptchaApiLoading = null;
       throw error;
@@ -249,116 +295,23 @@ const SITE_CONFIG = {
     });
   }
 
-  function installRecaptchaBadgeDismissal() {
-    if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
-    document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
+  function installRecaptchaBadgeVisibility() {
+    if (document.documentElement.dataset.kgRecaptchaBadgeVisibility === "true") return;
+    document.documentElement.dataset.kgRecaptchaBadgeVisibility = "true";
 
-    let badgeToggle = null;
-
-    const isOpen = element => Boolean(
-      element && (element.open || element.hasAttribute("open"))
-    );
-
-    const getActiveCaptchaDialog = () => {
-      const questionDialog = document.getElementById("kg-patient-question-dialog");
-      if (isOpen(questionDialog)) return questionDialog;
-      const bookingDialog = document.getElementById("kg-rb-booking-dialog");
-      if (isOpen(bookingDialog)) return bookingDialog;
-      return null;
-    };
-
-    const dockCaptchaElement = (element, isToggle = false) => {
-      if (!element) return;
-      /* Keep Google's badge and its accessible tap target at the viewport edge,
-         outside the dialog so they never consume form space. */
-      if (element.parentElement !== document.body) document.body.append(element);
-      element.classList.remove("kg-recaptcha-in-dialog");
-
-      const desired = {
-        position: "fixed",
-        bottom: "14px",
-        top: "auto",
-        left: "auto",
-        zIndex: isToggle ? "1000004" : "1000003"
-      };
-      for (const [property, value] of Object.entries(desired)) {
-        if (element.style[property] !== value) element.style[property] = value;
-      }
-    };
-
-    const setBadgeExpanded = (badge, expanded) => {
-      if (!badge) return;
-      badge.dataset.kgExpanded = String(expanded);
-      if (badge.style.width !== "256px") badge.style.width = "256px";
-      const right = expanded ? "0px" : "-186px";
-      if (badge.style.right !== right) badge.style.right = right;
-      const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
-      if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
-      if (badgeToggle) {
-        badgeToggle.setAttribute("aria-expanded", String(expanded));
-        badgeToggle.setAttribute("aria-label", expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge");
-        badgeToggle.title = expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge";
-      }
-    };
-
-    const ensureBadgeToggle = () => {
-      if (badgeToggle && badgeToggle.isConnected) return;
-      badgeToggle = document.createElement("button");
-      badgeToggle.type = "button";
-      badgeToggle.className = "kg-recaptcha-badge-toggle";
-      badgeToggle.setAttribute("aria-label", "Expand reCAPTCHA badge");
-      badgeToggle.setAttribute("aria-expanded", "false");
-      badgeToggle.title = "Expand reCAPTCHA badge";
-      badgeToggle.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        const activeDialog = getActiveCaptchaDialog();
-        if (!activeDialog || hasVisibleCaptchaChallenge()) return;
-        const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
-        const visibleBadge = badges.find(badge => window.getComputedStyle(badge).visibility !== "hidden");
-        if (!visibleBadge) return;
-        const expand = visibleBadge.dataset.kgExpanded !== "true";
-        badges.forEach(badge => setBadgeExpanded(badge, expand));
-      });
-      document.body.append(badgeToggle);
-    };
-
+    const isOpen = element => Boolean(element && (element.open || element.hasAttribute("open")));
     const syncBadge = () => {
-      const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
-      if (!badges.length) {
-        if (badgeToggle) badgeToggle.hidden = true;
-        return;
-      }
-
-      ensureBadgeToggle();
-      const activeDialog = getActiveCaptchaDialog();
-      const visible = Boolean(activeDialog);
-
-      /* Google can create a separate badge for each rendered widget. Apply the
-         active-form state to every badge, not just the first one, so the booking
-         widget cannot leave a stale badge visible after its dialog closes. */
-      badges.forEach(badge => {
-        dockCaptchaElement(badge);
-        const desiredVisibility = visible ? "visible" : "hidden";
-        if (badge.style.visibility !== desiredVisibility) {
-          badge.style.visibility = desiredVisibility;
-        }
-        const desiredAriaHidden = String(!visible);
-        if (badge.getAttribute("aria-hidden") !== desiredAriaHidden) {
-          badge.setAttribute("aria-hidden", desiredAriaHidden);
-        }
-        setBadgeExpanded(badge, Boolean(visible && badge.dataset.kgExpanded === "true"));
+      const activeDialog = isOpen(document.getElementById("kg-patient-question-dialog")) ||
+        isOpen(document.getElementById("kg-rb-booking-dialog"));
+      document.querySelectorAll(".grecaptcha-badge").forEach(badge => {
+        const visibility = activeDialog ? "visible" : "hidden";
+        if (badge.style.visibility !== visibility) badge.style.visibility = visibility;
+        badge.setAttribute("aria-hidden", String(!activeDialog));
       });
-
-      dockCaptchaElement(badgeToggle, true);
-      const anyVisibleBadge = badges.some(badge => {
-        const style = window.getComputedStyle(badge);
-        const rect = badge.getBoundingClientRect();
-        return style.display !== "none" && style.visibility !== "hidden" && rect.height > 0;
-      });
-      badgeToggle.hidden = !visible || !anyVisibleBadge || hasVisibleCaptchaChallenge();
     };
 
+    /* Keep Google's own badge markup, position, size and hover behaviour intact.
+       Only toggle visibility while a protected form is open. */
     window.KGRecaptchaBadgeSync = syncBadge;
     syncBadge();
     if (window.MutationObserver && document.body) {
@@ -367,19 +320,9 @@ const SITE_CONFIG = {
         childList: true,
         subtree: true,
         attributes: true,
-        /* Values are written conditionally, so watching Google's style changes
-           is safe and catches it restoring visibility after a form has closed. */
-        attributeFilter: ["open", "style", "class"]
+        attributeFilter: ["open"]
       });
     }
-
-    document.addEventListener("click", event => {
-      const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
-      if (!badges.some(badge => badge.dataset.kgExpanded === "true") || hasVisibleCaptchaChallenge()) return;
-      if (event.target.closest && event.target.closest(".kg-recaptcha-badge-toggle")) return;
-      if (badges.some(badge => badge.contains(event.target))) return;
-      badges.forEach(badge => setBadgeExpanded(badge, false));
-    }, true);
   }
 
   function syncWhatsAppFloatForDialogs() {
@@ -1672,10 +1615,12 @@ const SITE_CONFIG = {
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
       syncFloatingBookingVisibility();
-      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      /* Load reCAPTCHA only when the visitor submits valid details. A blocked
-         Google script must not delay opening or interacting with the form. */
+      /* Start security-widget setup after opening, without blocking form entry.
+         Google owns its badge positioning; the site does not hide or cover it. */
+      ensureRecaptcha().catch(problem => {
+        if (isDialogOpen()) error.textContent = problem?.message || "Google reCAPTCHA could not be loaded. Please try again.";
+      });
       const name = dialog.querySelector("#booking-patient-name");
       if (name) name.focus();
     }
@@ -1775,7 +1720,7 @@ const SITE_CONFIG = {
     }
 
     function ensureRecaptcha() {
-      installRecaptchaBadgeDismissal();
+      installRecaptchaBadgeVisibility();
       if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
       if (recaptchaLoading) return recaptchaLoading;
       recaptchaLoading = loadRecaptchaApi().then(() => {
@@ -1812,7 +1757,17 @@ const SITE_CONFIG = {
     }
 
     async function executeRecaptcha() {
-      await ensureRecaptcha();
+      let readyTimeoutId;
+      try {
+        await Promise.race([
+          ensureRecaptcha(),
+          new Promise((_, reject) => {
+            readyTimeoutId = window.setTimeout(() => reject(new Error("Google reCAPTCHA is still loading. Please wait for its badge to appear, then try again.")), 15000);
+          })
+        ]);
+      } finally {
+        if (readyTimeoutId) window.clearTimeout(readyTimeoutId);
+      }
       if (recaptchaToken) return recaptchaToken;
       if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
         throw new Error("Invisible reCAPTCHA is not ready. Close and reopen the appointment form.");
@@ -3329,7 +3284,7 @@ const SITE_CONFIG = {
     }
 
     function ensureQuestionRecaptcha() {
-      installRecaptchaBadgeDismissal();
+      installRecaptchaBadgeVisibility();
       if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
       if (recaptchaLoading) return recaptchaLoading;
       recaptchaLoading = loadRecaptchaApi().then(() => {
@@ -3409,23 +3364,16 @@ const SITE_CONFIG = {
         }, 25000);
         recaptchaPending = pending;
 
-        const startVerification = () => {
-          if (expectedAttempt !== submissionAttempt || !isQuestionDialogOpen()) {
-            settleQuestionCaptcha(new DOMException("Question submission cancelled.", "AbortError"));
-            return;
-          }
-          try {
-            window.grecaptcha.execute(recaptchaWidget);
-          } catch (_) {
-            settleQuestionCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
-          }
-        };
-
+        if (expectedAttempt !== submissionAttempt || !isQuestionDialogOpen()) {
+          settleQuestionCaptcha(new DOMException("Question submission cancelled.", "AbortError"));
+          return;
+        }
         try {
-          /* Explicitly enter Google's ready queue before executing. */
-          window.grecaptcha.ready(startVerification);
+          /* loadRecaptchaApi resolves only after Google's ready callback has run;
+             execute directly in the submit path to preserve the user gesture. */
+          window.grecaptcha.execute(recaptchaWidget);
         } catch (_) {
-          settleQuestionCaptcha(new Error("Google reCAPTCHA is not ready. Please try again."));
+          settleQuestionCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
         }
       });
     }
@@ -3557,10 +3505,12 @@ const SITE_CONFIG = {
       }
       trigger.setAttribute("aria-expanded", "true");
       syncWhatsAppFloatForDialogs();
-      window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
-      /* reCAPTCHA is loaded on submit, not while the visitor is entering text.
-         The production-origin restriction is still checked before any request. */
+      /* Load the invisible widget as soon as the dialog opens so its official
+         Google badge is already visible while the visitor reviews the form. */
+      ensureQuestionRecaptcha().catch(problem => {
+        if (isQuestionDialogOpen()) showQuestionError(problem?.message || "Google reCAPTCHA could not be loaded. Please try again.");
+      });
       nameInput.focus({ preventScroll: true });
     }
 

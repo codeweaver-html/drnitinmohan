@@ -544,8 +544,6 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 }
 
 .recaptcha-slot { min-height:0; margin:0; }
-.kg-recaptcha-badge-toggle { position:fixed; right:0; bottom:14px; z-index:1000004; width:70px; height:60px; padding:0; border:0; border-radius:0; background:transparent; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-.kg-recaptcha-badge-toggle:focus-visible { outline:2px solid var(--kg-blue); outline-offset:-3px; }
 
 /* ===== WHATSAPP HANDOFF SCREEN ===== */
 body.kg-whatsapp-transition-active { overflow:hidden; }
