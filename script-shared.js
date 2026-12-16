@@ -3207,28 +3207,69 @@ const SITE_CONFIG = {
       return recaptchaLoading;
     }
 
-    async function executeQuestionRecaptcha() {
-      await ensureQuestionRecaptcha();
-      if (!isQuestionDialogOpen()) {
+    async function executeQuestionRecaptcha(expectedAttempt) {
+      /* The widget is normally rendered when the dialog opens. Bound the
+         readiness wait as well as the token wait so the submit button can
+         never remain in the Verifying state indefinitely. */
+      let readinessTimeoutId;
+      try {
+        await Promise.race([
+          ensureQuestionRecaptcha(),
+          new Promise((_, reject) => {
+            readinessTimeoutId = window.setTimeout(() => {
+              reject(new Error("Google reCAPTCHA is taking too long to load. Please close and reopen the question form."));
+            }, 15000);
+          })
+        ]);
+      } finally {
+        if (readinessTimeoutId) window.clearTimeout(readinessTimeoutId);
+      }
+
+      if (expectedAttempt !== submissionAttempt || !isQuestionDialogOpen()) {
         throw new DOMException("Question submission cancelled.", "AbortError");
       }
       if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
         throw new Error("Invisible reCAPTCHA is not ready. Please close and reopen the question form.");
       }
-      resetQuestionRecaptcha();
+
+      /* Do not reset immediately before execute. The booking form uses the
+         same Google widget lifecycle: reset on open/after an attempt, then
+         execute the already-rendered widget directly from the submit flow. */
+      if (recaptchaPending) {
+        settleQuestionCaptcha(new Error("A previous reCAPTCHA check was cancelled. Please try again."));
+      }
+
       return new Promise((resolve, reject) => {
-        recaptchaPending = {
+        const pending = {
           resolve,
           reject,
-          timeoutId: window.setTimeout(() => {
-            recaptchaPending = null;
-            reject(new Error("reCAPTCHA verification timed out. Please try again."));
-          }, 20000)
+          attempt: expectedAttempt,
+          timeoutId: null
         };
+        pending.timeoutId = window.setTimeout(() => {
+          if (recaptchaPending !== pending) return;
+          recaptchaPending = null;
+          reject(new Error("Google reCAPTCHA did not finish verification. Please try again, and complete any Google challenge that appears."));
+        }, 25000);
+        recaptchaPending = pending;
+
+        const startVerification = () => {
+          if (expectedAttempt !== submissionAttempt || !isQuestionDialogOpen()) {
+            settleQuestionCaptcha(new DOMException("Question submission cancelled.", "AbortError"));
+            return;
+          }
+          try {
+            window.grecaptcha.execute(recaptchaWidget);
+          } catch (_) {
+            settleQuestionCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
+          }
+        };
+
         try {
-          window.grecaptcha.execute(recaptchaWidget);
+          /* Explicitly enter Google's ready queue before executing. */
+          window.grecaptcha.ready(startVerification);
         } catch (_) {
-          settleQuestionCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
+          settleQuestionCaptcha(new Error("Google reCAPTCHA is not ready. Please try again."));
         }
       });
     }
@@ -3467,7 +3508,7 @@ const SITE_CONFIG = {
       showQuestionError("");
 
       try {
-        const token = await executeQuestionRecaptcha();
+        const token = await executeQuestionRecaptcha(thisAttempt);
         if (thisAttempt !== submissionAttempt || !isQuestionDialogOpen()) return;
         if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
 
