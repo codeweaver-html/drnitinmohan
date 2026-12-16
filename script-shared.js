@@ -26,6 +26,7 @@ const SITE_CONFIG = {
     maps: "https://www.google.com/maps?cid=9598972484913852260&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF",
     rezeptRx: "https://rezeptrx.com/dr/dr-nitin-mohan-pediatrician-hisar#book",
     recaptchaSiteKey: "6LfFKg4uAAAAAOxm7Evqvms6EGZHfO5AoulNITCc",
+    recaptchaVerifyUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/recaptcha/verify",
     patientQuestionUrl: "https://drnitinmohan-backend.drnitinmohanpaedsgastro.workers.dev/api/patient-question"
   },
   nav: [
@@ -862,6 +863,7 @@ const SITE_CONFIG = {
           </div>
         </div>
         <div class="booking-actions"><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
+        <div id="booking-recaptcha-slot" class="recaptcha-slot" aria-hidden="true"></div>
       </form>`
 
     let dialog = document.getElementById("kg-rb-booking-dialog");
@@ -960,6 +962,146 @@ const SITE_CONFIG = {
       window.setTimeout(scrollToContinueButton, 220);
     }
 
+    function settleBookingCaptcha(problem, token) {
+      if (!bookingRecaptchaPending) return;
+      const pending = bookingRecaptchaPending;
+      bookingRecaptchaPending = null;
+      window.clearTimeout(pending.timeoutId);
+      if (problem) pending.reject(problem);
+      else pending.resolve(token);
+    }
+
+    function resetBookingRecaptcha() {
+      bookingRecaptchaToken = "";
+      if (bookingRecaptchaWidget !== null && window.grecaptcha) {
+        try { window.grecaptcha.reset(bookingRecaptchaWidget); } catch (_) {}
+      }
+    }
+
+    function ensureBookingRecaptcha() {
+      const slot = dialog.querySelector("#booking-recaptcha-slot");
+      if (!slot) return Promise.reject(new Error("The booking security check could not be initialized. Please reload the page."));
+      if (bookingRecaptchaWidget !== null) return Promise.resolve(bookingRecaptchaWidget);
+      if (bookingRecaptchaLoading) return bookingRecaptchaLoading;
+
+      bookingRecaptchaLoading = loadRecaptchaApi().then(() => {
+        try {
+          if (!window.grecaptcha || typeof window.grecaptcha.render !== "function") {
+            throw new Error("Google reCAPTCHA is not ready. Please try again.");
+          }
+          bookingRecaptchaWidget = window.grecaptcha.render(slot, {
+            sitekey: SITE_CONFIG.contact.recaptchaSiteKey,
+            size: "invisible",
+            badge: "bottomright",
+            theme: "light",
+            callback: token => {
+              bookingRecaptchaToken = token || "";
+              if (bookingRecaptchaToken) settleBookingCaptcha(null, bookingRecaptchaToken);
+            },
+            "error-callback": () => {
+              const problem = new Error("Google reCAPTCHA encountered a network or configuration error. Please try again.");
+              if (isDialogOpen()) error.textContent = problem.message;
+              settleBookingCaptcha(problem);
+            },
+            "expired-callback": () => {
+              bookingRecaptchaToken = "";
+              const problem = new Error("reCAPTCHA verification expired. Please submit again.");
+              if (isDialogOpen()) error.textContent = problem.message;
+              settleBookingCaptcha(problem);
+            }
+          });
+          if (bookingRecaptchaWidget === null || bookingRecaptchaWidget === undefined) {
+            throw new Error("Google reCAPTCHA could not create the booking security check. Please try again.");
+          }
+          return bookingRecaptchaWidget;
+        } catch (problem) {
+          throw problem instanceof Error
+            ? problem
+            : new Error("Unable to initialize reCAPTCHA for appointment booking. Please try again.");
+        }
+      }).finally(() => { bookingRecaptchaLoading = null; });
+      return bookingRecaptchaLoading;
+    }
+
+    async function executeBookingRecaptcha(expectedAttempt) {
+      let readinessTimeoutId;
+      try {
+        await Promise.race([
+          ensureBookingRecaptcha(),
+          new Promise((_, reject) => {
+            readinessTimeoutId = window.setTimeout(() => {
+              reject(new Error("Google reCAPTCHA is taking too long to load. Please check your connection and try again."));
+            }, 26000);
+          })
+        ]);
+      } finally {
+        if (readinessTimeoutId) window.clearTimeout(readinessTimeoutId);
+      }
+
+      if (expectedAttempt !== bookingSubmissionAttempt || !isDialogOpen()) {
+        throw new DOMException("Booking security check cancelled.", "AbortError");
+      }
+      if (!window.grecaptcha || bookingRecaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
+        throw new Error("Invisible reCAPTCHA is not ready. Please close and reopen the booking form.");
+      }
+      if (bookingRecaptchaPending) {
+        settleBookingCaptcha(new DOMException("A previous reCAPTCHA check was cancelled.", "AbortError"));
+      }
+
+      return new Promise((resolve, reject) => {
+        const pending = {
+          resolve,
+          reject,
+          timeoutId: window.setTimeout(() => {
+            if (bookingRecaptchaPending !== pending) return;
+            bookingRecaptchaPending = null;
+            reject(new Error("Google reCAPTCHA did not finish verification. Please try again."));
+          }, 25000)
+        };
+        bookingRecaptchaPending = pending;
+        try {
+          window.grecaptcha.execute(bookingRecaptchaWidget);
+        } catch (_) {
+          settleBookingCaptcha(new Error("Unable to start reCAPTCHA verification. Please try again."));
+        }
+      });
+    }
+
+    async function verifyBookingRecaptchaToken(token, expectedAttempt) {
+      const controller = new AbortController();
+      activeBookingVerificationController = controller;
+      const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(SITE_CONFIG.contact.recaptchaVerifyUrl, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ token })
+        });
+        const result = await response.json().catch(() => null);
+        if (expectedAttempt !== bookingSubmissionAttempt || !isDialogOpen()) {
+          throw new DOMException("Booking verification cancelled.", "AbortError");
+        }
+        if (!response.ok || !result || result.success !== true) {
+          throw new Error(result && typeof result.error === "string"
+            ? result.error
+            : "Security verification failed. Please try again.");
+        }
+        return true;
+      } catch (problem) {
+        if (controller.signal.aborted) {
+          throw new Error("Security verification took too long. Please check your connection and try again.");
+        }
+        throw problem;
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (activeBookingVerificationController === controller) activeBookingVerificationController = null;
+      }
+    }
+
     let dateRestrictionDialog = document.getElementById("kg-date-restriction-dialog");
     if (!dateRestrictionDialog) {
       dateRestrictionDialog = document.createElement("dialog");
@@ -1009,6 +1151,12 @@ const SITE_CONFIG = {
     });
 
     let requestInProgress = false;
+    let bookingRecaptchaWidget = null;
+    let bookingRecaptchaLoading = null;
+    let bookingRecaptchaToken = "";
+    let bookingRecaptchaPending = null;
+    let bookingSubmissionAttempt = 0;
+    let activeBookingVerificationController = null;
     let lastOpener = null;
     let handoffInProgress = false;
     let whatsappLaunchPending = false;
@@ -1490,6 +1638,14 @@ const SITE_CONFIG = {
     }
 
     function closeBooking() {
+      if (requestInProgress && !handoffInProgress) {
+        bookingSubmissionAttempt += 1;
+        settleBookingCaptcha(new DOMException("Booking security check cancelled.", "AbortError"));
+        if (activeBookingVerificationController) activeBookingVerificationController.abort();
+        requestInProgress = false;
+        submit.disabled = false;
+        submit.textContent = "Continue Booking";
+      }
       if (isDialogOpen()) {
         try {
           if (typeof dialog.close === "function") dialog.close();
@@ -1530,6 +1686,8 @@ const SITE_CONFIG = {
          so it cannot overlap any field or date/time control. */
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
+      resetBookingRecaptcha();
+      if (!getFormEnvironmentError()) ensureBookingRecaptcha().catch(() => {});
       syncFloatingBookingVisibility();
       syncHeroCtaExpansion();
       const name = dialog.querySelector("#booking-patient-name");
@@ -1615,7 +1773,7 @@ const SITE_CONFIG = {
     });
 
     form.addEventListener("submit", stopContinueAttention, true);
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
       event.preventDefault();
       if (requestInProgress) return;
       error.textContent = "";
@@ -1665,17 +1823,44 @@ const SITE_CONFIG = {
       const waUrl = `https://wa.me/${SITE_CONFIG.contact.phoneE164}?text=${encodeURIComponent(message)}`;
 
       requestInProgress = true;
+      const thisAttempt = ++bookingSubmissionAttempt;
       submit.disabled = true;
-      submit.textContent = "Opening WhatsApp…";
-      handoffInProgress = true;
-      lastOpener = null;
-      closeBooking();
-      showWhatsAppTransition();
-      whatsappNavigationStarted = true;
-      requestInProgress = false;
-      submit.disabled = false;
-      submit.textContent = "Continue Booking";
-      window.location.assign(waUrl);
+      submit.textContent = "Verifying…";
+      try {
+        const token = await executeBookingRecaptcha(thisAttempt);
+        if (thisAttempt !== bookingSubmissionAttempt || !isDialogOpen()) return;
+        if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
+
+        await verifyBookingRecaptchaToken(token, thisAttempt);
+        if (thisAttempt !== bookingSubmissionAttempt || !isDialogOpen()) return;
+
+        resetBookingRecaptcha();
+        requestInProgress = false;
+        submit.disabled = false;
+        submit.textContent = "Continue Booking";
+        handoffInProgress = true;
+        lastOpener = null;
+        closeBooking();
+        showWhatsAppTransition();
+        whatsappNavigationStarted = true;
+        window.location.assign(waUrl);
+      } catch (problem) {
+        if (thisAttempt === bookingSubmissionAttempt && isDialogOpen() && problem?.name !== "AbortError") {
+          error.textContent = problem?.message || "Security verification failed. Please try again.";
+          error.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          hideWhatsAppTransition();
+        }
+      } finally {
+        if (thisAttempt === bookingSubmissionAttempt) {
+          resetBookingRecaptcha();
+          requestInProgress = false;
+          activeBookingVerificationController = null;
+          if (isDialogOpen()) {
+            submit.disabled = false;
+            submit.textContent = "Continue Booking";
+          }
+        }
+      }
     });
 
   }
