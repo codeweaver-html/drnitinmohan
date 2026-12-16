@@ -1519,21 +1519,82 @@ const SITE_CONFIG = {
       const patientAge = dialog.querySelector("#booking-patient-age").value.trim();
       const date = dateInput.value;
       const issues = [];
-      if (!patientName) issues.push({ message: "Enter the patient name.", id: "booking-patient-name" });
-      if (!patientAge) issues.push({ message: "Enter the patient age.", id: "booking-patient-age" });
+      if (!patientName) issues.push({ label: "Patient name", message: "Enter the patient name.", id: "booking-patient-name" });
+      if (!patientAge) issues.push({ label: "Patient age", message: "Enter the patient age.", id: "booking-patient-age" });
       if (!date || date < todayKey || date > tomorrowKey) {
         const typedDateIsMalformed = dateDisplay.value.trim() && !parseDateDisplay(dateDisplay.value);
         issues.push({
+          label: "Preferred date",
           message: typedDateIsMalformed ? "Enter a valid date in DD/MM/YYYY format." : "Choose a date from today or the next day.",
           id: "booking-date-display"
         });
       }
       const selectedMinutes = Number(timeInput.value);
-      if (!timeInput.value || !Number.isFinite(selectedMinutes) || isBooked(date, selectedMinutes)) {
-        issues.push({ message: "Choose an available time.", id: "booking-slot-grid" });
+      const validDate = Boolean(date && date >= todayKey && date <= tomorrowKey);
+      const timeInvalid = !timeInput.value || !Number.isFinite(selectedMinutes) || !validDate ||
+        isBooked(date, selectedMinutes) || hasSlotEnded(date, selectedMinutes) ||
+        !allowedWindows().some(([start, end]) => selectedMinutes >= start && selectedMinutes < end);
+      if (timeInvalid) {
+        issues.push({ label: "Preferred time", message: "Choose an available time.", id: "booking-slot-grid" });
       }
       return issues;
     }
+
+    function bookingIssueSummary(issues) {
+      if (issues.length > 1) {
+        return `Please complete or correct the following: ${issues.map(issue => issue.label).join(", ")}.`;
+      }
+      return issues[0]?.message || "";
+    }
+
+    function scrollBookingToField(field) {
+      if (!field || !form.isConnected) return;
+      const scrollAndFocus = () => {
+        if (!form.isConnected || !field.isConnected) return;
+        const formRect = form.getBoundingClientRect();
+        const fieldRect = field.getBoundingClientRect();
+        const visibleTop = formRect.top + form.clientTop;
+        const visibleBottom = visibleTop + form.clientHeight;
+        let delta = 0;
+        if (fieldRect.top < visibleTop + 16) delta = fieldRect.top - visibleTop - 16;
+        else if (fieldRect.bottom > visibleBottom - 16) delta = fieldRect.bottom - visibleBottom + 16;
+        const maxScroll = Math.max(0, form.scrollHeight - form.clientHeight);
+        const nextTop = Math.min(maxScroll, Math.max(0, form.scrollTop + delta));
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (Math.abs(nextTop - form.scrollTop) > 1) {
+          if (typeof form.scrollTo === "function") form.scrollTo({ top: nextTop, behavior: reduceMotion ? "auto" : "smooth" });
+          else form.scrollTop = nextTop;
+        }
+        if (typeof field.focus === "function") field.focus({ preventScroll: true });
+      };
+      window.requestAnimationFrame(scrollAndFocus);
+      window.setTimeout(scrollAndFocus, 180);
+    }
+
+    let bookingValidationAttempted = false;
+    function updateBookingValidationFeedback() {
+      if (!bookingValidationAttempted) return;
+      const issues = bookingIssues();
+      const fieldIds = ["booking-patient-name", "booking-patient-age", "booking-date-display", "booking-slot-grid"];
+      fieldIds.forEach(id => dialog.querySelector(`#${id}`)?.removeAttribute("aria-invalid"));
+      issues.forEach(issue => dialog.querySelector(`#${issue.id}`)?.setAttribute("aria-invalid", "true"));
+      error.textContent = bookingIssueSummary(issues);
+    }
+
+    [
+      dialog.querySelector("#booking-patient-name"),
+      dialog.querySelector("#booking-patient-age"),
+      dateDisplay
+    ].forEach(field => field?.addEventListener("input", () => {
+      field.removeAttribute("aria-invalid");
+      updateBookingValidationFeedback();
+    }));
+    form.addEventListener("click", event => {
+      if (event.target.closest(".booking-slot")) {
+        slotGrid.removeAttribute("aria-invalid");
+        updateBookingValidationFeedback();
+      }
+    });
 
     let lastRenderedDateKey = null;
     function setCalendarOpen(open) {
@@ -1717,7 +1778,11 @@ const SITE_CONFIG = {
       window.KGHaptics?.("tap");
     });
     form.addEventListener("input", () => {
-      error.textContent = "";
+      if (bookingValidationAttempted) updateBookingValidationFeedback();
+      else error.textContent = "";
+    });
+    form.addEventListener("change", () => {
+      if (bookingValidationAttempted) updateBookingValidationFeedback();
     });
 
     function finishClose() {
@@ -1766,6 +1831,9 @@ const SITE_CONFIG = {
       hideWhatsAppTransition();
       lastOpener = opener || null;
       form.reset();
+      bookingValidationAttempted = false;
+      ["booking-patient-name", "booking-patient-age", "booking-date-display", "booking-slot-grid"]
+        .forEach(id => dialog.querySelector(`#${id}`)?.removeAttribute("aria-invalid"));
       stopContinueAttention();
       dateInput.value = "";
       dateDisplay.value = "";
@@ -1885,12 +1953,17 @@ const SITE_CONFIG = {
       const date = dateInput.value;
       const slotValue = timeInput.value;
       const issues = bookingIssues();
+      bookingValidationAttempted = true;
+      ["booking-patient-name", "booking-patient-age", "booking-date-display", "booking-slot-grid"]
+        .forEach(id => dialog.querySelector(`#${id}`)?.removeAttribute("aria-invalid"));
       if (issues.length) {
-        error.textContent = issues[0].message;
+        error.textContent = bookingIssueSummary(issues);
+        issues.forEach(issue => dialog.querySelector(`#${issue.id}`)?.setAttribute("aria-invalid", "true"));
         const firstField = dialog.querySelector(`#${issues[0].id}`);
-        if (firstField && typeof firstField.focus === "function") firstField.focus();
+        scrollBookingToField(firstField);
         return;
       }
+      error.textContent = "";
       const start = Number(slotValue);
       if (!allowedWindows().some(([a,b]) => start >= a && start < b) || isBooked(date, start)) {
         error.textContent = "That appointment time is no longer available. Please choose another time.";
@@ -3281,6 +3354,63 @@ const SITE_CONFIG = {
       error.hidden = !message;
     }
 
+    const questionRequiredFields = [
+      { label: "Patient age", element: ageInput },
+      { label: "Your question", element: questionInput },
+      { label: "Parent/guardian name", element: nameInput },
+      { label: "Email/Phone no. for communication", element: contactInput }
+    ];
+    let questionValidationAttempted = false;
+
+    function getMissingQuestionFields() {
+      return questionRequiredFields.filter(field => !field.element.value.trim());
+    }
+
+    function questionMissingFieldsMessage(missing) {
+      if (!missing.length) return "";
+      return missing.length === 1
+        ? `Please enter ${missing[0].label.toLowerCase()}.`
+        : `Please complete the following: ${missing.map(field => field.label).join(", ")}.`;
+    }
+
+    function scrollQuestionToField(field) {
+      if (!field?.element || !field.element.isConnected) return;
+      const panel = dialog.querySelector(".patient-question-panel");
+      const target = field.element;
+      const scrollAndFocus = () => {
+        if (!panel || !panel.isConnected || !target.isConnected) return;
+        const panelRect = panel.getBoundingClientRect();
+        const fieldRect = target.getBoundingClientRect();
+        const visibleTop = panelRect.top + panel.clientTop;
+        const visibleBottom = visibleTop + panel.clientHeight;
+        let delta = 0;
+        if (fieldRect.top < visibleTop + 16) delta = fieldRect.top - visibleTop - 16;
+        else if (fieldRect.bottom > visibleBottom - 16) delta = fieldRect.bottom - visibleBottom + 16;
+        const maxScroll = Math.max(0, panel.scrollHeight - panel.clientHeight);
+        const nextTop = Math.min(maxScroll, Math.max(0, panel.scrollTop + delta));
+        const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (Math.abs(nextTop - panel.scrollTop) > 1) {
+          if (typeof panel.scrollTo === "function") panel.scrollTo({ top: nextTop, behavior: reduceMotion ? "auto" : "smooth" });
+          else panel.scrollTop = nextTop;
+        }
+        target.focus({ preventScroll: true });
+      };
+      window.requestAnimationFrame(scrollAndFocus);
+      window.setTimeout(scrollAndFocus, 180);
+    }
+
+    function updateQuestionValidationFeedback({ scroll = false } = {}) {
+      if (!questionValidationAttempted) return [];
+      const missing = getMissingQuestionFields();
+      questionRequiredFields.forEach(field => {
+        if (field.element.value.trim()) field.element.removeAttribute("aria-invalid");
+        else field.element.setAttribute("aria-invalid", "true");
+      });
+      showQuestionError(questionMissingFieldsMessage(missing));
+      if (scroll && missing.length) scrollQuestionToField(missing[0]);
+      return missing;
+    }
+
     function isQuestionDialogOpen() {
       return Boolean(dialog.open || dialog.hasAttribute("open"));
     }
@@ -3492,6 +3622,8 @@ const SITE_CONFIG = {
       if (isQuestionDialogOpen()) return;
       lastOpener = opener || trigger;
       form.reset();
+      questionValidationAttempted = false;
+      questionRequiredFields.forEach(field => field.element.removeAttribute("aria-invalid"));
       contactInput.setCustomValidity("");
       updateQuestionCharacterCount();
       form.hidden = false;
@@ -3580,8 +3712,14 @@ const SITE_CONFIG = {
 
     form.addEventListener("input", event => {
       if (event.target === contactInput) contactInput.setCustomValidity("");
+      if (event.target.matches("#patient-question-age, #patient-question-message, #patient-question-name, #patient-question-contact")) {
+        if (event.target.value.trim()) event.target.removeAttribute("aria-invalid");
+        if (questionValidationAttempted) updateQuestionValidationFeedback();
+        else showQuestionError("");
+      } else {
+        showQuestionError("");
+      }
       updateQuestionCharacterCount();
-      showQuestionError("");
       syncSubmitLabel();
     });
 
@@ -3599,26 +3737,11 @@ const SITE_CONFIG = {
         return;
       }
 
-      contactInput.setCustomValidity(
-        contactInput.value.trim()
-          ? ""
-          : "Please enter your email address or phone number for communication."
-      );
-      if (!form.reportValidity()) return;
+      contactInput.setCustomValidity("");
       updateQuestionCharacterCount();
-
-      const requiredValues = [
-        { value: ageInput.value.trim(), element: ageInput },
-        { value: questionInput.value.trim(), element: questionInput },
-        { value: nameInput.value.trim(), element: nameInput }
-      ];
-      const emptyValue = requiredValues.find(item => !item.value);
-      if (emptyValue) {
-        emptyValue.element.setCustomValidity("Please complete this field.");
-        emptyValue.element.reportValidity();
-        emptyValue.element.addEventListener("input", () => emptyValue.element.setCustomValidity(""), { once: true });
-        return;
-      }
+      questionValidationAttempted = true;
+      const missingQuestionFields = updateQuestionValidationFeedback({ scroll: true });
+      if (missingQuestionFields.length) return;
 
       const formEnvironmentError = getFormEnvironmentError();
       if (formEnvironmentError) {
@@ -3678,6 +3801,8 @@ const SITE_CONFIG = {
         }
 
         form.reset();
+        questionValidationAttempted = false;
+        questionRequiredFields.forEach(field => field.element.removeAttribute("aria-invalid"));
         contactInput.setCustomValidity("");
         updateQuestionCharacterCount();
         form.hidden = true;
