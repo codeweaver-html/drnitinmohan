@@ -179,11 +179,37 @@ const SITE_CONFIG = {
 
     let badgeToggle = null;
 
+    const getActiveCaptchaDialog = () => {
+      const questionDialog = document.getElementById("kg-patient-question-dialog");
+      if (questionDialog && (questionDialog.open || questionDialog.hasAttribute("open"))) return questionDialog;
+      const bookingDialog = document.getElementById("kg-rb-booking-dialog");
+      if (bookingDialog && (bookingDialog.open || bookingDialog.hasAttribute("open"))) return bookingDialog;
+      return null;
+    };
+
+    const dockCaptchaElement = (element, dialog, isToggle = false) => {
+      if (!element) return;
+      const destination = dialog || document.body;
+      if (element.parentElement !== destination) destination.append(element);
+      element.classList.toggle("kg-recaptcha-in-dialog", Boolean(dialog));
+      if (isToggle) return;
+
+      const position = dialog ? "absolute" : "fixed";
+      const bottom = "14px";
+      const zIndex = dialog ? "6" : "1000000";
+      if (element.style.position !== position) element.style.position = position;
+      if (element.style.bottom !== bottom) element.style.bottom = bottom;
+      if (element.style.top !== "auto") element.style.top = "auto";
+      if (element.style.left !== "auto") element.style.left = "auto";
+      if (element.style.zIndex !== zIndex) element.style.zIndex = zIndex;
+    };
+
     const setBadgeExpanded = (badge, expanded) => {
       if (!badge) return;
       badge.dataset.kgExpanded = String(expanded);
       if (badge.style.width !== "256px") badge.style.width = "256px";
-      const right = expanded ? "0px" : "-186px";
+      const inDialog = badge.classList.contains("kg-recaptcha-in-dialog");
+      const right = expanded ? (inDialog ? "16px" : "0px") : (inDialog ? "-170px" : "-186px");
       if (badge.style.right !== right) badge.style.right = right;
       const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
       if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
@@ -220,6 +246,9 @@ const SITE_CONFIG = {
       }
 
       ensureBadgeToggle();
+      const activeDialog = getActiveCaptchaDialog();
+      dockCaptchaElement(badge, activeDialog);
+      dockCaptchaElement(badgeToggle, activeDialog, true);
       setBadgeExpanded(badge, badge.dataset.kgExpanded === "true");
       const style = window.getComputedStyle(badge);
       const rect = badge.getBoundingClientRect();
@@ -234,7 +263,7 @@ const SITE_CONFIG = {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["style", "class"]
+        attributeFilter: ["style", "class", "open"]
       });
     }
 
@@ -3008,12 +3037,12 @@ const SITE_CONFIG = {
               <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
               <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
             </details>
-            <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
 
             <div class="patient-question-actions">
               <button type="submit" class="site-button site-button-primary"
                 id="patient-question-submit" data-haptic="action">Proceed</button>
             </div>
+            <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
           </form>
 
           <section id="patient-question-success" class="patient-question-success"
@@ -3096,11 +3125,13 @@ const SITE_CONFIG = {
       disclaimerAutoScrollDone = true;
       window.requestAnimationFrame(() => {
         if (!isQuestionDialogOpen()) return;
-        const bottom = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
-        if (bottom <= dialog.scrollTop + 1) return;
+        const scrollPanel = dialog.querySelector(".patient-question-panel");
+        if (!scrollPanel) return;
+        const bottom = Math.max(0, scrollPanel.scrollHeight - scrollPanel.clientHeight);
+        if (bottom <= scrollPanel.scrollTop + 1) return;
         const reduceMotion = window.matchMedia &&
           window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        dialog.scrollTo({
+        scrollPanel.scrollTo({
           top: bottom,
           behavior: reduceMotion ? "auto" : "smooth"
         });

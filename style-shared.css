@@ -458,9 +458,9 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 .kg-booking-open, .kg-question-open { overflow:hidden; }
 .kg-booking-backdrop { position:fixed; inset:0; z-index:1000000; background:rgba(4,24,48,.62); }
 .kg-booking-backdrop[hidden] { display:none; }
-.kg-rb-booking-dialog { position:fixed; z-index:1000001; width:min(620px, calc(100vw - 24px)); max-height:min(90dvh, 860px); padding:0; overflow:auto; border:0; border-radius:22px; background:#fff; color:var(--kg-ink); box-shadow:0 28px 90px rgba(0,20,48,.35); }
-.kg-rb-booking-dialog[open] { display:block; inset:0; margin:auto; overscroll-behavior:contain; }
-.booking-form { padding:clamp(20px,4vw,34px); }
+.kg-rb-booking-dialog { position:fixed; z-index:1000001; width:min(620px, calc(100vw - 24px)); max-height:min(90dvh, 860px); padding:0; overflow:hidden; border:0; border-radius:22px; background:#fff; color:var(--kg-ink); box-shadow:0 28px 90px rgba(0,20,48,.35); }
+.kg-rb-booking-dialog[open] { display:flex; flex-direction:column; inset:0; margin:auto; overscroll-behavior:contain; }
+.booking-form { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px) clamp(20px,4vw,34px) 112px; }
 .booking-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:22px; }
 .booking-head h2 { margin:0; font-size:1.65rem; }
 .dialog-close { display:inline-flex; width:42px; height:42px; min-width:42px; flex:0 0 42px; align-items:center; justify-content:center; padding:0; border:1px solid var(--kg-line); border-radius:50%; background:#fff; color:var(--kg-blue); font-size:1.6rem; font-weight:500; line-height:1; cursor:pointer; transition:background-color 150ms ease,border-color 150ms ease; }
@@ -547,6 +547,7 @@ body.kg-booking-disabled #floating-booking .whatsapp-brand-mark { filter:graysca
 
 .recaptcha-slot { min-height:0; margin:0; }
 .kg-recaptcha-badge-toggle { position:fixed; right:0; bottom:14px; z-index:1000001; width:70px; height:60px; padding:0; border:0; border-radius:0; background:transparent; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.kg-recaptcha-badge-toggle.kg-recaptcha-in-dialog { position:absolute; right:16px; bottom:14px; z-index:7; }
 .kg-recaptcha-badge-toggle:focus-visible { outline:2px solid var(--kg-blue); outline-offset:-3px; }
 
 /* ===== WHATSAPP HANDOFF SCREEN ===== */
@@ -761,7 +762,7 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   width:min(620px,calc(100vw - 24px));
   max-height:min(90dvh,860px);
   padding:0;
-  overflow:auto;
+  overflow:hidden;
   border:0;
   border-radius:22px;
   background:#fff;
@@ -769,13 +770,14 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   box-shadow:0 28px 90px rgba(0,20,48,.35);
 }
 .kg-patient-question-dialog[open] {
-  display:block;
+  display:flex;
+  flex-direction:column;
   inset:0;
   margin:auto;
   overscroll-behavior:contain;
 }
 .kg-patient-question-dialog::backdrop { background:rgba(4,24,48,.62); }
-.patient-question-panel { padding:clamp(20px,4vw,34px); }
+.patient-question-panel { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px) clamp(20px,4vw,34px) 112px; }
 .patient-question-panel .booking-head { align-items:flex-start; margin-bottom:8px; }
 .patient-question-panel .booking-head h2 { max-width:calc(100% - 58px); font-size:clamp(1.25rem,3vw,1.65rem); }
 .patient-question-fields {
