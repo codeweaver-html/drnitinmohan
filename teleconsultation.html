@@ -9,17 +9,17 @@
   <meta name="description" content="Private appointment lobby for invited KidsGastro patients and guardians.">
   <title>KidsGastro Private Consultation Lobby</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=private-lobby-1">
+  <link rel="stylesheet" href="/teleconsultation.css?v=private-lobby-brand-3">
   <script defer src="/teleconsultation.js?v=private-lobby-1"></script>
 </head>
 <body class="kg-tele-page" data-tc-page="patient">
   <div class="kg-app-shell">
-    <header class="kg-header">
-      <a class="kg-brand" href="/" aria-label="KidsGastro home">
-        <span class="kg-logo-mark" aria-hidden="true">KG</span>
-        <span>KidsGastro<small>by Dr. Nitin Mohan</small></span>
+    <header class="kg-header kg-portal-header">
+      <a class="kg-brand kg-portal-brand" href="/" aria-label="KidsGastro home">
+        <img class="kg-brand-image" src="/assets/kidsgastro-logo.webp" alt="KidsGastro logo" width="54" height="54">
+        <span class="kg-brand-copy"><strong>KidsGastro</strong><small>Video consultation</small></span>
       </a>
-      <span class="kg-header-label"><span class="kg-lock-dot"></span> Private consultation</span>
+      <div class="kg-header-context"><span class="kg-header-context-dot" aria-hidden="true"></span><span>Consultation lobby</span></div>
     </header>
 
     <main class="kg-main" id="main-content">
@@ -89,10 +89,9 @@
       </section>
     </main>
 
-    <footer class="kg-footer">
-      <span>KidsGastro by Dr. Nitin Mohan</span>
-      <span>Private consultation portal · No public appointment directory</span>
-      <a href="https://drnitinmohan.com/contact/">Contact the clinic</a>
+    <footer class="kg-footer kg-portal-footer">
+      <div class="kg-footer-brand"><strong>KidsGastro</strong><span>Consultation services</span></div>
+      <div class="kg-footer-links"><span>For scheduled consultations</span><a href="https://drnitinmohan.com/contact/">Contact the clinic</a></div>
     </footer>
     <!-- No GA4, marketing pixels, shared site bundle or service-worker registration on this private page. -->
   </div>

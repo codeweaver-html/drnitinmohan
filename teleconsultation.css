@@ -66,3 +66,114 @@
 }
 
 [hidden]{display:none}
+
+/* Simplified clinic console */
+.kg-doctor-main{width:min(820px,calc(100% - 28px));padding-top:30px}
+.kg-doctor-intro{margin-bottom:16px}
+.kg-doctor-intro h1{font-size:clamp(1.9rem,4vw,2.55rem);margin-bottom:7px}
+.kg-simple-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:17px}
+.kg-simple-heading h2{margin:0;color:var(--kg-ink);font-size:1.22rem;line-height:1.3}
+.kg-simple-heading p{margin:4px 0 0;color:var(--kg-muted);font-size:.82rem;line-height:1.45}
+.kg-step-number{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#eaf3fa;color:var(--kg-blue);font-size:.9rem;font-weight:850}
+.kg-create-card,.kg-dashboard-card{padding:clamp(18px,2.7vw,26px);margin:14px 0}
+.kg-key-field{max-width:100%;margin-bottom:14px}
+.kg-simple-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.kg-simple-grid .kg-field{margin-bottom:13px}
+.kg-whatsapp-option,.kg-security-details{margin:4px 0 14px;padding:10px 13px;border-radius:11px;background:#fbfdff}
+.kg-whatsapp-option summary,.kg-security-details summary{font-size:.82rem}
+.kg-whatsapp-option .kg-field{margin:12px 0 5px}
+.kg-security-details ul{margin:10px 0 7px;padding-left:19px;color:#40596c;font-size:.78rem;line-height:1.5}
+.kg-security-details li{padding:2px 0}
+.kg-security-details .kg-help{display:block;line-height:1.45}
+.kg-confirm-line{margin:8px 0 13px;font-size:.78rem}
+.kg-create-button{width:100%;border-radius:12px}
+.kg-queue-heading{align-items:center}
+.kg-queue-heading>div{flex:1;min-width:0}
+.kg-refresh-button{min-height:38px;padding:7px 14px;font-size:.78rem;border-radius:10px}
+.kg-dashboard-counts{margin:12px 0;padding:9px 12px}
+.kg-appointment-card{padding:13px}
+.kg-appointment-head{margin-bottom:9px}
+.kg-code-readout{gap:5px;margin:9px 0;padding:11px 12px}
+.kg-code-caption{font-size:.62rem}
+.kg-code-readout .kg-help{font-size:.72rem}
+.kg-appointment-details{margin:8px 0;font-size:.72rem}
+.kg-waiting-request,.kg-admitted-note,.kg-rejected-note,.kg-legacy-note{margin:9px 0;padding:10px 12px;font-size:.78rem}
+.kg-waiting-request p{margin:4px 0 8px;font-size:.74rem}
+.kg-appointment-actions{margin-top:10px}
+.kg-appointment-footer{margin-top:9px;padding-top:9px}
+.kg-empty-state{padding:14px;font-size:.8rem}
+@media(max-width:620px){
+  .kg-doctor-main{width:calc(100% - 22px);padding-top:22px}
+  .kg-simple-grid{grid-template-columns:1fr;gap:0}
+  .kg-simple-heading{gap:10px}
+  .kg-queue-heading{align-items:flex-start}
+  .kg-refresh-button{margin-left:auto;min-width:84px}
+  .kg-create-card,.kg-dashboard-card{padding:16px}
+}
+
+
+/* KidsGastro portal identity — shared by clinic and patient pages */
+.kg-header.kg-portal-header{
+  min-height:86px;
+  padding:12px clamp(16px,4vw,44px);
+  background:linear-gradient(112deg,#073b6b 0%,#005eb8 62%,#0878c9 100%);
+  border-bottom:1px solid rgba(255,255,255,.18);
+  box-shadow:0 7px 22px rgba(8,48,83,.16);
+}
+.kg-portal-brand{gap:13px;min-width:0}
+.kg-brand-image{
+  display:block;
+  width:54px;
+  height:54px;
+  flex:0 0 54px;
+  object-fit:contain;
+  padding:4px;
+  border:1px solid rgba(255,255,255,.7);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(0,28,58,.16);
+}
+.kg-brand-copy{display:block;line-height:1.2}
+.kg-brand-copy strong{display:block;color:#fff;font-size:1.08rem;font-weight:850;letter-spacing:-.025em}
+.kg-brand-copy small{display:block;margin-top:5px;color:rgba(255,255,255,.82);font-size:.7rem;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
+.kg-header-context{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  padding:9px 13px;
+  border:1px solid rgba(255,255,255,.25);
+  border-radius:999px;
+  background:rgba(255,255,255,.1);
+  color:#fff;
+  font-size:.7rem;
+  font-weight:800;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.kg-header-context-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#9be1ff;box-shadow:0 0 0 4px rgba(155,225,255,.14)}
+.kg-footer.kg-portal-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px 28px;
+  padding:22px clamp(18px,4vw,44px);
+  border-top:1px solid #d8e5ef;
+  background:linear-gradient(110deg,#f5f9fc 0%,#eaf3fa 100%);
+  color:#31536d;
+}
+.kg-footer-brand{display:flex;flex-direction:column;gap:3px}
+.kg-footer-brand strong{color:#124b7a;font-size:.9rem;font-weight:850;letter-spacing:.015em}
+.kg-footer-brand span,.kg-footer-links span{color:#6a7f90;font-size:.72rem}
+.kg-footer-links{display:flex;align-items:center;justify-content:flex-end;gap:18px;flex-wrap:wrap}
+.kg-footer.kg-portal-footer a{color:#005eb8;font-size:.78rem;font-weight:800;text-decoration:none}
+.kg-footer.kg-portal-footer a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){
+  .kg-header.kg-portal-header{min-height:74px;padding:10px 14px;gap:10px}
+  .kg-brand-image{width:46px;height:46px;flex-basis:46px;border-radius:12px}
+  .kg-brand-copy strong{font-size:.98rem}
+  .kg-brand-copy small{font-size:.61rem;letter-spacing:.06em}
+  .kg-header-context{padding:8px 10px;gap:7px;font-size:.59rem;letter-spacing:.04em}
+  .kg-footer.kg-portal-footer{align-items:flex-start;flex-direction:column;gap:11px;padding:18px 16px}
+  .kg-footer-links{width:100%;justify-content:space-between;gap:10px}
+}

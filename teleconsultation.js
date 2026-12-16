@@ -359,7 +359,7 @@ if (document.body?.dataset.tcPage === "patient") {
 
     accessForm.addEventListener("submit", async event => {
       event.preventDefault();
-      if (!apiConfigured()) return setStatus("The private consultation service has not been configured yet. Please contact the clinic.", "error");
+      if (!apiConfigured()) return setStatus("The consultation service is not configured. Contact the clinic administrator.", "error");
       const accessCode = normalizedCode(codeInput.value);
       if (!validCode(accessCode)) return setStatus("Enter the complete 80-bit access code supplied by the clinic.", "error");
       if (!canStoreSession()) return setStatus("This browser is blocking temporary session storage. Enable it before entering your one-time code, or contact the clinic.", "error");
@@ -564,17 +564,17 @@ if (document.body?.dataset.tcPage === "doctor") {
     }
     function stateLabel(item) {
       if (item.flowVersion !== 2) return "Legacy invitation";
-      if (item.patientState === "waiting") return "Guardian waiting";
+      if (item.patientState === "waiting") return "Waiting for guardian";
       if (item.patientState === "admitted") return "Guardian admitted";
-      if (item.patientState === "rejected") return "Request rejected";
-      return item.inviteUsed ? "Code used" : "Awaiting guardian";
+      if (item.patientState === "rejected") return "Rejected";
+      return item.inviteUsed ? "Code used" : "Waiting for code entry";
     }
     function renderAppointment(item) {
       const card = element("article", "kg-appointment-card");
       const heading = element("div", "kg-appointment-head");
       const headingText = element("div", "kg-appointment-heading");
       headingText.append(
-        element("h3", "", "Appointment"),
+        element("h3", "", "Consultation"),
         element("p", "kg-appointment-time", localDate(item.startsAt))
       );
       const state = element("span", `kg-pill ${item.patientState === "waiting" ? "kg-pill-waiting" : item.patientState === "admitted" ? "kg-pill-ready" : "kg-pill-pending"}`, stateLabel(item));
@@ -585,18 +585,18 @@ if (document.body?.dataset.tcPage === "doctor") {
         card.append(element("div", "kg-legacy-note", "This appointment was created with the previous email-OTP flow. It cannot accept access codes. End it here and create a new appointment using the private-lobby flow."));
       } else {
         const codePanel = element("div", "kg-code-readout");
-        codePanel.append(element("span", "kg-code-caption", "PATIENT ACCESS CODE"));
+        codePanel.append(element("span", "kg-code-caption", "ACCESS CODE · SHARE PRIVATELY"));
         if (item.accessCode) {
           codePanel.append(element("code", "kg-code-value", item.accessCode));
-          const note = element("small", "kg-help", "Share only with the intended guardian by the clinic's known WhatsApp number or telephone call.");
+          const note = element("small", "kg-help", "Send only to the booked guardian using a contact number already known to the clinic.");
           codePanel.append(note);
         } else if (!item.inviteUsed) {
-          codePanel.append(element("p", "kg-note", "The original code is not available in this browser tab. Generate a replacement; the previous code will be invalidated."));
+          codePanel.append(element("p", "kg-note", "Code not available in this tab. Generate a new one; the previous code will stop working."));
           addAction(codePanel, "Generate replacement code", "rotate-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
         } else {
           codePanel.append(element("p", "kg-note", item.patientState === "admitted"
-            ? "The guardian has been admitted. This access code cannot be reused."
-            : "The code has been used or is no longer available. You can replace it to revoke any unadmitted browser session and issue a fresh code."));
+            ? "Guardian admitted. This code cannot be reused."
+            : "Code used or unavailable. You can issue a replacement if the guardian has not been admitted."));
           if (item.patientState !== "admitted") {
             addAction(codePanel, "Generate replacement code", "rotate-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
           }
@@ -613,8 +613,8 @@ if (document.body?.dataset.tcPage === "doctor") {
         if (item.patientState === "waiting") {
           const waiting = element("div", "kg-waiting-request");
           waiting.append(
-            element("strong", "", "1 guardian in the private lobby"),
-            element("p", "", `Waiting since ${localDate(item.waitingAt)}. Confirm the guardian through the clinic's existing appointment details or call-back number before admitting.`)
+            element("strong", "", "Guardian waiting in lobby"),
+            element("p", "", `Waiting since ${localDate(item.waitingAt)}. Verify identity against the clinic appointment record before admitting.`)
           );
           const controls = element("div", "kg-wait-actions");
           addAction(controls, "Admit guardian", "admit", item.consultationId, "kg-button kg-button-small", !item.hostReady);
@@ -623,24 +623,24 @@ if (document.body?.dataset.tcPage === "doctor") {
           if (!item.hostReady) waiting.append(element("small", "kg-help", "Connect to this Zoom meeting as doctor before admitting the guardian."));
           card.append(waiting);
         } else if (item.patientState === "admitted") {
-          card.append(element("div", "kg-admitted-note", "The guardian has been admitted. The Join button is now available on the parent's page while the doctor connection remains active."));
+          card.append(element("div", "kg-admitted-note", "Guardian admitted. They can now join while your Zoom connection remains active."));
         } else if (item.patientState === "rejected") {
-          card.append(element("div", "kg-rejected-note", "The request was rejected and this access code has been revoked. Create a new consultation if another invitation is required."));
+          card.append(element("div", "kg-rejected-note", "Request rejected. This access code has been revoked."));
         } else if (item.inviteUsed) {
           card.append(element("div", "kg-legacy-note", "This code has been redeemed, but no active waiting request is shown. Check with the clinic before ending this appointment."));
         } else {
-          card.append(element("div", "kg-empty-state kg-empty-state-compact", "No guardian is waiting yet. Share the code with the booked guardian."));
+          card.append(element("div", "kg-empty-state kg-empty-state-compact", "No guardian waiting yet. Share the code with the booked guardian."));
         }
 
         const controls = element("div", "kg-appointment-actions");
-        if (item.accessCode) addAction(controls, "Copy access code", "copy-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
-        addAction(controls, "Open patient lobby", "open-lobby", item.consultationId, "kg-button kg-button-secondary kg-button-small");
-        addAction(controls, zoomConsultationId === item.consultationId ? "Doctor connected" : "Join Zoom as doctor", "join", item.consultationId, "kg-button kg-button-small", Boolean(zoomCall && zoomConsultationId !== item.consultationId));
+        if (item.accessCode) addAction(controls, "Copy code", "copy-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
+        addAction(controls, "Open patient page", "open-lobby", item.consultationId, "kg-button kg-button-secondary kg-button-small");
+        addAction(controls, zoomConsultationId === item.consultationId ? "Doctor connected" : "Join as doctor", "join", item.consultationId, "kg-button kg-button-small", Boolean(zoomCall && zoomConsultationId !== item.consultationId));
         card.append(controls);
       }
 
       const footer = element("div", "kg-appointment-footer");
-      addAction(footer, "End consultation", "end", item.consultationId, "kg-button kg-button-danger kg-button-small");
+      addAction(footer, "End appointment", "end", item.consultationId, "kg-button kg-button-danger kg-button-small");
       card.append(footer);
       return card;
     }
@@ -650,10 +650,10 @@ if (document.body?.dataset.tcPage === "doctor") {
       activeCount.textContent = String(items.length);
       waitingCount.textContent = String(waiting);
       dashboardSummary.textContent = items.length
-        ? `${items.length} active appointment${items.length === 1 ? "" : "s"}; ${waiting} guardian${waiting === 1 ? "" : "s"} currently waiting.`
-        : "Waiting requests and active appointment sessions appear here.";
+        ? `${items.length} active · ${waiting} waiting.`
+        : "No active appointments.";
       if (!items.length) {
-        appointmentsList.replaceChildren(element("div", "kg-empty-state", "No active consultations. Create an appointment above or refresh the dashboard."));
+        appointmentsList.replaceChildren(element("div", "kg-empty-state", "No active appointments. Create one above."));
         return;
       }
       const fragment = document.createDocumentFragment();
@@ -670,7 +670,7 @@ if (document.body?.dataset.tcPage === "doctor") {
     }
     async function refreshDashboard(silent = false) {
       if (!apiReady()) {
-        if (!silent) status("Enter the deployed teleconsultation Worker URL in teleconsultation.js first.", "error");
+        if (!silent) status("The consultation service is not configured. Contact the clinic administrator.", "error");
         return;
       }
       if (!validClinicKey(currentClinicKey())) {
@@ -701,7 +701,7 @@ if (document.body?.dataset.tcPage === "doctor") {
         }
         saveAppointments();
         renderDashboard();
-        if (!silent) status("Clinic dashboard refreshed.", "success");
+        if (!silent) status("Appointments refreshed.", "success");
         startPolling();
       } catch (error) {
         if (!silent) status(error.message || "Unable to refresh the clinic dashboard.", "error");
@@ -807,7 +807,7 @@ if (document.body?.dataset.tcPage === "doctor") {
         document.getElementById("zoom-passcode").value = "";
         document.getElementById("whatsapp-url").value = "";
         document.getElementById("meeting-confirm").checked = false;
-        status("Consultation created. Copy the access code and share it only with the intended guardian through the clinic's known contact channel.", "success");
+        status("Appointment created. Copy the access code and share it privately with the booked guardian.", "success");
         await refreshDashboard(true);
         document.getElementById("appointments-panel").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (error) {
