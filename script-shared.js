@@ -863,6 +863,7 @@ const SITE_CONFIG = {
           </div>
         </div>
         <div class="booking-actions"><button type="submit" class="site-button site-button-primary" id="booking-submit">Continue Booking</button></div>
+        <p class="captcha-disclosure">This site is protected by reCAPTCHA.</p>
         <div id="booking-recaptcha-slot" class="recaptcha-slot" aria-hidden="true"></div>
       </form>`
 
