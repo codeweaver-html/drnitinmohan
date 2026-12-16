@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preload" as="script" href="/script-shared.js?v=20261216-question-scroll-badge-close-2"> 
+  <link rel="preload" as="script" href="/script-shared.js?v=20261216-protected-forms-recaptcha-recovery-1"> 
   <link rel="icon" href="/assets/kidsgastro-logo.webp?v=20261122" type="image/webp">
   <link rel="apple-touch-icon" href="/assets/kidsgastro-logo.webp">
   <link rel="preload" as="image" href="/assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp" fetchpriority="high">
@@ -387,8 +387,12 @@
 
   const PAGE_TYPE = document.body?.dataset?.sitePage || 'other';
   const send = (eventName, parameters = {}) => {
-    if (typeof window.gtag !== 'function') return;
-    window.gtag('event', eventName, { page_type: PAGE_TYPE, ...parameters });
+    try {
+      if (typeof window.gtag !== 'function') return;
+      window.gtag('event', eventName, { page_type: PAGE_TYPE, ...parameters });
+    } catch (_) {
+      // Analytics is optional and must never interrupt booking or patient forms.
+    }
   };
 
   const getArea = (element) => {
@@ -471,7 +475,14 @@
   // Generic click measurement: records control type and a coarse category only.
   // It never sends link URLs, query strings, button text, or form field contents.
   document.addEventListener('click', (event) => {
-    const button = event.target.closest?.('button');
+    try {
+    const target = event.target && event.target.nodeType === 1
+      ? event.target
+      : event.target?.parentElement;
+    if (!target || typeof target.closest !== 'function') return;
+    // Do not run Analytics handlers inside either protected form dialog.
+    if (target.closest('#kg-rb-booking-dialog, #kg-patient-question-dialog')) return;
+    const button = target.closest('button');
     if (button) {
       send('kg_button_click', {
         button_name: buttonName(button),
@@ -499,7 +510,7 @@
       }
     }
 
-    const anchor = event.target.closest?.('a[href]');
+    const anchor = target.closest('a[href]');
     if (!anchor) return;
 
     const category = getLinkCategory(anchor);
@@ -537,6 +548,9 @@
         ...(destination ? { destination_page: destination } : {})
       });
     }
+    } catch (_) {
+      // A click-tracking error must not affect normal site interactions.
+    }
   }, true);
 
   // Scroll milestones are emitted once per page view. Only the percentage is sent.
@@ -559,7 +573,8 @@
   const queueScrollCheck = () => {
     if (scrollCheckQueued) return;
     scrollCheckQueued = true;
-    window.requestAnimationFrame(checkScrollDepth);
+    const requestFrame = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
+    requestFrame.call(window, checkScrollDepth);
   };
   window.addEventListener('scroll', queueScrollCheck, { passive: true });
   window.addEventListener('resize', queueScrollCheck, { passive: true });
@@ -602,7 +617,10 @@
     bookingForm.addEventListener('input', () => { markFormStarted(); updateFormProgress(); });
     bookingForm.addEventListener('change', () => { markFormStarted(); updateFormProgress(); });
     bookingForm.addEventListener('click', (event) => {
-      if (event.target.closest('#booking-slot-grid')) {
+      const target = event.target && event.target.nodeType === 1
+        ? event.target
+        : event.target?.parentElement;
+      if (target?.closest('#booking-slot-grid')) {
         markFormStarted();
         window.setTimeout(updateFormProgress, 0);
       }
@@ -718,7 +736,7 @@
   })();
   </script>
 
-  <script src="/script-shared.js?v=20261216-question-scroll-badge-close-2" defer></script>
+  <script src="/script-shared.js?v=20261216-protected-forms-recaptcha-recovery-1" defer></script>
 
 </body>
 </html>

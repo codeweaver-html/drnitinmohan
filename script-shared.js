@@ -107,46 +107,56 @@ const SITE_CONFIG = {
   const GA4_MEASUREMENT_ID = "G-G05Y857EP8";
 
   function ensureGoogleAnalytics() {
-    const host = String(location.hostname || "").toLowerCase();
-    if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
+    /* Analytics is optional. A blocked script, browser extension, or tag error
+       must never interrupt initialization of booking or patient-question forms. */
+    try {
+      const host = String(location.hostname || "").toLowerCase();
+      if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
 
-    const tagScriptPresent = Array.from(document.scripts).some(script =>
-      script.src && script.src.includes("googletagmanager.com/gtag/js") &&
-      script.src.includes(GA4_MEASUREMENT_ID)
-    );
+      const tagScriptPresent = Array.from(document.scripts).some(script =>
+        script.src && script.src.includes("googletagmanager.com/gtag/js") &&
+        script.src.includes(GA4_MEASUREMENT_ID)
+      );
 
-    if (tagScriptPresent && typeof window.gtag === "function") {
-      window.__kgGa4Configured = true;
-      return;
-    }
+      if (tagScriptPresent && typeof window.gtag === "function") {
+        window.__kgGa4Configured = true;
+        return;
+      }
 
-    window.dataLayer = window.dataLayer || [];
-    if (typeof window.gtag !== "function") {
-      window.gtag = function () { window.dataLayer.push(arguments); };
-    }
+      if (!window.dataLayer || typeof window.dataLayer.push !== "function") window.dataLayer = [];
+      if (typeof window.gtag !== "function") {
+        window.gtag = function () { window.dataLayer.push(arguments); };
+      }
 
-    if (!window.__kgGa4Configured) {
-      window.gtag("js", new Date());
-      window.gtag("config", GA4_MEASUREMENT_ID);
-      window.__kgGa4Configured = true;
-    }
+      if (!window.__kgGa4Configured) {
+        window.gtag("js", new Date());
+        window.gtag("config", GA4_MEASUREMENT_ID);
+        window.__kgGa4Configured = true;
+      }
 
-    if (!tagScriptPresent) {
-      const tag = document.createElement("script");
-      tag.async = true;
-      tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`;
-      (document.head || document.documentElement).append(tag);
+      if (!tagScriptPresent) {
+        const tag = document.createElement("script");
+        tag.async = true;
+        tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`;
+        (document.head || document.documentElement).append(tag);
+      }
+    } catch (_) {
+      /* Never let an Analytics failure reach the site's core workflows. */
     }
   }
 
   function trackAnalytics(eventName, parameters = {}) {
-    const host = String(location.hostname || "").toLowerCase();
-    if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
-    if (typeof window.gtag !== "function") return;
-    window.gtag("event", eventName, {
-      page_type: String(body?.dataset?.sitePage || "other"),
-      ...parameters
-    });
+    try {
+      const host = String(location.hostname || "").toLowerCase();
+      if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
+      if (typeof window.gtag !== "function") return;
+      window.gtag("event", eventName, {
+        page_type: String(body?.dataset?.sitePage || "other"),
+        ...parameters
+      });
+    } catch (_) {
+      /* Tracking is deliberately fail-silent, including during form submission. */
+    }
   }
 
   window.KGAnalytics = window.KGAnalytics || Object.freeze({ track: trackAnalytics });
@@ -207,7 +217,15 @@ const SITE_CONFIG = {
     };
 
     document.addEventListener("click", event => {
-      const button = event.target.closest?.("button");
+      try {
+      const target = event.target && event.target.nodeType === 1
+        ? event.target
+        : event.target?.parentElement;
+      if (!target || typeof target.closest !== "function") return;
+      /* Protected form controls are deliberately excluded from Analytics event
+         delegation so third-party measurement never runs during form actions. */
+      if (target.closest("#kg-rb-booking-dialog, #kg-patient-question-dialog")) return;
+      const button = target.closest("button");
       if (button) {
         const buttonName = button.id || button.classList[0] || "unnamed_button";
         trackAnalytics("kg_button_click", {
@@ -222,7 +240,7 @@ const SITE_CONFIG = {
         }
       }
 
-      const anchor = event.target.closest?.("a[href]");
+      const anchor = target.closest("a[href]");
       if (!anchor) return;
       const category = linkCategory(anchor);
       const area = getArea(anchor);
@@ -262,6 +280,9 @@ const SITE_CONFIG = {
       if (anchor.closest(".kg-rb-clinic-map-actions, .clinic-map")) {
         trackAnalytics("kg_clinic_map_click", { map_provider: "google_maps" });
       }
+      } catch (_) {
+        /* A click-tracking error must never interfere with normal click handlers. */
+      }
     }, true);
 
     const scrollMilestones = [25, 50, 75, 90, 100];
@@ -285,7 +306,8 @@ const SITE_CONFIG = {
     const queueScrollCheck = () => {
       if (scrollCheckQueued) return;
       scrollCheckQueued = true;
-      window.requestAnimationFrame(checkScrollDepth);
+      const requestFrame = window.requestAnimationFrame || (callback => window.setTimeout(callback, 16));
+      requestFrame.call(window, checkScrollDepth);
     };
     window.addEventListener("scroll", queueScrollCheck, { passive: true });
     window.addEventListener("resize", queueScrollCheck, { passive: true });
@@ -318,35 +340,82 @@ const SITE_CONFIG = {
   let recaptchaApiLoading = null;
 
   function loadRecaptchaApi() {
-    if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
-      return new Promise(resolve => window.grecaptcha.ready(resolve));
+    const existingApi = window.grecaptcha;
+    if (existingApi && typeof existingApi.ready === "function") {
+      return new Promise((resolve, reject) => {
+        const timeoutId = window.setTimeout(() => {
+          reject(new Error("Google reCAPTCHA is taking too long to become ready. Please check your connection and try again."));
+        }, 15000);
+        try {
+          existingApi.ready(() => {
+            window.clearTimeout(timeoutId);
+            resolve();
+          });
+        } catch (_) {
+          window.clearTimeout(timeoutId);
+          reject(new Error("Google reCAPTCHA is not ready. Please refresh the page and try again."));
+        }
+      });
     }
     if (recaptchaApiLoading) return recaptchaApiLoading;
 
     recaptchaApiLoading = new Promise((resolve, reject) => {
-      const handleLoad = () => {
-        if (!window.grecaptcha || typeof window.grecaptcha.ready !== "function") {
-          reject(new Error("Google reCAPTCHA is unavailable. Refresh the page and try again."));
+      let settled = false;
+      let timeoutId = null;
+      let pollId = null;
+      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
+
+      const finish = problem => {
+        if (settled) return;
+        settled = true;
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+        if (pollId !== null) window.clearTimeout(pollId);
+        if (apiScript) {
+          apiScript.removeEventListener("load", checkReady);
+          apiScript.removeEventListener("error", handleError);
+        }
+        if (problem) reject(problem);
+        else resolve();
+      };
+
+      const checkReady = () => {
+        if (settled) return;
+        const api = window.grecaptcha;
+        if (api && typeof api.ready === "function") {
+          try {
+            api.ready(() => finish());
+          } catch (_) {
+            finish(new Error("Google reCAPTCHA could not be initialized. Please refresh and try again."));
+          }
           return;
         }
-        window.grecaptcha.ready(resolve);
+        pollId = window.setTimeout(checkReady, 100);
       };
-      const handleError = () => reject(new Error(
-        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker."
+
+      const handleError = () => finish(new Error(
+        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker, then try again."
       ));
-      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
-      if (apiScript) {
-        apiScript.addEventListener("load", handleLoad, { once: true });
-        apiScript.addEventListener("error", handleError, { once: true });
-        return;
+
+      timeoutId = window.setTimeout(() => finish(new Error(
+        "Google reCAPTCHA did not become ready within 15 seconds. Please check your connection and try again."
+      )), 15000);
+
+      if (!apiScript) {
+        apiScript = document.createElement("script");
+        apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+        apiScript.async = true;
+        apiScript.defer = true;
       }
-      apiScript = document.createElement("script");
-      apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
-      apiScript.async = true;
-      apiScript.defer = true;
-      apiScript.addEventListener("load", handleLoad, { once: true });
+      apiScript.addEventListener("load", checkReady, { once: true });
       apiScript.addEventListener("error", handleError, { once: true });
-      document.head.append(apiScript);
+
+      if (!apiScript.isConnected) {
+        (document.head || document.documentElement).append(apiScript);
+      } else {
+        /* The API script may already have completed before this form was opened.
+           Poll immediately as well as listening for a future load event. */
+        checkReady();
+      }
     }).catch(error => {
       recaptchaApiLoading = null;
       throw error;
@@ -1730,7 +1799,7 @@ const SITE_CONFIG = {
       if (bookingBackdrop) bookingBackdrop.hidden = true;
       body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
-      trigger.setAttribute("aria-expanded", "false");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
       window.KGRecaptchaBadgeSync?.();
       window.requestAnimationFrame(() => window.KGRecaptchaBadgeSync?.());
       syncHeroCtaExpansion();
@@ -1926,7 +1995,19 @@ const SITE_CONFIG = {
     }
 
     async function executeRecaptcha() {
-      await ensureRecaptcha();
+      let readinessTimeoutId = null;
+      try {
+        await Promise.race([
+          ensureRecaptcha(),
+          new Promise((_, reject) => {
+            readinessTimeoutId = window.setTimeout(() => {
+              reject(new Error("Google reCAPTCHA is taking too long to load. Please close and reopen the booking form."));
+            }, 16000);
+          })
+        ]);
+      } finally {
+        if (readinessTimeoutId !== null) window.clearTimeout(readinessTimeoutId);
+      }
       if (recaptchaToken) return recaptchaToken;
       if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
         throw new Error("Invisible reCAPTCHA is not ready. Close and reopen the appointment form.");
@@ -2033,11 +2114,9 @@ const SITE_CONFIG = {
            once it succeeds, without adding a fixed delay to the transition. */
         try { sessionStorage.removeItem(BOOKING_DRAFT_KEY); } catch (_) {}
         whatsappNavigationStarted = true;
-        window.KGAnalytics?.track("kg_booking_whatsapp_handoff", { handoff_status: "verified" });
         window.location.assign(waUrl);
       } catch (reason) {
         if (thisAttempt === attemptId && (!reason || reason.name !== "AbortError")) {
-          window.KGAnalytics?.track("kg_booking_handoff_error", { error_stage: "verification_or_handoff" });
           handoffInProgress = false;
           hideWhatsAppTransition();
           if (!isDialogOpen()) showBookingDialog();
@@ -3785,11 +3864,9 @@ const SITE_CONFIG = {
         form.hidden = true;
         success.hidden = false;
         dialog.classList.add("kg-question-submitted");
-        window.KGAnalytics?.track("kg_contact_form_success", { form_result: "accepted" });
         success.focus({ preventScroll: true });
       } catch (problem) {
         if (thisAttempt === submissionAttempt && isQuestionDialogOpen() && problem?.name !== "AbortError") {
-          window.KGAnalytics?.track("kg_contact_form_error", { error_stage: "submission" });
           showQuestionError(problem?.message || "Something went wrong while submitting your question. Please try again.");
           error.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
@@ -3908,8 +3985,6 @@ const SITE_CONFIG = {
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 
   /* ===== BLOCK: BOOTSTRAP ===== */
-  ensureGoogleAnalytics();
-  initSharedAnalyticsTracking();
   ensureSharedAssets();
   ensureSharedShell();
   initHeaderFooter();
@@ -3927,8 +4002,18 @@ const SITE_CONFIG = {
   if (typeof initHeroTyping === "function") initHeroTyping();
   if (typeof initAnnouncement === "function") initAnnouncement();
   root.classList.remove("kg-site-pending");
-  if (typeof initBooking === "function") initBooking();
-  if (typeof initPatientQuestion === "function") initPatientQuestion();
+  /* Initialize each protected form independently. A problem in one workflow
+     must not prevent the other form or the rest of the site from loading. */
+  try {
+    if (typeof initBooking === "function") initBooking();
+  } catch (error) {
+    console.error("[KidsGastro] Booking form initialization failed:", error);
+  }
+  try {
+    if (typeof initPatientQuestion === "function") initPatientQuestion();
+  } catch (error) {
+    console.error("[KidsGastro] Patient-question form initialization failed:", error);
+  }
   if (typeof initWhatsAppFloat === "function") initWhatsAppFloat();
   if (typeof initPhotoOfMonth === "function") initPhotoOfMonth();
   if (typeof initVideoCarousel === "function") initVideoCarousel();
@@ -3939,6 +4024,14 @@ const SITE_CONFIG = {
   if (typeof initScrollProgress === "function") initScrollProgress();
   if (typeof initMotion === "function") initMotion();
   if (typeof initServiceWorker === "function") initServiceWorker();
+  /* Initialize optional Analytics only after the booking and patient-question
+     workflows are ready. Analytics failures are isolated from site controls. */
+  try {
+    ensureGoogleAnalytics();
+    initSharedAnalyticsTracking();
+  } catch (_) {
+    /* Site functionality takes priority over optional measurement. */
+  }
   /* Homepage scheduled rules await the early settings request above. */
   /* ===== END BLOCK: BOOTSTRAP ===== */
 })();
