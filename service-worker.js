@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v124";
+const CACHE_NAME = "kidsgastro-cache-v126";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -15,8 +15,8 @@ const ROOT_PAGE_SLUGS = new Set([
    cache naturally as visitors open them, avoiding a large first-visit download. */
 const SHELL_FILES = [
   "./",
-  "./style-shared.css?v=20261216-question-success-spacing-1",
-  "./script-shared.js?v=20261216-question-success-spacing-1",
+  "./style-shared.css?v=20261216-disclaimer-summary-hide-1",
+  "./script-shared.js?v=20261216-disclaimer-summary-hide-1",
   "./service-worker.js",
   "./assets/kidsgastro-logo.webp",
   "./assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp",

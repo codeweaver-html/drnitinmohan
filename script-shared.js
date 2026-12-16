@@ -292,6 +292,22 @@ const SITE_CONFIG = {
     }, true);
   }
 
+  function syncWhatsAppFloatForDialogs() {
+    const floatingButton = document.getElementById("floating-booking");
+    if (!floatingButton) return;
+
+    const bookingDialog = document.getElementById("kg-rb-booking-dialog");
+    const questionDialog = document.getElementById("kg-patient-question-dialog");
+    const isOpen = element => Boolean(
+      element && (element.open || element.hasAttribute("open"))
+    );
+
+    /* Keep the WhatsApp shortcut out of the way while either protected form
+       is active. Restore it only after both dialogs have closed. */
+    floatingButton.hidden = !feature("whatsappFloat") ||
+      isOpen(bookingDialog) || isOpen(questionDialog);
+  }
+
   function syncHeroCtaExpansion() {
     const heroCopy = document.querySelector(".home-hero-copy");
     if (!heroCopy) return;
@@ -1128,8 +1144,7 @@ const SITE_CONFIG = {
     }
 
     function syncFloatingBookingVisibility() {
-      if (!floatingButton) return;
-      floatingButton.hidden = !feature("whatsappFloat") || isDialogOpen();
+      syncWhatsAppFloatForDialogs();
     }
     function weekdayForKey(key) { const [y,m,d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
     /* Keep future slots visible and omit elapsed slots entirely. Booked future
@@ -1852,7 +1867,8 @@ const SITE_CONFIG = {
     button.setAttribute("aria-disabled", String(button.disabled));
     button.innerHTML = `<img class="whatsapp-brand-mark" src="${asset("assets/wp%20logo.svg")}" alt="" width="38" height="38"><span class="floating-booking-label"><strong>Book via WhatsApp</strong></span>`;
     if (!feature("whatsappFloat")) { button.hidden = true; return; }
-    button.hidden = false;
+    /* Respect either open form, including Ask Dr. Nitin Mohan. */
+    syncWhatsAppFloatForDialogs();
 
     if (!feature("whatsappBooking") && !button.dataset.directBookingBound) {
       button.addEventListener("click", () => window.open(`https://wa.me/${SITE_CONFIG.contact.phoneE164}`, "_blank", "noopener,noreferrer"));
@@ -2005,11 +2021,9 @@ const SITE_CONFIG = {
 
     const floatingBooking = document.getElementById("floating-booking");
     if (floatingBooking) {
-      const bookingDialog = document.getElementById("kg-rb-booking-dialog");
-      const bookingDialogOpen = Boolean(bookingDialog && (bookingDialog.open || bookingDialog.hasAttribute("open")));
-      floatingBooking.hidden = !feature("whatsappFloat") || bookingDialogOpen;
       floatingBooking.disabled = !siteBookingEnabled;
       floatingBooking.setAttribute("aria-disabled", String(!siteBookingEnabled));
+      syncWhatsAppFloatForDialogs();
     }
   }
 
@@ -3116,6 +3130,14 @@ const SITE_CONFIG = {
     let activeRequestController = null;
     const disclaimerSummary = disclaimer.querySelector("summary");
 
+    function syncPreSubmissionDisclaimerControl() {
+      /* Once the pre-submission disclaimer has been opened, keep its content
+         visible but remove the now-unneeded "View disclaimer" disclosure. */
+      if (disclaimerSummary) {
+        disclaimerSummary.hidden = Boolean(disclaimerLocked || disclaimer.open);
+      }
+    }
+
     function setSendQuestionAttention(active) {
       sendQuestionAttention = Boolean(active);
       submit.classList.toggle("needs-attention", sendQuestionAttention);
@@ -3274,6 +3296,8 @@ const SITE_CONFIG = {
       });
     }
 
+    syncPreSubmissionDisclaimerControl();
+
     if (disclaimerSummary) {
       disclaimerSummary.addEventListener("click", event => {
         if (disclaimerLocked && disclaimer.open) {
@@ -3289,10 +3313,12 @@ const SITE_CONFIG = {
     disclaimer.addEventListener("toggle", () => {
       if (disclaimer.open) {
         disclaimerLocked = true;
+        syncPreSubmissionDisclaimerControl();
         setSendQuestionAttention(true);
         scrollQuestionDialogToActionOnce();
       } else if (disclaimerLocked) {
         disclaimer.open = true;
+        syncPreSubmissionDisclaimerControl();
       }
       syncSubmitLabel();
     });
@@ -3346,6 +3372,7 @@ const SITE_CONFIG = {
       questionBackdrop.hidden = true;
       body.classList.remove("kg-question-open");
       trigger.setAttribute("aria-expanded", "false");
+      syncWhatsAppFloatForDialogs();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
@@ -3394,6 +3421,7 @@ const SITE_CONFIG = {
         dialog.setAttribute("open", "");
       }
       trigger.setAttribute("aria-expanded", "true");
+      syncWhatsAppFloatForDialogs();
       window.KGRecaptchaBadgeSync?.();
       syncHeroCtaExpansion();
       ensureQuestionRecaptcha().catch(problem => {
@@ -3475,6 +3503,7 @@ const SITE_CONFIG = {
       if (!disclaimer.open) {
         disclaimerLocked = true;
         disclaimer.open = true;
+        syncPreSubmissionDisclaimerControl();
         setSendQuestionAttention(true);
         syncSubmitLabel();
         scrollQuestionDialogToActionOnce();
