@@ -117,7 +117,7 @@ window.KG_TELECONSULTATION_CONFIG = Object.freeze({
       ZoomMtg.prepareWebSDK();
       clientInitPromise = callbackPromise((resolve, reject) => {
         ZoomMtg.init({
-          leaveUrl: options.leaveUrl || `${location.origin}/teleconsultation.html?left=1`,
+          leaveUrl: options.leaveUrl || `${location.origin}/consultation/?left=1`,
           patchJsMedia: true,
           disableRecord: true,
           disableInvite: true,
@@ -410,7 +410,7 @@ if (document.body?.dataset.tcPage === "patient") {
         zoomCall = await window.KGZoomMeeting.join(
           meetingData,
           document.getElementById("patient-zoom-root"),
-          { leaveUrl: `${location.origin}/teleconsultation.html?left=1` }
+          { leaveUrl: `${location.origin}/consultation/?left=1` }
         );
         setRoomState("You are connected to the KidsGastro consultation. The doctor is available in the meeting.", "success");
         joinButton.hidden = true;
@@ -429,7 +429,12 @@ if (document.body?.dataset.tcPage === "patient") {
       refreshLobbyStatus();
     }
 
-    window.addEventListener("pagehide", () => {
+    document.getElementById("exit-lobby-button").addEventListener("click", () => {
+      if (!confirm("Exit this waiting room and clear this browser session? The one-time access code cannot be reused.")) return;
+      showAccessForm("You have exited the waiting room. Contact the clinic if you need to re-enter.", "info");
+    });
+
+  window.addEventListener("pagehide", () => {
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = null;
       patientSession = null;
@@ -452,7 +457,10 @@ if (document.body?.dataset.tcPage === "doctor") {
     const meetingShell = document.getElementById("doctor-meeting-shell");
     const activeCount = document.getElementById("active-count");
     const waitingCount = document.getElementById("waiting-count");
-    const DOCTOR_SESSION_KEY = "kg_tc_doctor_appointments_v2";
+    const admittedCount = document.getElementById("admitted-count");
+    const filterSelect = document.getElementById("appointment-filter");
+    const lockButton = document.getElementById("lock-console");
+    const leaveMeetingButton = document.getElementById("doctor-leave-meeting");
     const appointments = new Map();
     let clinicKey = "";
     let zoomCall = null;
@@ -507,42 +515,8 @@ if (document.body?.dataset.tcPage === "doctor") {
       if (Number.isNaN(date.getTime())) return "Time unavailable";
       return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
     }
-    function saveAppointments() {
-      try {
-        const saved = [...appointments.values()].map(item => ({
-          consultationId: item.consultationId,
-          accessCode: item.accessCode || "",
-          startsAt: item.startsAt,
-          expiresAt: item.expiresAt
-        }));
-        sessionStorage.setItem(DOCTOR_SESSION_KEY, JSON.stringify(saved));
-      } catch (_) {
-        status("The live dashboard is available, but this tab could not retain the appointment access codes. Copy each code before navigating away.", "error");
-      }
-    }
-    function restoreAppointments() {
-      try {
-        const saved = JSON.parse(sessionStorage.getItem(DOCTOR_SESSION_KEY) || "[]");
-        if (!Array.isArray(saved)) return;
-        saved.forEach(item => {
-          if (!item || typeof item.consultationId !== "string" || !/^[0-9a-f-]{36}$/i.test(item.consultationId)) return;
-          const code = typeof item.accessCode === "string" && /^KG-[A-Z2-7]{4}(?:-[A-Z2-7]{4}){3}$/.test(item.accessCode) ? item.accessCode : "";
-          appointments.set(item.consultationId, {
-            consultationId: item.consultationId,
-            accessCode: code,
-            startsAt: item.startsAt,
-            expiresAt: item.expiresAt,
-            flowVersion: 2,
-            inviteUsed: false,
-            patientState: "none",
-            hostReady: false
-          });
-        });
-      } catch (_) {
-        try { sessionStorage.removeItem(DOCTOR_SESSION_KEY); } catch (_) {}
-      }
-      renderDashboard();
-    }
+    // Access codes are deliberately kept in memory only. They are not written to
+    // sessionStorage/localStorage; after a reload an unused code can be replaced.
     function element(tag, className, text) {
       const node = document.createElement(tag);
       if (className) node.className = className;
@@ -633,8 +607,11 @@ if (document.body?.dataset.tcPage === "doctor") {
         }
 
         const controls = element("div", "kg-appointment-actions");
-        if (item.accessCode) addAction(controls, "Copy code", "copy-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
-        addAction(controls, "Open patient page", "open-lobby", item.consultationId, "kg-button kg-button-secondary kg-button-small");
+        if (item.accessCode) {
+          addAction(controls, "Copy code", "copy-code", item.consultationId, "kg-button kg-button-secondary kg-button-small");
+          addAction(controls, "Copy guardian message", "copy-message", item.consultationId, "kg-button kg-button-secondary kg-button-small");
+        }
+        addAction(controls, "Open guardian portal", "open-lobby", item.consultationId, "kg-button kg-button-secondary kg-button-small");
         addAction(controls, zoomConsultationId === item.consultationId ? "Doctor connected" : "Join as doctor", "join", item.consultationId, "kg-button kg-button-small", Boolean(zoomCall && zoomConsultationId !== item.consultationId));
         card.append(controls);
       }
@@ -647,17 +624,31 @@ if (document.body?.dataset.tcPage === "doctor") {
     function renderDashboard() {
       const items = [...appointments.values()].sort((a, b) => Date.parse(a.startsAt || 0) - Date.parse(b.startsAt || 0));
       const waiting = items.filter(item => item.patientState === "waiting").length;
+      const admitted = items.filter(item => item.patientState === "admitted").length;
       activeCount.textContent = String(items.length);
       waitingCount.textContent = String(waiting);
+      admittedCount.textContent = String(admitted);
       dashboardSummary.textContent = items.length
-        ? `${items.length} active · ${waiting} waiting.`
+        ? `${items.length} active · ${waiting} waiting · ${admitted} admitted.`
         : "No active appointments.";
-      if (!items.length) {
-        appointmentsList.replaceChildren(element("div", "kg-empty-state", "No active appointments. Create one above."));
+
+      const filter = filterSelect.value;
+      const visible = items.filter(item => {
+        if (filter === "waiting") return item.patientState === "waiting";
+        if (filter === "admitted") return item.patientState === "admitted";
+        if (filter === "pending") return item.patientState !== "waiting" && item.patientState !== "admitted";
+        return true;
+      });
+
+      if (!visible.length) {
+        const message = !items.length
+          ? "No active appointments. Create one above."
+          : "No appointments match this filter.";
+        appointmentsList.replaceChildren(element("div", "kg-empty-state", message));
         return;
       }
       const fragment = document.createDocumentFragment();
-      items.forEach(item => fragment.append(renderAppointment(item)));
+      visible.forEach(item => fragment.append(renderAppointment(item)));
       appointmentsList.replaceChildren(fragment);
     }
     function stopPolling() {
@@ -699,7 +690,6 @@ if (document.body?.dataset.tcPage === "doctor") {
             appointments.delete(id);
           }
         }
-        saveAppointments();
         renderDashboard();
         if (!silent) status("Appointments refreshed.", "success");
         startPolling();
@@ -750,8 +740,13 @@ if (document.body?.dataset.tcPage === "doctor") {
       }
       stopHostHeartbeat();
       if (item) item.hostReady = false;
-      renderDashboard();
       post("/api/clinic/host-ready", { consultationId, connected: false }).catch(() => {});
+      if (state === "Closed") {
+        zoomCall = null;
+        zoomConsultationId = "";
+        meetingShell.classList.add("kg-hidden");
+      }
+      renderDashboard();
     }
 
     // Default appointment time is local, rounded up to the next five minutes.
@@ -802,7 +797,6 @@ if (document.body?.dataset.tcPage === "doctor") {
           patientState: "none",
           hostReady: false
         });
-        saveAppointments();
         renderDashboard();
         document.getElementById("zoom-passcode").value = "";
         document.getElementById("whatsapp-url").value = "";
@@ -819,6 +813,43 @@ if (document.body?.dataset.tcPage === "doctor") {
     });
 
     refreshButton.addEventListener("click", () => refreshDashboard(false));
+    filterSelect.addEventListener("change", renderDashboard);
+
+    lockButton.addEventListener("click", () => {
+      if (zoomCall) {
+        status("Leave the live Zoom meeting before locking the clinic console. This avoids interrupting an active consultation unexpectedly.", "error");
+        return;
+      }
+      stopPolling();
+      clinicKey = "";
+      keyInput.value = "";
+      appointments.clear();
+      renderDashboard();
+      status("Clinic console locked. Re-enter the clinic access key to load appointments.", "success");
+    });
+
+    leaveMeetingButton.addEventListener("click", async () => {
+      if (!zoomCall || !zoomConsultationId) return;
+      const consultationId = zoomConsultationId;
+      leaveMeetingButton.disabled = true;
+      try {
+        await zoomCall.leave();
+        await post("/api/clinic/host-ready", { consultationId, connected: false }).catch(() => {});
+        const item = appointments.get(consultationId);
+        if (item) item.hostReady = false;
+        stopHostHeartbeat();
+        zoomCall = null;
+        zoomConsultationId = "";
+        meetingShell.classList.add("kg-hidden");
+        renderDashboard();
+        status("You left Zoom. The appointment remains active; rejoin before admitting a guardian.", "info");
+      } catch (error) {
+        status(error.message || "Unable to leave the Zoom meeting cleanly.", "error");
+      } finally {
+        leaveMeetingButton.disabled = false;
+      }
+    });
+
     keyInput.addEventListener("change", () => {
       if (validClinicKey(keyInput.value.trim())) {
         clinicKey = keyInput.value.trim();
@@ -835,15 +866,24 @@ if (document.body?.dataset.tcPage === "doctor") {
       if (!item) return;
       if (!validClinicKey(currentClinicKey())) return status("Enter the clinic access key before using dashboard controls.", "error");
       if (action === "copy-code") {
-        if (!item.accessCode) return status("The access code is not available in this browser tab. Generate a replacement if it has not been used.", "error");
+        if (!item.accessCode) return status("The access code is unavailable in this tab. Generate a replacement if it has not been used.", "error");
         try {
           await navigator.clipboard.writeText(item.accessCode);
           status("Access code copied. Share it only with the intended guardian.", "success");
         } catch (_) { status("Clipboard access was blocked. Select and copy the code from the appointment card.", "error"); }
         return;
       }
+      if (action === "copy-message") {
+        if (!item.accessCode) return status("The access code is no longer available in this tab. Generate a replacement first.", "error");
+        const message = `KidsGastro video consultation\nOpen the guardian portal: ${location.origin}/consultation/\nEnter this one-time access code: ${item.accessCode}\nPlease share this code only with the booked parent or guardian.`;
+        try {
+          await navigator.clipboard.writeText(message);
+          status("Guardian instructions copied. Send them only to the booked guardian.", "success");
+        } catch (_) { status("Clipboard access was blocked. Copy the code and portal link separately.", "error"); }
+        return;
+      }
       if (action === "open-lobby") {
-        window.open(`${location.origin}/teleconsultation.html`, "_blank", "noopener,noreferrer");
+        window.open(`${location.origin}/consultation/`, "_blank", "noopener,noreferrer");
         return;
       }
       button.disabled = true;
@@ -851,8 +891,7 @@ if (document.body?.dataset.tcPage === "doctor") {
         if (action === "rotate-code") {
           const result = await post("/api/clinic/rotate-code", { consultationId });
           item.accessCode = result.accessCode;
-          saveAppointments();
-          status("A replacement access code was generated. The previous code is now invalid.", "success");
+            status("A replacement access code was generated. The previous code is now invalid.", "success");
         } else if (action === "join") {
           if (zoomCall && zoomConsultationId !== consultationId) throw new Error("End the currently connected consultation before joining another Zoom meeting in this clinic console.");
           if (zoomCall && zoomConsultationId === consultationId) return status("The doctor is already connected to this Zoom meeting.");
@@ -864,7 +903,7 @@ if (document.body?.dataset.tcPage === "doctor") {
             meetingData,
             document.getElementById("doctor-zoom-root"),
             {
-              leaveUrl: `${location.origin}/teleconsultation-doctor.html?left=1`,
+              leaveUrl: `${location.origin}/clinic/?left=1`,
               onConnectionChange: state => handleHostConnectionChange(consultationId, state)
             }
           );
@@ -902,8 +941,7 @@ if (document.body?.dataset.tcPage === "doctor") {
             meetingShell.classList.add("kg-hidden");
           }
           appointments.delete(consultationId);
-          saveAppointments();
-          status("Consultation closed. The access code and patient session have been revoked.", "success");
+            status("Consultation closed. The access code and patient session have been revoked.", "success");
         }
         await refreshDashboard(true);
       } catch (error) {
@@ -913,13 +951,15 @@ if (document.body?.dataset.tcPage === "doctor") {
       }
     });
 
-    restoreAppointments();
+    renderDashboard();
+    try { sessionStorage.removeItem("kg_tc_doctor_appointments_v2"); } catch (_) {}
     window.addEventListener("pagehide", () => {
       stopPolling();
       stopHostHeartbeat();
-      // The clinic key is memory-only; appointment codes stay only in this tab's sessionStorage.
       clinicKey = "";
       keyInput.value = "";
+      appointments.clear();
+      appointmentsList.replaceChildren(element("div", "kg-empty-state", "Clinic console closed."));
     });
   })();
 }
