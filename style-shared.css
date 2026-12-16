@@ -776,7 +776,7 @@ body.kg-whatsapp-transition-active { overflow:hidden; }
   overscroll-behavior:contain;
 }
 .kg-patient-question-dialog::backdrop { background:rgba(4,24,48,.62); }
-.patient-question-panel { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px) clamp(20px,4vw,34px) 112px; }
+.patient-question-panel { flex:1 1 auto; min-height:0; max-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:clamp(20px,4vw,34px); }
 .kg-patient-question-dialog.kg-question-submitted .patient-question-panel { padding-bottom:clamp(20px,4vw,34px); }
 .patient-question-panel .booking-head { align-items:flex-start; margin-bottom:8px; }
 .patient-question-panel .booking-head h2 { max-width:calc(100% - 58px); font-size:clamp(1.25rem,3vw,1.65rem); }

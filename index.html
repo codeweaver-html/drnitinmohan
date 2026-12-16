@@ -3,13 +3,21 @@
 <head>
   <meta charset="utf-8">
   <script>document.documentElement.classList.add("kg-site-pending");</script>
-    <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-G05Y857EP8"></script>
+    <!-- Google Analytics 4. Live-site only; keep local/offline previews private and offline. -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-G05Y857EP8');
+    (() => {
+      const host = location.hostname.toLowerCase();
+      if (location.protocol === 'file:' || host === 'localhost' || host === '127.0.0.1' || host === '::1') return;
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-G05Y857EP8';
+      document.head.append(tag);
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      window.gtag = window.gtag || gtag;
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-G05Y857EP8');
+    })();
   </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#005EB8">
@@ -45,11 +53,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preload" as="script" href="/script-shared.js?v=20261216-disclaimer-summary-hide-1"> 
+  <link rel="preload" as="script" href="/script-shared.js?v=20261216-question-scroll-badge-close-2"> 
   <link rel="icon" href="/assets/kidsgastro-logo.webp?v=20261122" type="image/webp">
   <link rel="apple-touch-icon" href="/assets/kidsgastro-logo.webp">
   <link rel="preload" as="image" href="/assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/style-shared.css?v=20261216-disclaimer-summary-hide-1">
+  <link rel="stylesheet" href="/style-shared.css?v=20261216-question-scroll-badge-close-2">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -427,6 +435,17 @@
     }
   };
 
+  const getDestinationPage = (anchor) => {
+    try {
+      const parsed = new URL(anchor.href, location.href);
+      if (parsed.origin !== location.origin) return undefined;
+      const slug = parsed.pathname.replace(/^\/+|\/+$/g, '').replace(/\.html$/i, '');
+      return slug || 'home';
+    } catch (_) {
+      return undefined;
+    }
+  };
+
   const buttonName = (button) => {
     if (button.id === 'patient-question-trigger') return 'patient_question_open';
     if (button.id === 'patient-question-submit') return 'patient_question_submit';
@@ -485,7 +504,12 @@
 
     const category = getLinkCategory(anchor);
     const area = getArea(anchor);
-    send('kg_link_click', { link_category: category, link_area: area });
+    const destination = getDestinationPage(anchor);
+    send('kg_link_click', {
+      link_category: category,
+      link_area: area,
+      ...(destination ? { destination_page: destination } : {})
+    });
 
     if (anchor.matches('.appointment-option-rezeptrx')) {
       send('kg_booking_method_select', { booking_method: 'rezeptrx' });
@@ -501,9 +525,17 @@
       send('kg_clinic_map_click', { map_provider: 'google_maps' });
     }
     if (anchor.closest('#site-header-mount')) {
-      send('kg_navigation_click', { navigation_area: 'header', destination_category: category });
+      send('kg_navigation_click', {
+        navigation_area: 'header',
+        destination_category: category,
+        ...(destination ? { destination_page: destination } : {})
+      });
     } else if (anchor.closest('#site-footer-mount')) {
-      send('kg_navigation_click', { navigation_area: 'footer', destination_category: category });
+      send('kg_navigation_click', {
+        navigation_area: 'footer',
+        destination_category: category,
+        ...(destination ? { destination_page: destination } : {})
+      });
     }
   }, true);
 
@@ -686,7 +718,7 @@
   })();
   </script>
 
-  <script src="/script-shared.js?v=20261216-disclaimer-summary-hide-1" defer></script>
+  <script src="/script-shared.js?v=20261216-question-scroll-badge-close-2" defer></script>
 
 </body>
 </html>

@@ -36,9 +36,9 @@ const SITE_CONFIG = {
     { label: "FAQs", path: "/faqs/" },
     { label: "Blog", path: "/blog/" },
     { label: "Publication", path: "/publications/" },
-    { label: "Patient Experience", path: "/patient-experience/" },
     { label: "Gallery", path: "/gallery/" },
-    { label: "Contact Us", path: "/contact/" }
+    { label: "Contact Us", path: "/contact/" },
+    { label: "Patient Experience", path: "/patient-experience/" }
   ],
   content: {
     announcement: "OFFLINE APPOINTMENTS AVAILABLE RIGHT NOW. CLICK THE APPOINTMENT BUTTON BELOW TO PROCEED.",
@@ -102,6 +102,197 @@ const SITE_CONFIG = {
   const cachedSiteControls = readCachedSiteControls();
   const siteControlsRequest = startSiteControlsRequest();
   const feature = name => SITE_CONFIG.features[name] !== false;
+
+  /* ===== BLOCK: GOOGLE_ANALYTICS ===== */
+  const GA4_MEASUREMENT_ID = "G-G05Y857EP8";
+
+  function ensureGoogleAnalytics() {
+    const host = String(location.hostname || "").toLowerCase();
+    if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
+
+    const tagScriptPresent = Array.from(document.scripts).some(script =>
+      script.src && script.src.includes("googletagmanager.com/gtag/js") &&
+      script.src.includes(GA4_MEASUREMENT_ID)
+    );
+
+    if (tagScriptPresent && typeof window.gtag === "function") {
+      window.__kgGa4Configured = true;
+      return;
+    }
+
+    window.dataLayer = window.dataLayer || [];
+    if (typeof window.gtag !== "function") {
+      window.gtag = function () { window.dataLayer.push(arguments); };
+    }
+
+    if (!window.__kgGa4Configured) {
+      window.gtag("js", new Date());
+      window.gtag("config", GA4_MEASUREMENT_ID);
+      window.__kgGa4Configured = true;
+    }
+
+    if (!tagScriptPresent) {
+      const tag = document.createElement("script");
+      tag.async = true;
+      tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`;
+      (document.head || document.documentElement).append(tag);
+    }
+  }
+
+  function trackAnalytics(eventName, parameters = {}) {
+    const host = String(location.hostname || "").toLowerCase();
+    if (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1" || host === "::1") return;
+    if (typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, {
+      page_type: String(body?.dataset?.sitePage || "other"),
+      ...parameters
+    });
+  }
+
+  window.KGAnalytics = window.KGAnalytics || Object.freeze({ track: trackAnalytics });
+
+  function initSharedAnalyticsTracking() {
+    /* The homepage has a richer inline tracker. Avoid duplicate events there;
+       this shared layer adds equivalent basic coverage to the subsites. */
+    if (String(body?.dataset?.sitePage || "other").toLowerCase() === "home") return;
+
+    const getArea = element => {
+      if (element.closest("#kg-rb-booking-dialog, #booking-form")) return "booking_form";
+      if (element.closest("#kg-patient-question-dialog")) return "contact_dialog";
+      if (element.closest("#site-header-mount")) return "site_header";
+      if (element.closest("#site-footer-mount")) return "site_footer";
+      if (element.closest("#image-viewer")) return "image_viewer";
+      if (element.closest("nav")) return "navigation";
+      if (element.closest("main")) return "page_content";
+      return "site_element";
+    };
+
+    const hostCategory = hostname => {
+      const host = String(hostname || "").toLowerCase();
+      if (host === location.hostname.toLowerCase()) return "internal";
+      if (host.includes("instagram.com")) return "instagram";
+      if (host.includes("linkedin.com")) return "linkedin";
+      if (host.includes("scholar.google.com")) return "google_scholar";
+      if (host.includes("rezeptrx.com")) return "rezeptrx";
+      if (host === "wa.me" || host.includes("whatsapp.com")) return "whatsapp";
+      if (host.includes("maps.google.") || host.includes("goo.gl/maps")) return "google_maps";
+      if (host.includes("google.")) return "google_information";
+      return "other_external";
+    };
+
+    const linkCategory = anchor => {
+      const href = anchor.getAttribute("href") || "";
+      if (href.startsWith("#")) return "in_page_anchor";
+      if (/^tel:/i.test(href)) return "telephone";
+      if (/^mailto:/i.test(href)) return "email";
+      try {
+        const parsed = new URL(href, location.href);
+        return parsed.origin === location.origin
+          ? "internal_navigation"
+          : hostCategory(parsed.hostname);
+      } catch (_) {
+        return "other_link";
+      }
+    };
+
+    const destinationPage = anchor => {
+      try {
+        const parsed = new URL(anchor.href, location.href);
+        if (parsed.origin !== location.origin) return undefined;
+        const slug = parsed.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/i, "");
+        return slug || "home";
+      } catch (_) {
+        return undefined;
+      }
+    };
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest?.("button");
+      if (button) {
+        const buttonName = button.id || button.classList[0] || "unnamed_button";
+        trackAnalytics("kg_button_click", {
+          button_name: buttonName,
+          button_area: getArea(button)
+        });
+        if (button.matches("[data-open-booking]")) {
+          trackAnalytics("kg_booking_method_select", { booking_method: "whatsapp" });
+        }
+        if (button.id === "floating-booking") {
+          trackAnalytics("kg_booking_cta_click", { placement: "floating" });
+        }
+      }
+
+      const anchor = event.target.closest?.("a[href]");
+      if (!anchor) return;
+      const category = linkCategory(anchor);
+      const area = getArea(anchor);
+      const destination = destinationPage(anchor);
+      trackAnalytics("kg_link_click", {
+        link_category: category,
+        link_area: area,
+        ...(destination ? { destination_page: destination } : {})
+      });
+
+      if (anchor.closest("#site-header-mount")) {
+        trackAnalytics("kg_navigation_click", {
+          navigation_area: "header",
+          destination_category: category,
+          ...(destination ? { destination_page: destination } : {})
+        });
+      } else if (anchor.closest("#site-footer-mount")) {
+        trackAnalytics("kg_navigation_click", {
+          navigation_area: "footer",
+          destination_category: category,
+          ...(destination ? { destination_page: destination } : {})
+        });
+      }
+
+      if (anchor.closest(".social-links")) {
+        let platform = "other_external";
+        try { platform = hostCategory(new URL(anchor.href, location.href).hostname); } catch (_) {}
+        trackAnalytics("kg_social_click", { platform });
+      }
+      if (anchor.matches(".video-card")) {
+        const cards = Array.from(document.querySelectorAll(".video-card"));
+        trackAnalytics("kg_video_click", {
+          video_position: cards.indexOf(anchor) + 1,
+          content_platform: "instagram"
+        });
+      }
+      if (anchor.closest(".kg-rb-clinic-map-actions, .clinic-map")) {
+        trackAnalytics("kg_clinic_map_click", { map_provider: "google_maps" });
+      }
+    }, true);
+
+    const scrollMilestones = [25, 50, 75, 90, 100];
+    const sentMilestones = new Set();
+    let scrollCheckQueued = false;
+    const checkScrollDepth = () => {
+      scrollCheckQueued = false;
+      const doc = document.documentElement;
+      const scrollableHeight = Math.max(0, doc.scrollHeight - window.innerHeight);
+      const currentScroll = Math.max(window.scrollY || 0, doc.scrollTop || 0);
+      const percent = scrollableHeight === 0
+        ? 100
+        : Math.min(100, Math.round((currentScroll / scrollableHeight) * 100));
+      for (const milestone of scrollMilestones) {
+        if (percent >= milestone && !sentMilestones.has(milestone)) {
+          sentMilestones.add(milestone);
+          trackAnalytics("kg_scroll_depth", { percent_scrolled: milestone });
+        }
+      }
+    };
+    const queueScrollCheck = () => {
+      if (scrollCheckQueued) return;
+      scrollCheckQueued = true;
+      window.requestAnimationFrame(checkScrollDepth);
+    };
+    window.addEventListener("scroll", queueScrollCheck, { passive: true });
+    window.addEventListener("resize", queueScrollCheck, { passive: true });
+    window.addEventListener("load", queueScrollCheck, { once: true });
+    queueScrollCheck();
+  }
+  /* ===== END BLOCK: GOOGLE_ANALYTICS ===== */
   const EXISTING_HTML_PAGES = new Set([
     "404", "about", "admin", "blog", "contact", "faqs", "gallery", "index",
     "patient-experience", "publications", "services", "treatments", "updates"
@@ -179,29 +370,35 @@ const SITE_CONFIG = {
 
     let badgeToggle = null;
 
+    const isOpen = element => Boolean(
+      element && (element.open || element.hasAttribute("open"))
+    );
+
     const getActiveCaptchaDialog = () => {
       const questionDialog = document.getElementById("kg-patient-question-dialog");
-      if (questionDialog && (questionDialog.open || questionDialog.hasAttribute("open"))) return questionDialog;
+      if (isOpen(questionDialog)) return questionDialog;
       const bookingDialog = document.getElementById("kg-rb-booking-dialog");
-      if (bookingDialog && (bookingDialog.open || bookingDialog.hasAttribute("open"))) return bookingDialog;
+      if (isOpen(bookingDialog)) return bookingDialog;
       return null;
     };
 
-    const dockCaptchaElement = (element, dialog, isToggle = false) => {
+    const dockCaptchaElement = (element, isToggle = false) => {
       if (!element) return;
-      /* Keep Google's badge and its accessible tap target outside both dialogs.
-         They stay fixed to the viewport edge, so they never consume form space. */
+      /* Keep Google's badge and its accessible tap target at the viewport edge,
+         outside the dialog so they never consume form space. */
       if (element.parentElement !== document.body) document.body.append(element);
       element.classList.remove("kg-recaptcha-in-dialog");
 
-      const position = "fixed";
-      const bottom = "14px";
-      const zIndex = isToggle ? "1000004" : "1000003";
-      if (element.style.position !== position) element.style.position = position;
-      if (element.style.bottom !== bottom) element.style.bottom = bottom;
-      if (element.style.top !== "auto") element.style.top = "auto";
-      if (element.style.left !== "auto") element.style.left = "auto";
-      if (element.style.zIndex !== zIndex) element.style.zIndex = zIndex;
+      const desired = {
+        position: "fixed",
+        bottom: "14px",
+        top: "auto",
+        left: "auto",
+        zIndex: isToggle ? "1000004" : "1000003"
+      };
+      for (const [property, value] of Object.entries(desired)) {
+        if (element.style[property] !== value) element.style[property] = value;
+      }
     };
 
     const setBadgeExpanded = (badge, expanded) => {
@@ -230,43 +427,51 @@ const SITE_CONFIG = {
       badgeToggle.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const badge = document.querySelector(".grecaptcha-badge");
-        if (!badge || hasVisibleCaptchaChallenge()) return;
-        setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
+        const activeDialog = getActiveCaptchaDialog();
+        if (!activeDialog || hasVisibleCaptchaChallenge()) return;
+        const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
+        const visibleBadge = badges.find(badge => window.getComputedStyle(badge).visibility !== "hidden");
+        if (!visibleBadge) return;
+        const expand = visibleBadge.dataset.kgExpanded !== "true";
+        badges.forEach(badge => setBadgeExpanded(badge, expand));
       });
       document.body.append(badgeToggle);
     };
 
     const syncBadge = () => {
-      const badge = document.querySelector(".grecaptcha-badge");
-      if (!badge) {
+      const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
+      if (!badges.length) {
         if (badgeToggle) badgeToggle.hidden = true;
         return;
       }
 
       ensureBadgeToggle();
       const activeDialog = getActiveCaptchaDialog();
-      dockCaptchaElement(badge, activeDialog);
-      dockCaptchaElement(badgeToggle, activeDialog, true);
+      const visible = Boolean(activeDialog);
 
-      /* Keep Google's badge visible only while one of the protected forms is
-         open. Reopening either form restores the same Google-rendered badge. */
-      /* Do not write an unchanged inline style here. This function is called
-         by a MutationObserver watching style changes; an unconditional write
-         would retrigger the observer continuously and freeze the page. */
-      const desiredVisibility = activeDialog ? "visible" : "hidden";
-      if (badge.style.visibility !== desiredVisibility) {
-        badge.style.visibility = desiredVisibility;
-      }
-      const desiredAriaHidden = String(!activeDialog);
-      if (badge.getAttribute("aria-hidden") !== desiredAriaHidden) {
-        badge.setAttribute("aria-hidden", desiredAriaHidden);
-      }
-      setBadgeExpanded(badge, Boolean(activeDialog && badge.dataset.kgExpanded === "true"));
-      const style = window.getComputedStyle(badge);
-      const rect = badge.getBoundingClientRect();
-      badgeToggle.hidden = !activeDialog || style.display === "none" ||
-        style.visibility === "hidden" || rect.height === 0 || hasVisibleCaptchaChallenge();
+      /* Google can create a separate badge for each rendered widget. Apply the
+         active-form state to every badge, not just the first one, so the booking
+         widget cannot leave a stale badge visible after its dialog closes. */
+      badges.forEach(badge => {
+        dockCaptchaElement(badge);
+        const desiredVisibility = visible ? "visible" : "hidden";
+        if (badge.style.visibility !== desiredVisibility) {
+          badge.style.visibility = desiredVisibility;
+        }
+        const desiredAriaHidden = String(!visible);
+        if (badge.getAttribute("aria-hidden") !== desiredAriaHidden) {
+          badge.setAttribute("aria-hidden", desiredAriaHidden);
+        }
+        setBadgeExpanded(badge, Boolean(visible && badge.dataset.kgExpanded === "true"));
+      });
+
+      dockCaptchaElement(badgeToggle, true);
+      const anyVisibleBadge = badges.some(badge => {
+        const style = window.getComputedStyle(badge);
+        const rect = badge.getBoundingClientRect();
+        return style.display !== "none" && style.visibility !== "hidden" && rect.height > 0;
+      });
+      badgeToggle.hidden = !visible || !anyVisibleBadge || hasVisibleCaptchaChallenge();
     };
 
     window.KGRecaptchaBadgeSync = syncBadge;
@@ -277,18 +482,18 @@ const SITE_CONFIG = {
         childList: true,
         subtree: true,
         attributes: true,
-        /* Dialog open/close changes are observed; inline style changes are
-           deliberately excluded because this routine also adjusts badge styles. */
-        attributeFilter: ["open"]
+        /* Values are written conditionally, so watching Google's style changes
+           is safe and catches it restoring visibility after a form has closed. */
+        attributeFilter: ["open", "style", "class"]
       });
     }
 
     document.addEventListener("click", event => {
-      const badge = document.querySelector(".grecaptcha-badge");
-      if (!badge || badge.dataset.kgExpanded !== "true" || hasVisibleCaptchaChallenge()) return;
+      const badges = Array.from(document.querySelectorAll(".grecaptcha-badge"));
+      if (!badges.some(badge => badge.dataset.kgExpanded === "true") || hasVisibleCaptchaChallenge()) return;
       if (event.target.closest && event.target.closest(".kg-recaptcha-badge-toggle")) return;
-      if (badge.contains(event.target)) return;
-      setBadgeExpanded(badge, false);
+      if (badges.some(badge => badge.contains(event.target))) return;
+      badges.forEach(badge => setBadgeExpanded(badge, false));
     }, true);
   }
 
@@ -344,7 +549,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-recaptcha-edge-badge-3`;
+      link.href = `${asset("style-shared.css")}?v=20261216-question-scroll-badge-close-2`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -1527,6 +1732,7 @@ const SITE_CONFIG = {
       syncFloatingBookingVisibility();
       trigger.setAttribute("aria-expanded", "false");
       window.KGRecaptchaBadgeSync?.();
+      window.requestAnimationFrame(() => window.KGRecaptchaBadgeSync?.());
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -1827,9 +2033,11 @@ const SITE_CONFIG = {
            once it succeeds, without adding a fixed delay to the transition. */
         try { sessionStorage.removeItem(BOOKING_DRAFT_KEY); } catch (_) {}
         whatsappNavigationStarted = true;
+        window.KGAnalytics?.track("kg_booking_whatsapp_handoff", { handoff_status: "verified" });
         window.location.assign(waUrl);
       } catch (reason) {
         if (thisAttempt === attemptId && (!reason || reason.name !== "AbortError")) {
+          window.KGAnalytics?.track("kg_booking_handoff_error", { error_stage: "verification_or_handoff" });
           handoffInProgress = false;
           hideWhatsAppTransition();
           if (!isDialogOpen()) showBookingDialog();
@@ -3374,6 +3582,7 @@ const SITE_CONFIG = {
       trigger.setAttribute("aria-expanded", "false");
       syncWhatsAppFloatForDialogs();
       window.KGRecaptchaBadgeSync?.();
+      window.requestAnimationFrame(() => window.KGRecaptchaBadgeSync?.());
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
@@ -3576,9 +3785,11 @@ const SITE_CONFIG = {
         form.hidden = true;
         success.hidden = false;
         dialog.classList.add("kg-question-submitted");
+        window.KGAnalytics?.track("kg_contact_form_success", { form_result: "accepted" });
         success.focus({ preventScroll: true });
       } catch (problem) {
         if (thisAttempt === submissionAttempt && isQuestionDialogOpen() && problem?.name !== "AbortError") {
+          window.KGAnalytics?.track("kg_contact_form_error", { error_stage: "submission" });
           showQuestionError(problem?.message || "Something went wrong while submitting your question. Please try again.");
           error.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
@@ -3610,6 +3821,7 @@ const SITE_CONFIG = {
       const subject = encodeURIComponent("Newsletter subscription request");
       const bodyText = encodeURIComponent("Please add this email address to the clinic newsletter list: " + email);
       if (status) status.textContent = "Your email app will open with a subscription request for you to review and send.";
+      window.KGAnalytics?.track("kg_newsletter_email_draft_open", { request_method: "email" });
       location.href = `mailto:${SITE_CONFIG.contact.email}?subject=${subject}&body=${bodyText}`;
     });
   }
@@ -3696,6 +3908,8 @@ const SITE_CONFIG = {
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 
   /* ===== BLOCK: BOOTSTRAP ===== */
+  ensureGoogleAnalytics();
+  initSharedAnalyticsTracking();
   ensureSharedAssets();
   ensureSharedShell();
   initHeaderFooter();
