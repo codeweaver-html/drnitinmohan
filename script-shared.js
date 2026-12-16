@@ -123,6 +123,130 @@ const SITE_CONFIG = {
   const safeText = value => String(value == null ? "" : value);
   const escapeHtml = value => safeText(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch]));
 
+
+  let recaptchaApiLoading = null;
+
+  function loadRecaptchaApi() {
+    if (window.grecaptcha && typeof window.grecaptcha.ready === "function") {
+      return new Promise(resolve => window.grecaptcha.ready(resolve));
+    }
+    if (recaptchaApiLoading) return recaptchaApiLoading;
+
+    recaptchaApiLoading = new Promise((resolve, reject) => {
+      const handleLoad = () => {
+        if (!window.grecaptcha || typeof window.grecaptcha.ready !== "function") {
+          reject(new Error("Google reCAPTCHA is unavailable. Refresh the page and try again."));
+          return;
+        }
+        window.grecaptcha.ready(resolve);
+      };
+      const handleError = () => reject(new Error(
+        "Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker."
+      ));
+      let apiScript = document.querySelector('script[src*="google.com/recaptcha/api.js"]');
+      if (apiScript) {
+        apiScript.addEventListener("load", handleLoad, { once: true });
+        apiScript.addEventListener("error", handleError, { once: true });
+        return;
+      }
+      apiScript = document.createElement("script");
+      apiScript.src = "https://www.google.com/recaptcha/api.js?render=explicit";
+      apiScript.async = true;
+      apiScript.defer = true;
+      apiScript.addEventListener("load", handleLoad, { once: true });
+      apiScript.addEventListener("error", handleError, { once: true });
+      document.head.append(apiScript);
+    }).catch(error => {
+      recaptchaApiLoading = null;
+      throw error;
+    });
+
+    return recaptchaApiLoading;
+  }
+
+  function hasVisibleCaptchaChallenge() {
+    return Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
+      const rect = frame.getBoundingClientRect();
+      const style = window.getComputedStyle(frame);
+      return style.display !== "none" && style.visibility !== "hidden" &&
+        rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
+    });
+  }
+
+  function installRecaptchaBadgeDismissal() {
+    if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
+    document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
+
+    let badgeToggle = null;
+
+    const setBadgeExpanded = (badge, expanded) => {
+      if (!badge) return;
+      badge.dataset.kgExpanded = String(expanded);
+      if (badge.style.width !== "256px") badge.style.width = "256px";
+      const right = expanded ? "0px" : "-186px";
+      if (badge.style.right !== right) badge.style.right = right;
+      const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
+      if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
+      if (badgeToggle) {
+        badgeToggle.setAttribute("aria-expanded", String(expanded));
+        badgeToggle.setAttribute("aria-label", expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge");
+        badgeToggle.title = expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge";
+      }
+    };
+
+    const ensureBadgeToggle = () => {
+      if (badgeToggle && badgeToggle.isConnected) return;
+      badgeToggle = document.createElement("button");
+      badgeToggle.type = "button";
+      badgeToggle.className = "kg-recaptcha-badge-toggle";
+      badgeToggle.setAttribute("aria-label", "Expand reCAPTCHA badge");
+      badgeToggle.setAttribute("aria-expanded", "false");
+      badgeToggle.title = "Expand reCAPTCHA badge";
+      badgeToggle.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const badge = document.querySelector(".grecaptcha-badge");
+        if (!badge || hasVisibleCaptchaChallenge()) return;
+        setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
+      });
+      document.body.append(badgeToggle);
+    };
+
+    const syncBadge = () => {
+      const badge = document.querySelector(".grecaptcha-badge");
+      if (!badge) {
+        if (badgeToggle) badgeToggle.hidden = true;
+        return;
+      }
+
+      ensureBadgeToggle();
+      setBadgeExpanded(badge, badge.dataset.kgExpanded === "true");
+      const style = window.getComputedStyle(badge);
+      const rect = badge.getBoundingClientRect();
+      badgeToggle.hidden = style.display === "none" || style.visibility === "hidden" ||
+        rect.height === 0 || hasVisibleCaptchaChallenge();
+    };
+
+    syncBadge();
+    if (window.MutationObserver && document.body) {
+      const observer = new MutationObserver(syncBadge);
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["style", "class"]
+      });
+    }
+
+    document.addEventListener("click", event => {
+      const badge = document.querySelector(".grecaptcha-badge");
+      if (!badge || badge.dataset.kgExpanded !== "true" || hasVisibleCaptchaChallenge()) return;
+      if (event.target.closest && event.target.closest(".kg-recaptcha-badge-toggle")) return;
+      if (badge.contains(event.target)) return;
+      setBadgeExpanded(badge, false);
+    }, true);
+  }
+
   function syncHeroCtaExpansion() {
     const heroCopy = document.querySelector(".home-hero-copy");
     if (!heroCopy) return;
@@ -159,7 +283,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-cta-question-3`;
+      link.href = `${asset("style-shared.css")}?v=20261216-required-field-markers-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -642,10 +766,10 @@ const SITE_CONFIG = {
       <form id="booking-form" class="booking-form" novalidate autocomplete="on">
         <div class="booking-head"><h2 id="kg-rb-booking-heading">Enter details</h2><button type="button" class="dialog-close" data-close-booking aria-label="Close appointment form">×</button></div>
         <div class="booking-fields">
-          <label>Patient name<input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
-          <label>Patient age<input id="booking-patient-age" name="patientAge" type="text" autocomplete="on" maxlength="60" required></label>
+          <label><span>Patient name <span class="required-asterisk" aria-hidden="true">*</span></span><input id="booking-patient-name" name="patientName" type="text" autocomplete="name" required></label>
+          <label><span>Patient age <span class="required-asterisk" aria-hidden="true">*</span></span><input id="booking-patient-age" name="patientAge" type="text" autocomplete="on" maxlength="60" required></label>
           <div class="booking-date-label" id="booking-date-picker" role="group" aria-labelledby="booking-date-title" tabindex="-1">
-            <span class="booking-date-title" id="booking-date-title">Preferred date</span>
+            <span class="booking-date-title" id="booking-date-title">Preferred date <span class="required-asterisk" aria-hidden="true">*</span></span>
             <input id="booking-date" name="date" type="hidden" required>
             <div class="booking-date-control-wrap">
               <div class="booking-date-control">
@@ -658,7 +782,7 @@ const SITE_CONFIG = {
               <div id="booking-calendar" class="booking-calendar" role="group" aria-label="Appointment date calendar" hidden></div>
             </div>
           </div>
-          <label class="booking-time-field">Preferred time (30-minute slots)
+          <label class="booking-time-field"><span>Preferred time (30-minute slots) <span class="required-asterisk" aria-hidden="true">*</span></span>
             <input id="booking-time" name="time" type="hidden" required>
             <div id="booking-slot-grid" class="booking-slot-grid" role="group" tabindex="-1" aria-label="Available 30-minute appointment slots"></div>
             <div id="booking-slot-idle" class="booking-slot-idle" aria-hidden="true">${bookingLoaderSvg}</div>
@@ -944,13 +1068,6 @@ const SITE_CONFIG = {
 
     const bookedSlotsByWeekday = { 0:[660,750], 1:[540,1050], 2:[810,1020], 3:[570,1050], 4:[780,1020], 5:[540,1050], 6:[810,1020] };
     function isDialogOpen() { return Boolean(dialog.open || dialog.hasAttribute("open")); }
-    const hasVisibleCaptchaChallenge = () =>
-      Array.from(document.querySelectorAll('iframe[src*="/bframe"], iframe[title*="challenge"]')).some(frame => {
-        const rect = frame.getBoundingClientRect();
-        const style = window.getComputedStyle(frame);
-        return style.display !== "none" && style.visibility !== "hidden" &&
-          rect.width > 100 && rect.height > 100 && rect.bottom > 0 && rect.top < window.innerHeight;
-      });
 
     function showBookingDialog() {
       bookingBackdrop.hidden = false;
@@ -1503,137 +1620,39 @@ const SITE_CONFIG = {
       }
     }
 
-    function installRecaptchaBadgeDismissal() {
-      if (document.documentElement.dataset.kgRecaptchaBadgeDismissal === "true") return;
-      document.documentElement.dataset.kgRecaptchaBadgeDismissal = "true";
-
-      let badgeToggle = null;
-
-      const hasVisibleChallenge = hasVisibleCaptchaChallenge;
-
-      const setBadgeExpanded = (badge, expanded) => {
-        if (!badge) return;
-        badge.dataset.kgExpanded = String(expanded);
-        if (badge.style.width !== "256px") badge.style.width = "256px";
-        const right = expanded ? "0px" : "-186px";
-        if (badge.style.right !== right) badge.style.right = right;
-        const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
-        if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
-        if (badgeToggle) {
-          badgeToggle.setAttribute("aria-expanded", String(expanded));
-          badgeToggle.setAttribute("aria-label", expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge");
-          badgeToggle.title = expanded ? "Collapse reCAPTCHA badge" : "Expand reCAPTCHA badge";
-        }
-      };
-
-      const ensureBadgeToggle = () => {
-        if (badgeToggle && badgeToggle.isConnected) return;
-        badgeToggle = document.createElement("button");
-        badgeToggle.type = "button";
-        badgeToggle.className = "kg-recaptcha-badge-toggle";
-        badgeToggle.setAttribute("aria-label", "Expand reCAPTCHA badge");
-        badgeToggle.setAttribute("aria-expanded", "false");
-        badgeToggle.title = "Expand reCAPTCHA badge";
-        badgeToggle.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-          const badge = document.querySelector(".grecaptcha-badge");
-          if (!badge || hasVisibleChallenge()) return;
-          setBadgeExpanded(badge, badge.dataset.kgExpanded !== "true");
-        });
-        document.body.append(badgeToggle);
-      };
-
-      const syncBadge = () => {
-        const badge = document.querySelector(".grecaptcha-badge");
-        if (!badge) {
-          if (badgeToggle) badgeToggle.hidden = true;
-          return;
-        }
-
-        ensureBadgeToggle();
-        setBadgeExpanded(badge, badge.dataset.kgExpanded === "true");
-        const style = window.getComputedStyle(badge);
-        const rect = badge.getBoundingClientRect();
-        badgeToggle.hidden = style.display === "none" || style.visibility === "hidden" ||
-          rect.height === 0 || hasVisibleChallenge();
-      };
-
-      syncBadge();
-      if (window.MutationObserver && document.body) {
-        const observer = new MutationObserver(syncBadge);
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["style", "class"]
-        });
-      }
-
-      /* The badge's own tap target is the only control that expands it. Once open,
-         a tap anywhere outside the badge collapses it on both touch and desktop.
-         Keep it open while Google's full visual challenge is active. */
-      document.addEventListener("click", event => {
-        const badge = document.querySelector(".grecaptcha-badge");
-        if (!badge || badge.dataset.kgExpanded !== "true" || hasVisibleChallenge()) return;
-        if (event.target.closest && event.target.closest(".kg-recaptcha-badge-toggle")) return;
-        if (badge.contains(event.target)) return;
-        setBadgeExpanded(badge, false);
-      }, true);
-    }
-
     function ensureRecaptcha() {
       installRecaptchaBadgeDismissal();
       if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
       if (recaptchaLoading) return recaptchaLoading;
-      recaptchaLoading = new Promise((resolve, reject) => {
-        const render = () => {
-          if (!window.grecaptcha || typeof window.grecaptcha.ready !== "function") {
-            reject(new Error("Google reCAPTCHA is unavailable. Refresh the page and try again."));
-            return;
-          }
-          window.grecaptcha.ready(() => {
-            try {
-              const slot = dialog.querySelector("#recaptcha-slot");
-              recaptchaWidget = window.grecaptcha.render(slot, {
-                sitekey: SITE_CONFIG.contact.recaptchaSiteKey,
-                size: "invisible",
-                badge: "bottomright",
-                theme: "light",
-                callback: token => {
-                  recaptchaToken = token || "";
-                  error.textContent = "";
-                  if (recaptchaToken) settlePendingCaptcha(null, recaptchaToken);
-                },
-                "error-callback": () => {
-                  const problem = new Error("Google reCAPTCHA encountered a network or configuration error. Please try again.");
-                  if (isDialogOpen()) error.textContent = problem.message;
-                  settlePendingCaptcha(problem);
-                },
-                "expired-callback": () => {
-                  recaptchaToken = "";
-                  const problem = new Error("reCAPTCHA verification expired. Please submit again.");
-                  if (isDialogOpen()) error.textContent = problem.message;
-                  settlePendingCaptcha(problem);
-                }
-              });
-              resolve(recaptchaWidget);
-            } catch (_) {
-              reject(new Error("Unable to initialize invisible reCAPTCHA. Confirm that the site key is registered as Invisible reCAPTCHA v2 for drnitinmohan.com."));
+      recaptchaLoading = loadRecaptchaApi().then(() => {
+        try {
+          const slot = dialog.querySelector("#recaptcha-slot");
+          recaptchaWidget = window.grecaptcha.render(slot, {
+            sitekey: SITE_CONFIG.contact.recaptchaSiteKey,
+            size: "invisible",
+            badge: "bottomright",
+            theme: "light",
+            callback: token => {
+              recaptchaToken = token || "";
+              error.textContent = "";
+              if (recaptchaToken) settlePendingCaptcha(null, recaptchaToken);
+            },
+            "error-callback": () => {
+              const problem = new Error("Google reCAPTCHA encountered a network or configuration error. Please try again.");
+              if (isDialogOpen()) error.textContent = problem.message;
+              settlePendingCaptcha(problem);
+            },
+            "expired-callback": () => {
+              recaptchaToken = "";
+              const problem = new Error("reCAPTCHA verification expired. Please submit again.");
+              if (isDialogOpen()) error.textContent = problem.message;
+              settlePendingCaptcha(problem);
             }
           });
-        };
-        if (window.grecaptcha && typeof window.grecaptcha.render === "function") {
-          render();
-          return;
+          return recaptchaWidget;
+        } catch (_) {
+          throw new Error("Unable to initialize invisible reCAPTCHA. Confirm that the site key is registered as Invisible reCAPTCHA v2 for drnitinmohan.com.");
         }
-        window.__kidsGastroCaptchaReady = render;
-        const script = document.createElement("script");
-        script.src = "https://www.google.com/recaptcha/api.js?onload=__kidsGastroCaptchaReady&render=explicit";
-        script.async = true;
-        script.defer = true;
-        script.onerror = () => reject(new Error("Google reCAPTCHA could not be downloaded. Check your connection or browser content blocker."));
-        document.head.append(script);
       }).finally(() => { recaptchaLoading = null; });
       return recaptchaLoading;
     }
@@ -2950,25 +2969,23 @@ const SITE_CONFIG = {
 
           <form id="patient-question-form" class="patient-question-form" novalidate autocomplete="on">
             <div class="patient-question-fields">
-              <label for="patient-question-age">Patient age
+              <label for="patient-question-age"><span>Patient age <span class="required-asterisk" aria-hidden="true">*</span></span>
                 <input id="patient-question-age" name="age" type="text"
                   autocomplete="on" maxlength="40" required>
               </label>
-              <label class="patient-question-message-field" for="patient-question-message">Your question
+              <label class="patient-question-message-field" for="patient-question-message"><span>Your question <span class="required-asterisk" aria-hidden="true">*</span></span>
                 <textarea id="patient-question-message" name="question" rows="3" maxlength="250"
                   autocomplete="off" aria-describedby="patient-question-count" required></textarea>
                 <small id="patient-question-count" class="patient-question-count"
                   aria-live="polite" aria-atomic="true">0/250 characters</small>
               </label>
-              <label for="patient-question-name">Parent/guardian name
+              <label for="patient-question-name"><span>Parent/guardian name <span class="required-asterisk" aria-hidden="true">*</span></span>
                 <input id="patient-question-name" name="guardianName" type="text"
                   autocomplete="name" maxlength="100" required>
               </label>
-              <label class="patient-question-contact-field" for="patient-question-contact">Parent/guardian phone number
-                <input id="patient-question-contact" name="guardianPhone" type="tel"
-                  inputmode="tel" autocomplete="tel" maxlength="30" required
-                  aria-describedby="patient-question-contact-help">
-                <small id="patient-question-contact-help" class="patient-question-field-help">Enter a phone number where the clinic can reach the parent/guardian.</small>
+              <label class="patient-question-contact-field" for="patient-question-contact"><span>Email/Phone no. for communication <span class="required-asterisk" aria-hidden="true">*</span></span>
+                <input id="patient-question-contact" name="guardianContact" type="text"
+                  inputmode="text" autocomplete="on" required>
               </label>
             </div>
 
@@ -2977,6 +2994,8 @@ const SITE_CONFIG = {
               <input id="patient-question-website" name="website" type="text"
                 tabindex="-1" autocomplete="off">
             </div>
+
+            <div id="patient-question-recaptcha-slot" class="recaptcha-slot" role="group" aria-label="reCAPTCHA verification"></div>
 
             <div id="patient-question-error" class="patient-question-error"
               role="status" aria-live="polite" hidden>
@@ -2989,10 +3008,11 @@ const SITE_CONFIG = {
               <p class="patient-question-disclaimer"><strong>Disclaimer:</strong> This free service is intended for general information and patient awareness only. Replies may be delayed or may not be possible, depending on the doctor's availability and the nature of your question. Responses do not constitute medical advice or a formal consultation. This service is not intended for emergencies. In an emergency, please visit the nearest hospital.</p>
               <p class="patient-question-disclaimer-acknowledgement">By submitting your question, you acknowledge and agree to the disclaimer above.</p>
             </details>
+            <p class="captcha-disclosure">This site is protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
 
             <div class="patient-question-actions">
               <button type="submit" class="site-button site-button-primary"
-                id="patient-question-submit" data-haptic="action">Send your question</button>
+                id="patient-question-submit" data-haptic="action">Proceed</button>
             </div>
           </form>
 
@@ -3011,9 +3031,19 @@ const SITE_CONFIG = {
       body.append(dialog);
     }
 
+    let questionBackdrop = document.getElementById("kg-patient-question-backdrop");
+    if (!questionBackdrop) {
+      questionBackdrop = document.createElement("div");
+      questionBackdrop.id = "kg-patient-question-backdrop";
+      questionBackdrop.className = "kg-booking-backdrop";
+      questionBackdrop.hidden = true;
+      dialog.before(questionBackdrop);
+    }
+
     const form = dialog.querySelector("#patient-question-form");
     const success = dialog.querySelector("#patient-question-success");
     const error = dialog.querySelector("#patient-question-error");
+    const errorMessage = error && error.querySelector("p");
     const submit = dialog.querySelector("#patient-question-submit");
     const honeypot = dialog.querySelector("#patient-question-website");
     const nameInput = dialog.querySelector("#patient-question-name");
@@ -3021,37 +3051,166 @@ const SITE_CONFIG = {
     const contactInput = dialog.querySelector("#patient-question-contact");
     const questionInput = dialog.querySelector("#patient-question-message");
     const questionCount = dialog.querySelector("#patient-question-count");
+    const recaptchaSlot = dialog.querySelector("#patient-question-recaptcha-slot");
     const disclaimer = form && form.querySelector(".patient-question-disclaimer-details");
-    if (!form || !success || !error || !submit || !honeypot || !disclaimer ||
-        !nameInput || !ageInput || !contactInput || !questionInput || !questionCount) return;
+    if (!form || !success || !error || !errorMessage || !submit || !honeypot || !disclaimer ||
+        !nameInput || !ageInput || !contactInput || !questionInput || !questionCount || !recaptchaSlot) return;
 
-    /* Once opened, keep the pre-submission disclaimer expanded for this page
-       session. Closing and reopening the dialog does not reset this lock; a
-       full page reload starts a fresh session. */
     let disclaimerLocked = disclaimer.open;
+    let disclaimerAutoScrollDone = false;
+    let sendQuestionAttention = false;
+    let lastOpener = null;
+    let submitting = false;
+    let recaptchaWidget = null;
+    let recaptchaLoading = null;
+    let recaptchaToken = "";
+    let recaptchaPending = null;
+    let submissionAttempt = 0;
+    let activeRequestController = null;
     const disclaimerSummary = disclaimer.querySelector("summary");
+
+    function setSendQuestionAttention(active) {
+      sendQuestionAttention = Boolean(active);
+      submit.classList.toggle("needs-attention", sendQuestionAttention);
+    }
+
+    function syncSubmitLabel() {
+      if (!submitting && !submit.disabled) {
+        const readyToSend = disclaimer.open;
+        submit.textContent = readyToSend ? "Send your question" : "Proceed";
+        submit.classList.toggle("needs-attention", readyToSend && sendQuestionAttention);
+      }
+    }
+
+    function showQuestionError(message) {
+      errorMessage.textContent = message || "Something went wrong while submitting your question. Please check your internet connection and try again.";
+      error.hidden = !message;
+    }
+
+    function isQuestionDialogOpen() {
+      return Boolean(dialog.open || dialog.hasAttribute("open"));
+    }
+
+    function scrollQuestionDialogToActionOnce() {
+      if (disclaimerAutoScrollDone) return;
+      disclaimerAutoScrollDone = true;
+      window.requestAnimationFrame(() => {
+        if (!isQuestionDialogOpen()) return;
+        const bottom = Math.max(0, dialog.scrollHeight - dialog.clientHeight);
+        if (bottom <= dialog.scrollTop + 1) return;
+        const reduceMotion = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        dialog.scrollTo({
+          top: bottom,
+          behavior: reduceMotion ? "auto" : "smooth"
+        });
+      });
+    }
+
+    function settleQuestionCaptcha(problem, token) {
+      if (!recaptchaPending) return;
+      const pending = recaptchaPending;
+      recaptchaPending = null;
+      window.clearTimeout(pending.timeoutId);
+      if (problem) pending.reject(problem);
+      else pending.resolve(token);
+    }
+
+    function resetQuestionRecaptcha() {
+      recaptchaToken = "";
+      if (recaptchaWidget !== null && window.grecaptcha) {
+        try { window.grecaptcha.reset(recaptchaWidget); } catch (_) {}
+      }
+    }
+
+    function ensureQuestionRecaptcha() {
+      installRecaptchaBadgeDismissal();
+      if (recaptchaWidget !== null) return Promise.resolve(recaptchaWidget);
+      if (recaptchaLoading) return recaptchaLoading;
+      recaptchaLoading = loadRecaptchaApi().then(() => {
+        try {
+          recaptchaWidget = window.grecaptcha.render(recaptchaSlot, {
+            sitekey: SITE_CONFIG.contact.recaptchaSiteKey,
+            size: "invisible",
+            badge: "bottomright",
+            theme: "light",
+            callback: token => {
+              recaptchaToken = token || "";
+              if (recaptchaToken) settleQuestionCaptcha(null, recaptchaToken);
+            },
+            "error-callback": () => {
+              const problem = new Error("Google reCAPTCHA encountered a network or configuration error. Please try again.");
+              if (isQuestionDialogOpen()) showQuestionError(problem.message);
+              settleQuestionCaptcha(problem);
+            },
+            "expired-callback": () => {
+              recaptchaToken = "";
+              const problem = new Error("reCAPTCHA verification expired. Please submit again.");
+              if (isQuestionDialogOpen()) showQuestionError(problem.message);
+              settleQuestionCaptcha(problem);
+            }
+          });
+          return recaptchaWidget;
+        } catch (_) {
+          throw new Error("Unable to initialize invisible reCAPTCHA. Confirm that the existing site key is registered as Invisible reCAPTCHA v2 for drnitinmohan.com.");
+        }
+      }).finally(() => { recaptchaLoading = null; });
+      return recaptchaLoading;
+    }
+
+    async function executeQuestionRecaptcha() {
+      await ensureQuestionRecaptcha();
+      if (!isQuestionDialogOpen()) {
+        throw new DOMException("Question submission cancelled.", "AbortError");
+      }
+      if (!window.grecaptcha || recaptchaWidget === null || typeof window.grecaptcha.execute !== "function") {
+        throw new Error("Invisible reCAPTCHA is not ready. Please close and reopen the question form.");
+      }
+      resetQuestionRecaptcha();
+      return new Promise((resolve, reject) => {
+        recaptchaPending = {
+          resolve,
+          reject,
+          timeoutId: window.setTimeout(() => {
+            recaptchaPending = null;
+            reject(new Error("reCAPTCHA verification timed out. Please try again."));
+          }, 20000)
+        };
+        try {
+          window.grecaptcha.execute(recaptchaWidget);
+        } catch (_) {
+          settleQuestionCaptcha(new Error("Unable to start invisible reCAPTCHA. Please try again."));
+        }
+      });
+    }
+
     if (disclaimerSummary) {
       disclaimerSummary.addEventListener("click", event => {
         if (disclaimerLocked && disclaimer.open) {
           event.preventDefault();
           return;
         }
-        if (!disclaimer.open) disclaimerLocked = true;
+        if (!disclaimer.open) {
+          disclaimerLocked = true;
+          setSendQuestionAttention(true);
+        }
       });
     }
     disclaimer.addEventListener("toggle", () => {
       if (disclaimer.open) {
         disclaimerLocked = true;
+        setSendQuestionAttention(true);
+        scrollQuestionDialogToActionOnce();
       } else if (disclaimerLocked) {
         disclaimer.open = true;
       }
+      syncSubmitLabel();
     });
+    syncSubmitLabel();
 
     const QUESTION_DRAFT_KEY = "kg_patient_question_draft_v3";
     const QUESTION_CHARACTER_LIMIT = 250;
     questionInput.maxLength = QUESTION_CHARACTER_LIMIT;
-    let lastOpener = null;
-    let submitting = false;
 
     function updateQuestionCharacterCount() {
       if (questionInput.value.length > QUESTION_CHARACTER_LIMIT) {
@@ -3093,45 +3252,74 @@ const SITE_CONFIG = {
       updateQuestionCharacterCount();
     }
 
-    function closeQuestionDialog() {
-      if (dialog.open) {
-        try { dialog.close(); }
-        catch (_) { dialog.removeAttribute("open"); }
-      } else {
-        dialog.removeAttribute("open");
-      }
+    function finishCloseQuestionDialog() {
+      questionBackdrop.hidden = true;
+      body.classList.remove("kg-question-open");
+      trigger.setAttribute("aria-expanded", "false");
       syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
 
+    function closeQuestionDialog() {
+      submissionAttempt += 1;
+      if (activeRequestController) activeRequestController.abort();
+      activeRequestController = null;
+      settleQuestionCaptcha(new DOMException("Question submission cancelled.", "AbortError"));
+      resetQuestionRecaptcha();
+      if (isQuestionDialogOpen()) {
+        try {
+          if (typeof dialog.close === "function") dialog.close();
+          else dialog.removeAttribute("open");
+        } catch (_) {
+          dialog.removeAttribute("open");
+        }
+      }
+      dialog.removeAttribute("open");
+      finishCloseQuestionDialog();
+    }
+
     function openQuestionDialog(opener) {
-      if (dialog.open) return;
+      if (isQuestionDialogOpen()) return;
       lastOpener = opener || trigger;
       form.reset();
+      contactInput.setCustomValidity("");
       restoreQuestionDraft();
       updateQuestionCharacterCount();
       form.hidden = false;
       success.hidden = true;
-      error.hidden = true;
+      showQuestionError("");
       submit.disabled = false;
-      submit.textContent = "Send your question";
       submitting = false;
-      if (typeof dialog.showModal === "function") {
-        try { dialog.showModal(); }
+      resetQuestionRecaptcha();
+      syncSubmitLabel();
+      questionBackdrop.hidden = false;
+      body.classList.add("kg-question-open");
+      if (typeof dialog.show === "function") {
+        try { dialog.show(); }
         catch (_) { dialog.setAttribute("open", ""); }
       } else {
         dialog.setAttribute("open", "");
       }
       trigger.setAttribute("aria-expanded", "true");
       syncHeroCtaExpansion();
+      ensureQuestionRecaptcha().catch(problem => {
+        if (isQuestionDialogOpen()) showQuestionError(problem.message);
+      });
       nameInput.focus({ preventScroll: true });
     }
 
     trigger.addEventListener("click", () => openQuestionDialog(trigger));
+    submit.addEventListener("click", () => {
+      if (sendQuestionAttention) setSendQuestionAttention(false);
+    });
 
     dialog.querySelectorAll("[data-close-patient-question]").forEach(button => {
       button.addEventListener("click", closeQuestionDialog);
+    });
+    questionBackdrop.addEventListener("click", () => {
+      window.KGHaptics?.("tap");
+      closeQuestionDialog();
     });
 
     dialog.addEventListener("click", event => {
@@ -3143,16 +3331,47 @@ const SITE_CONFIG = {
 
     dialog.addEventListener("cancel", event => {
       event.preventDefault();
+      if (hasVisibleCaptchaChallenge()) return;
       window.KGHaptics?.("toggle");
       closeQuestionDialog();
     });
-    dialog.addEventListener("close", syncHeroCtaExpansion);
+    dialog.addEventListener("close", finishCloseQuestionDialog);
 
-    form.addEventListener("input", () => {
+    document.addEventListener("keydown", event => {
+      if (!isQuestionDialogOpen()) return;
+      if (hasVisibleCaptchaChallenge()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        window.KGHaptics?.("toggle");
+        closeQuestionDialog();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    form.addEventListener("input", event => {
+      if (event.target === contactInput) contactInput.setCustomValidity("");
       updateQuestionCharacterCount();
       saveQuestionDraft();
-      error.hidden = true;
-      submit.textContent = "Send your question";
+      showQuestionError("");
+      syncSubmitLabel();
     });
     form.addEventListener("change", saveQuestionDraft);
 
@@ -3160,82 +3379,94 @@ const SITE_CONFIG = {
       event.preventDefault();
       if (submitting) return;
 
-      /* The first submit tap reveals the disclaimer and moves the dialog to its
-         bottom when the device viewport cannot show the full form at once.
-         A second tap submits; an already-open disclaimer needs no extra tap. */
       if (!disclaimer.open) {
         disclaimerLocked = true;
         disclaimer.open = true;
-        const reduceMotion = window.matchMedia &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.requestAnimationFrame(() => {
-          const bottom = dialog.scrollHeight - dialog.clientHeight;
-          if (bottom > dialog.scrollTop + 1) {
-            dialog.scrollTo({
-              top: bottom,
-              behavior: reduceMotion ? "auto" : "smooth"
-            });
-          }
-        });
+        setSendQuestionAttention(true);
+        syncSubmitLabel();
+        scrollQuestionDialogToActionOnce();
         return;
       }
 
+      contactInput.setCustomValidity(
+        contactInput.value.trim()
+          ? ""
+          : "Please enter your email address or phone number for communication."
+      );
       if (!form.reportValidity()) return;
       updateQuestionCharacterCount();
 
       const requiredValues = [
         { value: ageInput.value.trim(), element: ageInput },
         { value: questionInput.value.trim(), element: questionInput },
-        { value: nameInput.value.trim(), element: nameInput },
-        { value: contactInput.value.trim(), element: contactInput, message: "Enter a parent/guardian phone number so the clinic can reply." }
+        { value: nameInput.value.trim(), element: nameInput }
       ];
       const emptyValue = requiredValues.find(item => !item.value);
       if (emptyValue) {
-        emptyValue.element.setCustomValidity(emptyValue.message || "Please complete this field.");
+        emptyValue.element.setCustomValidity("Please complete this field.");
         emptyValue.element.reportValidity();
         emptyValue.element.addEventListener("input", () => emptyValue.element.setCustomValidity(""), { once: true });
         return;
       }
 
       submitting = true;
+      const thisAttempt = ++submissionAttempt;
       submit.disabled = true;
-      submit.textContent = "Sending…";
-      error.hidden = true;
+      submit.textContent = "Verifying…";
+      showQuestionError("");
 
       try {
+        const token = await executeQuestionRecaptcha();
+        if (thisAttempt !== submissionAttempt || !isQuestionDialogOpen()) return;
+        if (!token) throw new Error("Google reCAPTCHA did not return a verification token. Please try again.");
+
+        submit.textContent = "Sending…";
+        activeRequestController = new AbortController();
         const response = await fetch(SITE_CONFIG.contact.patientQuestionUrl, {
           method: "POST",
           mode: "cors",
           credentials: "omit",
           cache: "no-store",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          signal: activeRequestController.signal,
           body: JSON.stringify({
             age: ageInput.value.trim(),
             question: questionInput.value.trim(),
             guardianName: nameInput.value.trim(),
-            guardianPhone: contactInput.value.trim(),
-            website: honeypot.value
+            guardianContact: contactInput.value.trim(),
+            website: honeypot.value,
+            recaptchaToken: token
           })
         });
-
+        activeRequestController = null;
         const result = await response.json().catch(() => null);
+        if (thisAttempt !== submissionAttempt || !isQuestionDialogOpen()) return;
         if (!response.ok || !result || result.success !== true) {
-          throw new Error("Question submission was not accepted.");
+          throw new Error(result && typeof result.error === "string"
+            ? result.error
+            : "Question submission was not accepted. Please try again.");
         }
 
         try { sessionStorage.removeItem(QUESTION_DRAFT_KEY); } catch (_) {}
         form.reset();
+        contactInput.setCustomValidity("");
         updateQuestionCharacterCount();
         form.hidden = true;
         success.hidden = false;
         success.focus({ preventScroll: true });
-      } catch (_) {
-        error.hidden = false;
-        submit.textContent = "Try Again";
-        error.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } catch (problem) {
+        if (thisAttempt === submissionAttempt && isQuestionDialogOpen() && problem?.name !== "AbortError") {
+          showQuestionError(problem?.message || "Something went wrong while submitting your question. Please try again.");
+          error.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
       } finally {
-        submitting = false;
-        submit.disabled = !success.hidden;
+        resetQuestionRecaptcha();
+        if (thisAttempt === submissionAttempt) {
+          activeRequestController = null;
+          submitting = false;
+          submit.disabled = !success.hidden;
+          syncSubmitLabel();
+        }
       }
     });
   }
