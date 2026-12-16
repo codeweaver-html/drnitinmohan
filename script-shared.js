@@ -1311,7 +1311,45 @@ const SITE_CONFIG = {
        slots remain visible with their booked status so visitors can distinguish
        them from available times. */
     function allowedWindows() { return [[540,840],[960,1080]]; }
-    function isBooked(key, mins) { return (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins); }
+
+    /* The final one or two consecutive booked slots of the last clinic window
+       are released individually at their own start times. The penultimate slot
+       becomes available when it begins; the final slot becomes available when
+       it begins. This is a same-day, last-minute opportunity. All other booked
+       slots stay booked, and normal available slots remain selectable until
+       their own 30-minute end time. */
+    function getClosingRelease(key) {
+      if (!key || key !== todayKey) return null;
+      const windows = allowedWindows();
+      const lastWindow = windows[windows.length - 1];
+      if (!lastWindow) return null;
+
+      const booked = new Set(bookedSlotsByWeekday[weekdayForKey(key)] || []);
+      const finalSlotStart = lastWindow[1] - 30;
+      if (!booked.has(finalSlotStart)) return null;
+
+      const slots = [finalSlotStart];
+      const precedingSlotStart = finalSlotStart - 30;
+      if (precedingSlotStart >= lastWindow[0] && booked.has(precedingSlotStart)) {
+        slots.push(precedingSlotStart);
+      }
+
+      slots.sort((a, b) => a - b);
+      return { slots };
+    }
+
+    function isBooked(key, mins, now = new Date()) {
+      const booked = (bookedSlotsByWeekday[weekdayForKey(key)] || []).includes(mins);
+      if (!booked) return false;
+
+      const closingRelease = getClosingRelease(key);
+      if (!closingRelease || !closingRelease.slots.includes(mins)) return true;
+
+      /* Release each closing slot as soon as that particular slot begins. */
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      return currentMinutes < mins;
+    }
+
     function hasSlotEnded(key, start, now = new Date()) {
       return key === todayKey && start + 30 <= now.getHours() * 60 + now.getMinutes();
     }
@@ -1360,7 +1398,41 @@ const SITE_CONFIG = {
       selectionSummaryTime.textContent = hasTime ? selectedTimeText : "";
     }
 
-    function renderSlots(key) {
+    let closingSlotRefreshTimer = null;
+
+    function scheduleClosingSlotRefresh(key) {
+      if (closingSlotRefreshTimer !== null) {
+        window.clearTimeout(closingSlotRefreshTimer);
+        closingSlotRefreshTimer = null;
+      }
+      const closingRelease = getClosingRelease(key);
+      if (!closingRelease) return;
+
+      const now = new Date();
+      const [year, month, day] = key.split("-").map(Number);
+      const nextReleaseAt = closingRelease.slots
+        .map(slotStart => new Date(
+          year, month - 1, day,
+          Math.floor(slotStart / 60), slotStart % 60, 0, 0
+        ).getTime())
+        .filter(timestamp => timestamp > now.getTime())
+        .sort((a, b) => a - b)[0];
+
+      if (nextReleaseAt === undefined) return;
+
+      /* Refresh at each individual closing-slot start, not after a grace period. */
+      closingSlotRefreshTimer = window.setTimeout(() => {
+        closingSlotRefreshTimer = null;
+        if (isDialogOpen() && dateInput.value === key) {
+          renderSlots(key, true);
+        }
+      }, Math.max(0, nextReleaseAt - now.getTime()));
+    }
+
+    function renderSlots(key, preserveSelection = false) {
+      const previousSelection = preserveSelection && timeInput.value
+        ? { value: timeInput.value, label: selectedTimeText }
+        : null;
       stopContinueAttention();
       slotGrid.replaceChildren();
       timeInput.value = "";
@@ -1374,7 +1446,7 @@ const SITE_CONFIG = {
       for (const [start, end] of allowedWindows(key)) {
         for (let mins = start; mins < end; mins += 30) {
           if (hasSlotEnded(key, mins, now)) continue;
-          const booked = isBooked(key, mins);
+          const booked = isBooked(key, mins, now);
           const timeText = rangeLabel(mins, mins + 30);
           const option = document.createElement("button");
           option.type = "button";
@@ -1415,6 +1487,31 @@ const SITE_CONFIG = {
           slotGrid.append(option);
         }
       }
+
+      if (previousSelection) {
+        const previousMinutes = Number(previousSelection.value);
+        const previousOption = slotGrid.querySelector(
+          `.booking-slot[data-minutes="${previousMinutes}"].is-available`
+        );
+        if (
+          previousOption &&
+          Number.isFinite(previousMinutes) &&
+          !hasSlotEnded(key, previousMinutes, now) &&
+          !isBooked(key, previousMinutes, now)
+        ) {
+          timeInput.value = String(previousMinutes);
+          selectedTimeText = previousSelection.label ||
+            previousOption.querySelector("span")?.textContent || "";
+          previousOption.classList.add("is-selected");
+          const label = previousOption.querySelector("small");
+          if (label) label.textContent = "Selected";
+          previousOption.setAttribute("aria-pressed", "true");
+          previousOption.setAttribute("aria-label", `${selectedTimeText}, selected`);
+          updateBookingSelectionSummary();
+        }
+      }
+
+      scheduleClosingSlotRefresh(key);
     }
 
     function bookingIssues() {
