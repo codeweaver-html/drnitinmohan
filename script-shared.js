@@ -3379,6 +3379,7 @@ const SITE_CONFIG = {
       updateQuestionCharacterCount();
       form.hidden = false;
       success.hidden = true;
+      dialog.classList.remove("kg-question-submitted");
       showQuestionError("");
       submit.disabled = false;
       submitting = false;
@@ -3545,6 +3546,7 @@ const SITE_CONFIG = {
         updateQuestionCharacterCount();
         form.hidden = true;
         success.hidden = false;
+        dialog.classList.add("kg-question-submitted");
         success.focus({ preventScroll: true });
       } catch (problem) {
         if (thisAttempt === submissionAttempt && isQuestionDialogOpen() && problem?.name !== "AbortError") {
