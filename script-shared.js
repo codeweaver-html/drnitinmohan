@@ -189,14 +189,14 @@ const SITE_CONFIG = {
 
     const dockCaptchaElement = (element, dialog, isToggle = false) => {
       if (!element) return;
-      const destination = dialog || document.body;
-      if (element.parentElement !== destination) destination.append(element);
-      element.classList.toggle("kg-recaptcha-in-dialog", Boolean(dialog));
-      if (isToggle) return;
+      /* Keep Google's badge and its accessible tap target outside both dialogs.
+         They stay fixed to the viewport edge, so they never consume form space. */
+      if (element.parentElement !== document.body) document.body.append(element);
+      element.classList.remove("kg-recaptcha-in-dialog");
 
-      const position = dialog ? "absolute" : "fixed";
+      const position = "fixed";
       const bottom = "14px";
-      const zIndex = dialog ? "6" : "1000000";
+      const zIndex = isToggle ? "1000004" : "1000003";
       if (element.style.position !== position) element.style.position = position;
       if (element.style.bottom !== bottom) element.style.bottom = bottom;
       if (element.style.top !== "auto") element.style.top = "auto";
@@ -208,8 +208,7 @@ const SITE_CONFIG = {
       if (!badge) return;
       badge.dataset.kgExpanded = String(expanded);
       if (badge.style.width !== "256px") badge.style.width = "256px";
-      const inDialog = badge.classList.contains("kg-recaptcha-in-dialog");
-      const right = expanded ? (inDialog ? "16px" : "0px") : (inDialog ? "-170px" : "-186px");
+      const right = expanded ? "0px" : "-186px";
       if (badge.style.right !== right) badge.style.right = right;
       const badgeTransition = "right 260ms cubic-bezier(0.22, 1, 0.36, 1)";
       if (badge.style.transition !== badgeTransition) badge.style.transition = badgeTransition;
@@ -318,7 +317,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-required-field-markers-1`;
+      link.href = `${asset("style-shared.css")}?v=20261216-recaptcha-edge-badge-2`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
