@@ -2,7 +2,7 @@
    Keep this file beside the site root document and name it exactly: service-worker.js.
 */
 
-const CACHE_NAME = "kidsgastro-cache-v147";
+const CACHE_NAME = "kidsgastro-cache-v153";
 const APP_ROOT = new URL(self.registration.scope);
 const APP_ORIGIN = self.location.origin;
 
@@ -15,8 +15,8 @@ const ROOT_PAGE_SLUGS = new Set([
    cache naturally as visitors open them, avoiding a large first-visit download. */
 const SHELL_FILES = [
   "./",
-  "./style-shared.css?v=20261216-ask-button-sizing-2",
-  "./script-shared.js?v=20261216-ask-validation-scroll-2",
+  "./style-shared.css?v=20261217-site-features-paused-1",
+  "./script-shared.js?v=20261217-site-features-paused-1",
   "./service-worker.js",
   "./assets/kidsgastro-logo.webp",
   "./assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp",
@@ -45,25 +45,35 @@ function isInsideAppScope(url) {
   return url.origin === APP_ORIGIN && url.pathname.startsWith(APP_ROOT.pathname);
 }
 
-/* Private teleconsultation pages and their shared assets must never enter Cache Storage. */
-const PRIVATE_TELECONSULTATION_PATHS = new Set([
+/* Retired private portal URLs stay unavailable while their source files are removed. */
+const RETIRED_PRIVATE_PATHS = new Set([
+  "/clinic.html",
+  "/consultation.html",
+  "/teleconsultation",
+  "/teleconsultation/index.html",
   "/teleconsultation.html",
+  "/teleconsultation/doctor",
+  "/teleconsultation/doctor/index.html",
   "/teleconsultation-doctor.html",
   "/teleconsultation.css",
   "/teleconsultation.js"
 ]);
-function isPrivateTeleconsultationPath(pathname) {
-  return PRIVATE_TELECONSULTATION_PATHS.has(pathname);
+function isRetiredPrivatePath(pathname) {
+  return RETIRED_PRIVATE_PATHS.has(pathname.replace(/\/+$/, "") || "/");
 }
-async function fetchPrivateNoStore(request) {
-  const response = await fetch(request, { cache: "no-store", credentials: "same-origin" });
-  const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
-  headers.set("Pragma", "no-cache");
-  headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet, noimageindex");
-  headers.set("Referrer-Policy", "no-referrer");
-  headers.set("X-Content-Type-Options", "nosniff");
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+function retiredPrivateResponse() {
+  return new Response("This page is currently unavailable.", {
+    status: 410,
+    statusText: "Gone",
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store, max-age=0, must-revalidate",
+      "Pragma": "no-cache",
+      "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet, noimageindex",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+    }
+  });
 }
 
 function isCacheableResponse(response) {
@@ -117,14 +127,14 @@ self.addEventListener("activate", event => {
       /^kidsgastro-(?:shell|runtime|cache)-v\d+$/.test(key) && key !== CACHE_NAME
     );
     await Promise.all(oldKidsGastroCaches.map(key => caches.delete(key)));
-    /* Also remove any private consultation page/assets cached by an older worker. */
+    /* Remove any cached copies of retired private portal pages/assets. */
     const remainingKeys = await caches.keys();
     await Promise.all(remainingKeys.map(async cacheName => {
       const cache = await caches.open(cacheName);
       const requests = await cache.keys();
       await Promise.all(requests.map(request => {
         const cachedUrl = new URL(request.url);
-        return isInsideAppScope(cachedUrl) && isPrivateTeleconsultationPath(cachedUrl.pathname)
+        return isInsideAppScope(cachedUrl) && isRetiredPrivatePath(cachedUrl.pathname)
           ? cache.delete(request)
           : Promise.resolve(false);
       }));
@@ -273,8 +283,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (!isInsideAppScope(url)) return;
 
-  if (isPrivateTeleconsultationPath(url.pathname)) {
-    event.respondWith(fetchPrivateNoStore(request));
+  if (isRetiredPrivatePath(url.pathname)) {
+    event.respondWith(Promise.resolve(retiredPrivateResponse()));
     return;
   }
 

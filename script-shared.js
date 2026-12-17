@@ -147,7 +147,9 @@ const SITE_CONFIG = {
   const routePath = slug => {
     const clean = pageSlug(slug);
     if (!clean || clean.toLowerCase() === "index") return homeUrl();
-    if (window.location.protocol === "file:") return asset((EXISTING_HTML_PAGES.has(clean) ? clean : "index") + ".html");
+    if (window.location.protocol === "file:") {
+      return asset((EXISTING_HTML_PAGES.has(clean) ? clean : "index") + ".html");
+    }
     return asset(clean + "/");
   };
   const safeText = value => String(value == null ? "" : value);
@@ -311,28 +313,6 @@ const SITE_CONFIG = {
       isOpen(bookingDialog) || isOpen(questionDialog);
   }
 
-  function syncHeroCtaExpansion() {
-    const heroCopy = document.querySelector(".home-hero-copy");
-    if (!heroCopy) return;
-
-    const appointmentOptions = document.getElementById("appointment-options");
-    const bookingDialog = document.getElementById("kg-rb-booking-dialog");
-    const questionDialog = document.getElementById("kg-patient-question-dialog");
-    const isOpen = element => Boolean(
-      element && (element.open || element.hasAttribute("open"))
-    );
-
-    const bookingExpanded = Boolean(
-      (appointmentOptions && !appointmentOptions.hidden) ||
-      isOpen(bookingDialog)
-    );
-
-    heroCopy.classList.toggle("kg-booking-cta-expanded", bookingExpanded);
-    heroCopy.classList.toggle(
-      "kg-question-cta-expanded",
-      isOpen(questionDialog)
-    );
-  }
   const currentFile = String(window.location.pathname || "").split("/").pop().replace(/\.html?$/i, "").toLowerCase();
   let activePage = body.dataset.sitePage || (currentFile && currentFile !== "index" ? currentFile : "home");
   const endoscopyAnimation = document.querySelector(".kg-endoscopy-animation svg");
@@ -347,7 +327,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261216-hide-recaptcha-badge-1`;
+      link.href = `${asset("style-shared.css")}?v=20261217-footer-question-cta-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -445,13 +425,12 @@ const SITE_CONFIG = {
   }
 
   function renderNav() {
-    const renderItem = item => {
+    const links = SITE_CONFIG.nav.map(item => {
       const label = escapeHtml(item.label);
       const description = item.description ? `<small>${escapeHtml(item.description)}</small>` : "";
       const itemClass = item.path === "/contact/" ? ' class="site-nav-contact"' : "";
       return `<a${itemClass} href="${escapeHtml(hrefFor(item))}" data-site-link>${label}${description}</a>`;
-    };
-    const links = SITE_CONFIG.nav.map(renderItem).join("");
+    }).join("");
     /* The public Login link is intentionally last. The admin route performs
        first-stage authentication and redirects to /updates. */
     const loginAction = `<a class="site-nav-login" href="${escapeHtml(routePath("admin"))}" data-site-link>Login</a>`;
@@ -479,6 +458,13 @@ const SITE_CONFIG = {
           <div class="site-footer-location"><strong>Location</strong><p>${escapeHtml(SITE_CONFIG.content.hospital)}</p><p>Hisar, Haryana</p><a href="${escapeHtml(SITE_CONFIG.contact.maps)}" target="_blank" rel="noopener noreferrer">View location ↗</a></div>
           <div><strong>Phone</strong><a href="tel:+${SITE_CONFIG.contact.phoneE164}">${escapeHtml(SITE_CONFIG.contact.phoneDisplay)}</a></div>
           <div id="site-footer-share-mount"></div>
+        </div>
+        <div class="site-container site-footer-actions">
+          <div class="patient-question-cta">
+            <button class="patient-question-trigger" id="patient-question-trigger" type="button"
+              data-haptic="action" aria-haspopup="dialog" aria-expanded="false"
+              aria-controls="kg-patient-question-dialog">Ask Dr. Nitin Mohan</button>
+          </div>
         </div></div>
         <div class="site-container site-footer-bottom"><a class="site-footer-brand" href="${escapeHtml(homeUrl())}" aria-label="KidsGastro home"><img src="${asset("assets/kidsgastro-logo.webp")}" alt="KidsGastro logo" width="50" height="50"><span>KidsGastro<small>Paediatric Gastroenterology · Dr. Nitin Mohan</small></span></a><p>${escapeHtml(SITE_CONFIG.content.footer)}</p><button class="site-back-to-top" type="button">Back to top ↑</button></div>
       </footer>`;
@@ -1802,7 +1788,6 @@ const SITE_CONFIG = {
       body.classList.remove("kg-booking-open");
       syncFloatingBookingVisibility();
       if (trigger) trigger.setAttribute("aria-expanded", "false");
-      syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
@@ -1862,7 +1847,6 @@ const SITE_CONFIG = {
       resetBookingRecaptcha();
       if (!getFormEnvironmentError()) ensureBookingRecaptcha().catch(() => {});
       syncFloatingBookingVisibility();
-      syncHeroCtaExpansion();
       const name = dialog.querySelector("#booking-patient-name");
       if (name) name.focus();
     }
@@ -1885,14 +1869,12 @@ const SITE_CONFIG = {
         const open = options.hidden;
         options.hidden = !open;
         trigger.setAttribute("aria-expanded", String(open));
-        syncHeroCtaExpansion();
-      });
+        });
       document.addEventListener("click", event => {
         if (!options.contains(event.target) && !trigger.contains(event.target)) {
           options.hidden = true;
           trigger.setAttribute("aria-expanded", "false");
-          syncHeroCtaExpansion();
-        }
+            }
       });
     }
     dialog.addEventListener("close", finishClose);
@@ -3622,7 +3604,6 @@ const SITE_CONFIG = {
       body.classList.remove("kg-question-open");
       trigger.setAttribute("aria-expanded", "false");
       syncWhatsAppFloatForDialogs();
-      syncHeroCtaExpansion();
       if (lastOpener && lastOpener.isConnected) lastOpener.focus();
       lastOpener = null;
     }
@@ -3671,7 +3652,6 @@ const SITE_CONFIG = {
       }
       trigger.setAttribute("aria-expanded", "true");
       syncWhatsAppFloatForDialogs();
-      syncHeroCtaExpansion();
       /* Load the invisible widget as soon as the dialog opens so its official
          Google badge is already visible while the visitor reviews the form. */
       ensureQuestionRecaptcha().catch(problem => {
