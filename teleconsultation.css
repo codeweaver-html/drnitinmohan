@@ -302,6 +302,19 @@ a { color: inherit; }
   white-space: nowrap;
 }
 .kg-pill-waiting { border-color: #efd5a0; background: var(--kg-amber-bg); color: var(--kg-amber); }
+.kg-patient-steps {
+  margin: 14px 0 15px;
+  padding: 12px 14px;
+  border: 1px solid var(--kg-line);
+  border-radius: 12px;
+  background: #f9fbfd;
+}
+.kg-patient-steps summary { color: var(--kg-blue); font-size: .82rem; font-weight: 800; cursor: pointer; }
+.kg-patient-step-list { margin: 11px 0 2px; padding-left: 23px; color: #40596c; font-size: .79rem; line-height: 1.55; }
+.kg-patient-step-list li { padding: 3px 0 3px 3px; }
+.kg-pill-rejected { border-color: #e7cfcc; background: var(--kg-red-bg); color: var(--kg-red); }
+.kg-pill-used { border-color: #d8cbed; background: #f5f1fb; color: #62428a; }
+
 .kg-pill-ready { border-color: #b8dec6; background: var(--kg-green-bg); color: var(--kg-green); }
 .kg-code-readout {
   display: flex;

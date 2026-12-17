@@ -71,15 +71,11 @@ function randomAccessCode() {
     }
     value &= (1 << bits) - 1;
   }
-  return `KG-${encoded.slice(0, 4)}-${encoded.slice(4, 8)}-${encoded.slice(8, 12)}-${encoded.slice(12, 16)}`;
+  return encoded;
 }
 function normalizeAccessCode(value) {
-  const compact = typeof value === "string" ? value.toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
-  return /^KG[A-Z2-7]{16}$/.test(compact) ? compact : "";
-}
-function formatAccessCode(normalized) {
-  const code = normalized.slice(2);
-  return `KG-${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8, 12)}-${code.slice(12, 16)}`;
+  const code = typeof value === "string" ? value.toUpperCase() : "";
+  return /^[A-Z2-7]{16}$/.test(code) ? code : "";
 }
 async function sha256Hex(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -257,9 +253,9 @@ async function getZoomScheduledMeeting(meetingNumber, env) {
   const startsAt = Date.parse(String(meeting.start_time || ""));
   const duration = Number(meeting.duration);
   const passcode = typeof meeting.password === "string" ? meeting.password : "";
-  if (!Number.isFinite(startsAt)) throw new Error("This appears to be an instant or unscheduled Zoom meeting. Use a scheduled meeting with a start time.");
-  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw new Error("Zoom did not return a valid scheduled meeting duration.");
-  if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) throw new Error("This Zoom meeting does not have a supported passcode. Set a meeting passcode in Zoom and try again.");
+  if (!Number.isFinite(startsAt)) throw new Error("This appears to be an instant or unscheduled meeting. Use a scheduled meeting with a start time.");
+  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw new Error("The meeting service did not return a valid scheduled duration.");
+  if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) throw new Error("This meeting does not have a supported passcode. Set a meeting passcode and try again.");
   return { startsAt, duration, passcode };
 }
 
@@ -271,19 +267,24 @@ async function clinicCreateFromZoom(request, env) {
   if (!(await rateLimit(env, request, "clinic-create-zoom", 15, 10 * 60 * 1000))) {
     return json({ success: false, error: "Too many clinic-console attempts. Wait a few minutes and try again." }, 429);
   }
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 4096);
   const meetingNumber = typeof body.meetingNumber === "string" ? body.meetingNumber.replace(/\s+/g, "") : "";
+  const passcode = typeof body.passcode === "string" ? body.passcode.trim() : "";
   const whatsappLink = typeof body.whatsappGuestLink === "string" ? body.whatsappGuestLink.trim() : "";
-  if (!/^[0-9]{9,13}$/.test(meetingNumber)) return json({ success: false, error: "Enter the scheduled Zoom meeting ID." }, 400);
+  if (!/^[0-9]{9,13}$/.test(meetingNumber)) return json({ success: false, error: "Enter the scheduled meeting ID." }, 400);
+  if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) return json({ success: false, error: "Enter the meeting passcode (1–10 permitted characters)." }, 400);
   if (whatsappLink) {
     try { const parsed = new URL(whatsappLink); if (parsed.protocol !== "https:" || parsed.hostname !== "call.whatsapp.com") throw new Error(); }
     catch (_) { return json({ success: false, error: "The WhatsApp fallback must be an HTTPS call.whatsapp.com guest-call link." }, 400); }
   }
   const zoomMeeting = await getZoomScheduledMeeting(meetingNumber, env);
+  if (passcode !== zoomMeeting.passcode) {
+    return json({ success: false, error: "The passcode does not match the passcode set for this scheduled meeting. Check it and try again." }, 400);
+  }
   const now = Date.now();
   if (zoomMeeting.startsAt < now - 15 * 60 * 1000 || zoomMeeting.startsAt > now + 30 * 24 * 60 * 60 * 1000) {
-    return json({ success: false, error: "The Zoom meeting must be scheduled between 15 minutes ago and 30 days from now." }, 400);
+    return json({ success: false, error: "The meeting must be scheduled between 15 minutes ago and 30 days from now." }, 400);
   }
   const startsAt = zoomMeeting.startsAt;
   const endsAt = startsAt + zoomMeeting.duration * 60 * 1000;
@@ -294,7 +295,7 @@ async function clinicCreateFromZoom(request, env) {
   const inviteHash = await accessCodeHash(normalizedCode, env);
   const meetingHash = await hmacHex(hashKey(env), "zoom-meeting|" + meetingNumber);
   const meetingCipher = await encryptText(meetingNumber, env);
-  const passcodeCipher = await encryptText(zoomMeeting.passcode, env);
+  const passcodeCipher = await encryptText(passcode, env);
   const whatsappCipher = whatsappLink ? await encryptText(whatsappLink, env) : null;
   try {
     await env.TELECONSULT_DB.prepare(`
@@ -306,7 +307,7 @@ async function clinicCreateFromZoom(request, env) {
     `).bind(consultationId, meetingHash, meetingCipher, passcodeCipher, inviteHash,
       whatsappCipher, startsAt, endsAt, expiresAt, now).run();
   } catch (_) {
-    return json({ success: false, error: "This Zoom meeting ID is already assigned to an active or retained appointment. Schedule a new Zoom meeting for this consultation." }, 409);
+    return json({ success: false, error: "This meeting ID is already assigned to an active or retained appointment. Schedule a new meeting for this consultation." }, 409);
   }
   return json({
     success: true,
@@ -326,14 +327,14 @@ async function clinicCreate(request, env) {
   if (!(await rateLimit(env, request, "clinic-create", 15, 10 * 60 * 1000))) {
     return json({ success: false, error: "Too many clinic-console attempts. Wait a few minutes and try again." }, 429);
   }
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 4096);
   const meetingNumber = typeof body.meetingNumber === "string" ? body.meetingNumber.replace(/\s+/g, "") : "";
   const passcode = typeof body.passcode === "string" ? body.passcode.trim() : "";
   const startsAt = Date.parse(String(body.startsAt || ""));
   const duration = Number(body.durationMinutes);
   const whatsappLink = typeof body.whatsappGuestLink === "string" ? body.whatsappGuestLink.trim() : "";
-  if (!/^[0-9]{9,11}$/.test(meetingNumber)) return json({ success: false, error: "Enter the Zoom meeting ID shown in the scheduled meeting." }, 400);
+  if (!/^[0-9]{9,11}$/.test(meetingNumber)) return json({ success: false, error: "Enter the meeting ID shown in the scheduled meeting." }, 400);
   if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) return json({ success: false, error: "Enter the Zoom meeting passcode (up to 10 permitted characters)." }, 400);
   if (![20, 30, 40].includes(duration)) return json({ success: false, error: "Choose a 20, 30 or 40-minute appointment window." }, 400);
   const now = Date.now();
@@ -364,7 +365,7 @@ async function clinicCreate(request, env) {
     `).bind(consultationId, meetingHash, meetingCipher, passcodeCipher, inviteHash,
       whatsappCipher, startsAt, endsAt, expiresAt, now).run();
   } catch (_) {
-    return json({ success: false, error: "This Zoom meeting ID is already assigned to an active or retained appointment. Schedule a new Zoom meeting for this consultation." }, 409);
+    return json({ success: false, error: "This meeting ID is already assigned to an active or retained appointment. Schedule a new meeting for this consultation." }, 409);
   }
   return json({
     success: true,
@@ -380,7 +381,7 @@ async function clinicList(request, env) {
   requireAdminSecurity(env);
   // The dashboard polls every five seconds; allow a little headroom for manual refreshes.
   if (!(await rateLimit(env, request, "clinic-list", 240, 10 * 60 * 1000))) return json({ success: false, error: "Please wait before refreshing the clinic dashboard again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const now = Date.now();
   const result = await env.TELECONSULT_DB.prepare(`
     SELECT id, starts_at, ends_at, expires_at, status, created_at, invite_used,
@@ -418,7 +419,7 @@ async function clinicList(request, env) {
 async function clinicRotateCode(request, env) {
   requireAdminSecurity(env);
   if (!(await rateLimit(env, request, "clinic-rotate-code", 20, 10 * 60 * 1000))) return json({ success: false, error: "Too many code-generation attempts. Wait and try again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -439,7 +440,7 @@ async function clinicRotateCode(request, env) {
     WHERE id = ? AND status = 'active' AND flow_version = 2
       AND patient_admitted_at IS NULL AND expires_at > ?
   `).bind(inviteHash, consultationId, now).run();
-  if (!updated.meta || Number(updated.meta.changes) !== 1) return json({ success: false, error: "The access code could not be replaced because the consultation was admitted or closed." }, 409);
+  if (!updated.meta || Number(updated.meta.changes) !== 1) return json({ success: false, error: "The appointment code could not be replaced because the consultation was admitted or closed." }, 409);
   return json({ success: true, accessCode, note: "The previous code and any unadmitted browser session have been revoked." });
 }
 
@@ -453,7 +454,7 @@ async function patientEnter(request, env) {
     return json({ success: false, error: "Please confirm guardian authority and the privacy information." }, 400);
   }
   const normalizedCode = normalizeAccessCode(body.accessCode);
-  if (!normalizedCode) return json({ success: false, error: "The access code is invalid, expired, already used or not yet available. Check it with the clinic." }, 403);
+  if (!normalizedCode) return json({ success: false, error: "The appointment code is invalid, expired, already used or not yet available. Check it with the clinic." }, 403);
   const inviteHash = await accessCodeHash(normalizedCode, env);
   const row = await env.TELECONSULT_DB.prepare(`
     SELECT id, status, starts_at, expires_at, invite_used, flow_version
@@ -462,7 +463,7 @@ async function patientEnter(request, env) {
   const now = Date.now();
   if (!row || row.status !== "active" || Number(row.flow_version) !== 2 || Number(row.invite_used) !== 0 ||
       Number(row.expires_at) <= now || Number(row.starts_at) - PATIENT_EARLY_ENTRY_MS > now) {
-    return json({ success: false, error: "The access code is invalid, expired, already used or not yet available. Check it with the clinic." }, 403);
+    return json({ success: false, error: "The appointment code is invalid, expired, already used or not yet available. Check it with the clinic." }, 403);
   }
   const accessToken = randomToken(32);
   const sessionHash = await patientSessionHash(row.id, accessToken, env);
@@ -560,7 +561,7 @@ async function clinicJoin(request, env) {
   requirePrivateDataKey(env);
   requireZoomCredentials(env);
   if (!(await rateLimit(env, request, "clinic-join-ip", 20, 10 * 60 * 1000))) return json({ success: false, error: "Too many clinic-console attempts. Wait and try again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -578,8 +579,8 @@ async function clinicJoin(request, env) {
 
 async function clinicHostReady(request, env) {
   requireAdminSecurity(env);
-  if (!(await rateLimit(env, request, "clinic-host-heartbeat", 80, 10 * 60 * 1000))) return json({ success: false, error: "The clinic host heartbeat is being rate limited. Reconnect to Zoom and refresh the dashboard." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!(await rateLimit(env, request, "clinic-host-heartbeat", 80, 10 * 60 * 1000))) return json({ success: false, error: "The clinic host heartbeat is being rate limited. Reconnect to the video call and refresh the dashboard." }, 429);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -602,7 +603,7 @@ async function clinicHostReady(request, env) {
 async function clinicAdmit(request, env) {
   requireAdminSecurity(env);
   if (!(await rateLimit(env, request, "clinic-admit", 60, 10 * 60 * 1000))) return json({ success: false, error: "Too many clinic actions. Wait and try again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -615,7 +616,7 @@ async function clinicAdmit(request, env) {
       AND patient_rejected_at IS NULL AND host_ready_at > ?
   `).bind(now, now, consultationId, now, now, now - HOST_HEARTBEAT_TTL_MS).run();
   if (!result.meta || Number(result.meta.changes) !== 1) {
-    return json({ success: false, error: "The guardian is not waiting, the session has expired, or the doctor is not currently connected to Zoom. Refresh the dashboard and try again." }, 409);
+    return json({ success: false, error: "The guardian is not waiting, the session has expired, or the doctor is not currently connected to the video call. Refresh the dashboard and try again." }, 409);
   }
   return json({ success: true, admittedAt: new Date(now).toISOString() });
 }
@@ -623,7 +624,7 @@ async function clinicAdmit(request, env) {
 async function clinicReject(request, env) {
   requireAdminSecurity(env);
   if (!(await rateLimit(env, request, "clinic-reject", 60, 10 * 60 * 1000))) return json({ success: false, error: "Too many clinic actions. Wait and try again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -644,7 +645,7 @@ async function clinicEnd(request, env) {
   // Access revocation must remain possible even if Zoom credentials are unavailable.
   requireAdminSecurity(env);
   if (!(await rateLimit(env, request, "clinic-end-ip", 30, 10 * 60 * 1000))) return json({ success: false, error: "Too many clinic-console attempts. Wait and try again." }, 429);
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Clinic access key was not accepted." }, 403);
+  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
   const body = await readJson(request, 1024);
   const consultationId = typeof body.consultationId === "string" ? body.consultationId : "";
   if (!/^[0-9a-f-]{36}$/i.test(consultationId)) return json({ success: false, error: "Invalid consultation reference." }, 400);
@@ -658,7 +659,7 @@ async function clinicEnd(request, env) {
     WHERE id = ? AND status = 'active'
   `).bind(consultationId).run();
   if (!result.meta || Number(result.meta.changes) !== 1) return json({ success: false, error: "The consultation was already closed or could not be found." }, 404);
-  return json({ success: true, note: "The access code and patient session are revoked. Verify in Zoom that the live meeting has also ended." });
+  return json({ success: true, note: "The appointment code and patient session are revoked. Verify that the live video call has also ended." });
 }
 
 async function cleanup(env) {

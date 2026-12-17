@@ -9,8 +9,8 @@
   <meta name="description" content="Private video consultation lobby for invited KidsGastro patients and guardians.">
   <title>Join Video Consultation | KidsGastro</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-3">
-  <script defer src="/teleconsultation.js?v=portal-20261217-3"></script>
+  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-4">
+  <script defer src="/teleconsultation.js?v=portal-20261217-4"></script>
 </head>
 <body class="kg-tele-page kg-patient-page" data-tc-page="patient">
   <div class="kg-app-shell">
@@ -26,20 +26,19 @@
       <section class="kg-intro kg-patient-intro">
         <p class="kg-eyebrow">KidsGastro · Online consultation</p>
         <h1>Join your video consultation</h1>
-        <p class="kg-subtitle">Enter the one-time access code sent by the clinic. The clinic will check your details before connecting the call.</p>
+        <p class="kg-subtitle">The clinic will give you an appointment code. Enter it here, then wait for the clinic to accept your request.</p>
       </section>
 
       <section class="kg-card kg-patient-card" id="join-panel" aria-labelledby="join-title">
         <div class="kg-card-title-row">
           <span class="kg-icon" aria-hidden="true">⌑</span>
-          <div><h2 id="join-title">Enter your access code</h2><p>Use the code provided for this appointment.</p></div>
+          <div><h2 id="join-title">Enter your appointment code</h2><p>Use the code shared by the clinic.</p></div>
         </div>
 
         <form id="patient-access-form" novalidate>
           <div class="kg-field">
-            <label for="access-code">Appointment access code</label>
-            <input class="kg-input kg-code-input kg-access-code-input" id="access-code" name="accessCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="28" placeholder="KG-XXXX-XXXX-XXXX-XXXX" aria-describedby="access-code-help">
-            <small class="kg-help" id="access-code-help">Hyphens and spaces are optional.</small>
+            <label for="access-code">Appointment code</label>
+            <input class="kg-input kg-code-input kg-access-code-input" id="access-code" name="accessCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="16" pattern="[A-Za-z2-7]{16}" placeholder="16-character appointment code">
           </div>
           <label class="kg-consent"><input id="guardian-confirm" type="checkbox" required><span>I am the child's parent/legal guardian or have the guardian's permission to participate.</span></label>
           <label class="kg-consent"><input id="privacy-confirm" type="checkbox" required><span>I have read the privacy information and agree to continue.</span></label>
@@ -47,10 +46,20 @@
         </form>
         <div class="kg-status" id="patient-status" role="status" aria-live="polite"></div>
 
+        <details class="kg-patient-steps">
+          <summary>How does it work?</summary>
+          <ol class="kg-patient-step-list">
+            <li>The clinic shares your appointment code.</li>
+            <li>Enter the code on this page.</li>
+            <li>Wait while the clinic checks and accepts your request.</li>
+            <li>Once accepted, join your video consultation.</li>
+          </ol>
+        </details>
+
         <details class="kg-privacy-details">
           <summary>Privacy and help</summary>
           <ul>
-            <li>This code is for one appointment, can be used once and is valid only around the scheduled time.</li>
+            <li>Your appointment code is for one appointment, can be used once and is valid only around the scheduled time.</li>
             <li>The clinic will verify the guardian using appointment details already held by the clinic.</li>
             <li>This service is not for emergencies. For urgent medical help, use local emergency services.</li>
           </ul>
@@ -74,7 +83,7 @@
         <div class="kg-meeting-shell kg-zoom-shell kg-hidden" id="patient-meeting-shell" aria-label="Video consultation">
           <div class="kg-meeting-bar"><strong>KidsGastro · Video consultation</strong><span class="kg-pill kg-pill-ready">Admitted</span></div>
           <div class="kg-meeting-stage kg-zoom-stage" id="patient-zoom-stage" hidden>
-            <div id="patient-zoom-root" class="kg-zoom-root" aria-label="Zoom video meeting"></div>
+            <div id="patient-zoom-root" class="kg-zoom-root" aria-label="Video consultation"></div>
             <div class="kg-watermark" aria-hidden="true">PRIVATE CONSULTATION · KIDSGASTRO</div>
           </div>
           <div class="kg-fallback" id="whatsapp-fallback" hidden>

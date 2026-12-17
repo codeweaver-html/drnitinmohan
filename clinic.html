@@ -9,8 +9,8 @@
   <meta name="description" content="KidsGastro clinic appointment and video consultation console.">
   <title>Clinic Console | KidsGastro</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-3">
-  <script defer src="/teleconsultation.js?v=portal-20261217-3"></script>
+  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-4">
+  <script defer src="/teleconsultation.js?v=portal-20261217-4"></script>
 </head>
 <body class="kg-tele-page kg-doctor-page" data-tc-page="doctor">
   <div class="kg-app-shell">
@@ -24,7 +24,6 @@
 
     <main class="kg-main kg-doctor-main">
       <section class="kg-intro kg-doctor-intro">
-        <p class="kg-eyebrow">Clinical workspace</p>
         <h1>Clinic console</h1>
         <p class="kg-subtitle">Create appointments, verify waiting guardians and manage live video consultations.</p>
       </section>
@@ -32,35 +31,29 @@
       <section class="kg-card kg-create-card" id="doctor-panel" aria-labelledby="create-title">
         <div class="kg-simple-heading">
           <span class="kg-step-number">1</span>
-          <div><h2 id="create-title">Create an appointment</h2><p>Enter the scheduled Zoom meeting ID. Appointment timing and passcode are retrieved automatically.</p></div>
+          <div><h2 id="create-title">Create an appointment</h2><p>Enter the meeting ID and passcode. The scheduled date, time and duration are retrieved automatically.</p></div>
         </div>
 
         <form id="doctor-create-form" novalidate>
           <div class="kg-field kg-key-field">
-            <label for="clinic-key">Clinic access key</label>
-            <input class="kg-input" id="clinic-key" type="password" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64" pattern="[A-Fa-f0-9]{64}" placeholder="64-character clinic key">
-            <small class="kg-help">Required for all clinic actions. Kept in this tab's memory only.</small>
+            <label for="clinic-key">Master code</label>
+            <input class="kg-input" id="clinic-key" type="password" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64" pattern="[A-Fa-f0-9]{64}" placeholder="Enter Master code">
+            <small class="kg-help">Used for clinic actions only. Held in page memory while this page is open; never saved in browser storage.</small>
           </div>
 
           <div class="kg-simple-grid">
             <div class="kg-field">
-              <label for="zoom-meeting-number">Zoom meeting ID</label>
+              <label for="zoom-meeting-number">Meeting ID</label>
               <input class="kg-input" id="zoom-meeting-number" inputmode="numeric" autocomplete="off" required pattern="[0-9]{9,13}" maxlength="13" placeholder="Scheduled meeting ID">
             </div>
-
+            <div class="kg-field">
+              <label for="meeting-passcode">Meeting passcode</label>
+              <input class="kg-input" id="meeting-passcode" type="password" autocomplete="off" spellcheck="false" required maxlength="10" pattern="[A-Za-z0-9@*._-]{1,10}" placeholder="Enter meeting passcode">
+            </div>
           </div>
 
-          <details class="kg-fallback-setup">
-            <summary>WhatsApp fallback (optional)</summary>
-            <div class="kg-field">
-              <label for="whatsapp-url">Appointment-specific guest-call URL</label>
-              <input class="kg-input" id="whatsapp-url" type="url" inputmode="url" autocomplete="off" placeholder="https://call.whatsapp.com/…">
-            </div>
-            <small class="kg-help">Only shown to the guardian after clinic admission.</small>
-          </details>
-
-          <p class="kg-help">Use a scheduled meeting with a passcode. The portal uses the meeting's scheduled start time and duration to set the patient access window.</p>
-          <button class="kg-button kg-create-button" id="create-button" type="submit">Create appointment &amp; generate code</button>
+          <p class="kg-help">The entered passcode is checked against the scheduled meeting. The meeting date and duration are fetched automatically.</p>
+          <button class="kg-button kg-create-button" id="create-button" type="submit">Create appointment &amp; generate appointment code</button>
         </form>
         <div class="kg-status" id="doctor-status" role="status" aria-live="polite"></div>
       </section>
@@ -70,7 +63,7 @@
           <div>
             <p class="kg-eyebrow">Live clinic queue</p>
             <h2 id="appointments-title">Appointments</h2>
-            <p class="kg-subtitle" id="dashboard-summary">Enter the clinic access key to load active appointments.</p>
+            <p class="kg-subtitle" id="dashboard-summary">Enter the Master code to load active appointments.</p>
           </div>
           <div class="kg-dashboard-tools">
             <button class="kg-button kg-button-secondary kg-button-small" id="refresh-dashboard" type="button">Refresh</button>
@@ -85,30 +78,23 @@
         </div>
 
         <div class="kg-dashboard-toolbar">
-          <label class="kg-filter-field" for="appointment-filter">Show
-            <select class="kg-input" id="appointment-filter">
-              <option value="all">All appointments</option>
-              <option value="waiting">Waiting guardians</option>
-              <option value="admitted">Admitted</option>
-              <option value="pending">Not yet waiting</option>
-            </select>
-          </label>
-          <a class="kg-text-link" href="/consultation.html" target="_blank" rel="noopener noreferrer">Open guardian portal</a>
+          <span class="kg-help">All active appointments</span>
+          <a class="kg-text-link" href="/consultation.html" target="_blank" rel="noopener noreferrer">Open patient website</a>
         </div>
 
         <div class="kg-appointment-list" id="appointments-list">
-          <div class="kg-empty-state">Enter the clinic access key above to load appointments.</div>
+          <div class="kg-empty-state">Enter the Master code above to load appointments.</div>
         </div>
-        <p class="kg-help kg-dashboard-footnote">Access codes stay in this tab only. After a reload, generate a replacement code if the original has not been used.</p>
+        <p class="kg-help kg-dashboard-footnote">Appointment codes stay in this tab only. After a reload, generate a replacement code if the original has not been used.</p>
       </section>
 
       <section class="kg-meeting-shell kg-hidden" id="doctor-meeting-shell" aria-label="Doctor consultation room">
         <div class="kg-meeting-bar">
           <div><strong>KidsGastro · Doctor room</strong><span class="kg-meeting-subtitle">Live consultation</span></div>
-          <button class="kg-button kg-button-secondary kg-button-small" id="doctor-leave-meeting" type="button">Leave Zoom meeting</button>
+          <button class="kg-button kg-button-secondary kg-button-small" id="doctor-leave-meeting" type="button">Leave video call</button>
         </div>
         <div class="kg-meeting-stage kg-zoom-stage" id="doctor-zoom-stage">
-          <div id="doctor-zoom-root" class="kg-zoom-root" aria-label="Zoom video meeting"></div>
+          <div id="doctor-zoom-root" class="kg-zoom-root" aria-label="Video consultation"></div>
           <div class="kg-watermark" aria-hidden="true">CONFIDENTIAL · KIDSGASTRO</div>
         </div>
         <div class="kg-session-note">Keep this page open during the consultation. Confirm the guardian's identity against the clinic's existing appointment record before admitting them.</div>
