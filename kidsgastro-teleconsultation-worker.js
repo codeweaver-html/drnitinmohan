@@ -219,107 +219,6 @@ async function createJoinPayload(row, role, displayName, env) {
 }
 
 
-function requireZoomApiCredentials(env) {
-  const required = ["ZOOM_S2S_ACCOUNT_ID", "ZOOM_S2S_CLIENT_ID", "ZOOM_S2S_CLIENT_SECRET"];
-  for (const key of required) {
-    if (typeof env[key] !== "string" || !env[key].trim()) {
-      throw new Error("Zoom Server-to-Server OAuth is not configured.");
-    }
-  }
-}
-
-async function getZoomScheduledMeeting(meetingNumber, env) {
-  requireZoomApiCredentials(env);
-  const basic = btoa(`${env.ZOOM_S2S_CLIENT_ID}:${env.ZOOM_S2S_CLIENT_SECRET}`);
-  const tokenUrl = new URL("https://zoom.us/oauth/token");
-  tokenUrl.searchParams.set("grant_type", "account_credentials");
-  tokenUrl.searchParams.set("account_id", env.ZOOM_S2S_ACCOUNT_ID);
-  const tokenResponse = await fetch(tokenUrl.toString(), {
-    method: "POST",
-    headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" }
-  });
-  if (!tokenResponse.ok) throw new Error("Zoom authorisation failed. Check the Server-to-Server OAuth app and its meeting-read permission.");
-  const tokenData = await tokenResponse.json();
-  if (!tokenData.access_token) throw new Error("Zoom did not return an API access token.");
-  const meetingResponse = await fetch(`https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingNumber)}`, {
-    headers: { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/json" }
-  });
-  if (!meetingResponse.ok) {
-    if (meetingResponse.status === 404) throw new Error("Zoom could not find this meeting in the connected clinic account.");
-    if (meetingResponse.status === 401 || meetingResponse.status === 403) throw new Error("Zoom denied access. Check that the meeting belongs to the connected account and the app has meeting-read permission.");
-    throw new Error("Zoom could not return the meeting details. Try again or check the Zoom app configuration.");
-  }
-  const meeting = await meetingResponse.json();
-  const startsAt = Date.parse(String(meeting.start_time || ""));
-  const duration = Number(meeting.duration);
-  const passcode = typeof meeting.password === "string" ? meeting.password : "";
-  if (!Number.isFinite(startsAt)) throw new Error("This appears to be an instant or unscheduled meeting. Use a scheduled meeting with a start time.");
-  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) throw new Error("The meeting service did not return a valid scheduled duration.");
-  if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) throw new Error("This meeting does not have a supported passcode. Set a meeting passcode and try again.");
-  return { startsAt, duration, passcode };
-}
-
-async function clinicCreateFromZoom(request, env) {
-  requireAdminSecurity(env);
-  requirePrivateDataKey(env);
-  requireZoomCredentials(env);
-  requireZoomApiCredentials(env);
-  if (!(await rateLimit(env, request, "clinic-create-zoom", 15, 10 * 60 * 1000))) {
-    return json({ success: false, error: "Too many clinic-console attempts. Wait a few minutes and try again." }, 429);
-  }
-  if (!clinicKeyMatches(request, env)) return json({ success: false, error: "Master code was not accepted." }, 403);
-  const body = await readJson(request, 4096);
-  const meetingNumber = typeof body.meetingNumber === "string" ? body.meetingNumber.replace(/\s+/g, "") : "";
-  const passcode = typeof body.passcode === "string" ? body.passcode.trim() : "";
-  const whatsappLink = typeof body.whatsappGuestLink === "string" ? body.whatsappGuestLink.trim() : "";
-  if (!/^[0-9]{9,13}$/.test(meetingNumber)) return json({ success: false, error: "Enter the scheduled meeting ID." }, 400);
-  if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) return json({ success: false, error: "Enter the meeting passcode (1–10 permitted characters)." }, 400);
-  if (whatsappLink) {
-    try { const parsed = new URL(whatsappLink); if (parsed.protocol !== "https:" || parsed.hostname !== "call.whatsapp.com") throw new Error(); }
-    catch (_) { return json({ success: false, error: "The WhatsApp fallback must be an HTTPS call.whatsapp.com guest-call link." }, 400); }
-  }
-  const zoomMeeting = await getZoomScheduledMeeting(meetingNumber, env);
-  if (passcode !== zoomMeeting.passcode) {
-    return json({ success: false, error: "The passcode does not match the passcode set for this scheduled meeting. Check it and try again." }, 400);
-  }
-  const now = Date.now();
-  if (zoomMeeting.startsAt < now - 15 * 60 * 1000 || zoomMeeting.startsAt > now + 30 * 24 * 60 * 60 * 1000) {
-    return json({ success: false, error: "The meeting must be scheduled between 15 minutes ago and 30 days from now." }, 400);
-  }
-  const startsAt = zoomMeeting.startsAt;
-  const endsAt = startsAt + zoomMeeting.duration * 60 * 1000;
-  const expiresAt = endsAt + 5 * 60 * 1000;
-  const consultationId = crypto.randomUUID();
-  const accessCode = randomAccessCode();
-  const normalizedCode = normalizeAccessCode(accessCode);
-  const inviteHash = await accessCodeHash(normalizedCode, env);
-  const meetingHash = await hmacHex(hashKey(env), "zoom-meeting|" + meetingNumber);
-  const meetingCipher = await encryptText(meetingNumber, env);
-  const passcodeCipher = await encryptText(passcode, env);
-  const whatsappCipher = whatsappLink ? await encryptText(whatsappLink, env) : null;
-  try {
-    await env.TELECONSULT_DB.prepare(`
-      INSERT INTO teleconsultations
-      (id, zoom_meeting_hash, zoom_meeting_cipher, zoom_passcode_cipher, invite_hash,
-       guardian_email_hash, guardian_email_cipher, whatsapp_link_cipher, status,
-       starts_at, ends_at, expires_at, created_at, invite_used, flow_version)
-      VALUES (?, ?, ?, ?, ?, '', '', ?, 'active', ?, ?, ?, ?, 0, 2)
-    `).bind(consultationId, meetingHash, meetingCipher, passcodeCipher, inviteHash,
-      whatsappCipher, startsAt, endsAt, expiresAt, now).run();
-  } catch (_) {
-    return json({ success: false, error: "This meeting ID is already assigned to an active or retained appointment. Schedule a new meeting for this consultation." }, 409);
-  }
-  return json({
-    success: true,
-    consultationId,
-    accessCode,
-    startsAt: new Date(startsAt).toISOString(),
-    endsAt: new Date(endsAt).toISOString(),
-    expiresAt: new Date(expiresAt).toISOString(),
-    durationMinutes: zoomMeeting.duration
-  });
-}
-
 async function clinicCreate(request, env) {
   requireAdminSecurity(env);
   requirePrivateDataKey(env);
@@ -336,7 +235,7 @@ async function clinicCreate(request, env) {
   const whatsappLink = typeof body.whatsappGuestLink === "string" ? body.whatsappGuestLink.trim() : "";
   if (!/^[0-9]{9,11}$/.test(meetingNumber)) return json({ success: false, error: "Enter the meeting ID shown in the scheduled meeting." }, 400);
   if (!/^[A-Za-z0-9@*._-]{1,10}$/.test(passcode)) return json({ success: false, error: "Enter the Zoom meeting passcode (up to 10 permitted characters)." }, 400);
-  if (![20, 30, 40].includes(duration)) return json({ success: false, error: "Choose a 20, 30 or 40-minute appointment window." }, 400);
+  if (!Number.isInteger(duration) || duration < 5 || duration > 240) return json({ success: false, error: "Choose a planned consultation duration from 5 to 240 minutes." }, 400);
   const now = Date.now();
   if (!Number.isFinite(startsAt) || startsAt < now - 15 * 60 * 1000 || startsAt > now + 30 * 24 * 60 * 60 * 1000) {
     return json({ success: false, error: "Choose an appointment start time between 15 minutes ago and 30 days from now." }, 400);
@@ -373,7 +272,8 @@ async function clinicCreate(request, env) {
     accessCode,
     startsAt: new Date(startsAt).toISOString(),
     endsAt: new Date(endsAt).toISOString(),
-    expiresAt: new Date(expiresAt).toISOString()
+    expiresAt: new Date(expiresAt).toISOString(),
+    durationMinutes: duration
   });
 }
 
@@ -527,6 +427,8 @@ async function patientStatus(request, env) {
     state,
     hostReady,
     startsAt: new Date(Number(row.starts_at)).toISOString(),
+    endsAt: new Date(Number(row.ends_at)).toISOString(),
+    durationMinutes: Math.round((Number(row.ends_at) - Number(row.starts_at)) / 60000),
     expiresAt: new Date(Number(row.expires_at)).toISOString(),
     whatsappGuestUrl
   });
@@ -679,7 +581,6 @@ async function cleanup(env) {
 
 const ROUTES = new Map([
   [API + "/clinic/create", clinicCreate],
-  [API + "/clinic/create-from-zoom", clinicCreateFromZoom],
   [API + "/clinic/list", clinicList],
   [API + "/clinic/rotate-code", clinicRotateCode],
   [API + "/clinic/join", clinicJoin],

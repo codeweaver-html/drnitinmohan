@@ -9,8 +9,8 @@
   <meta name="description" content="Private video consultation lobby for invited KidsGastro patients and guardians.">
   <title>Join Video Consultation | KidsGastro</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-4">
-  <script defer src="/teleconsultation.js?v=portal-20261217-4"></script>
+  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-7">
+  <script defer src="/teleconsultation.js?v=portal-20261217-7"></script>
 </head>
 <body class="kg-tele-page kg-patient-page" data-tc-page="patient">
   <div class="kg-app-shell">
@@ -73,7 +73,7 @@
           <span class="kg-pill kg-pill-pending" id="lobby-badge">Waiting</span>
         </div>
         <div class="kg-session-note" id="patient-room-state" role="status" aria-live="polite">Your code has been accepted. Keep this page open.</div>
-        <p class="kg-note" id="patient-appointment-time"></p>
+        <div class="kg-patient-schedule" aria-live="polite"><p class="kg-note" id="patient-appointment-time"></p><p class="kg-note" id="patient-appointment-duration"></p></div>
         <div class="kg-identity-reminder" id="identity-reminder">Please keep your phone available. The clinic may contact you to confirm the appointment.</div>
         <div class="kg-zoom-actions">
           <button class="kg-button" id="join-zoom-button" type="button" hidden>Join video consultation</button>

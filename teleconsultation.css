@@ -258,6 +258,8 @@ a { color: inherit; }
 .kg-doctor-main { padding-top: 30px; }
 .kg-create-card, .kg-dashboard-card { margin: 14px 0; }
 .kg-key-field { margin-bottom: 17px; }
+.kg-key-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.kg-dashboard-lock-help { margin: 9px 0 0; }
 .kg-simple-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .kg-simple-grid .kg-field { margin-bottom: 12px; }
 .kg-confirm-line { margin: 8px 0 13px; }
@@ -419,3 +421,15 @@ a { color: inherit; }
   .kg-fallback { align-items: stretch; flex-direction: column; }
   .kg-fallback .kg-button { width: 100%; }
 }
+
+/* Manual clinic scheduling and copy-ready patient receipt message */
+.kg-schedule-grid { margin-top: 2px; }
+.kg-duration-field { max-width: 360px; }
+.kg-message-draft { margin: 12px 0; padding: 13px; border: 1px solid #d5e3ee; border-radius: 12px; background: #f8fbfe; }
+.kg-message-draft-label { display: block; margin: 0 0 7px; color: var(--kg-ink); font-size: .82rem; font-weight: 800; }
+.kg-message-draft-text { min-height: 175px; resize: vertical; font-size: .78rem; line-height: 1.5; }
+.kg-message-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.kg-message-draft-actions .kg-button { flex: 0 0 auto; }
+.kg-patient-schedule { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--kg-line); border-radius: 11px; background: #f7fafd; }
+.kg-patient-schedule p { margin: 4px 0; color: #31536d; font-size: .82rem; font-weight: 650; }
+@media (max-width: 700px) { .kg-message-draft-actions .kg-button { flex: 1 1 145px; } }

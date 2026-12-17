@@ -9,8 +9,8 @@
   <meta name="description" content="KidsGastro clinic appointment and video consultation console.">
   <title>Clinic Console | KidsGastro</title>
   <link rel="icon" href="/assets/kidsgastro-logo.webp" type="image/webp">
-  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-4">
-  <script defer src="/teleconsultation.js?v=portal-20261217-4"></script>
+  <link rel="stylesheet" href="/teleconsultation.css?v=portal-20261217-7">
+  <script defer src="/teleconsultation.js?v=portal-20261217-7"></script>
 </head>
 <body class="kg-tele-page kg-doctor-page" data-tc-page="doctor">
   <div class="kg-app-shell">
@@ -31,29 +31,47 @@
       <section class="kg-card kg-create-card" id="doctor-panel" aria-labelledby="create-title">
         <div class="kg-simple-heading">
           <span class="kg-step-number">1</span>
-          <div><h2 id="create-title">Create an appointment</h2><p>Enter the meeting ID and passcode. The scheduled date, time and duration are retrieved automatically.</p></div>
+          <div><h2 id="create-title">Create an appointment</h2><p>Enter the Zoom meeting details and choose the clinic appointment schedule.</p></div>
         </div>
 
         <form id="doctor-create-form" novalidate>
           <div class="kg-field kg-key-field">
             <label for="clinic-key">Master code</label>
             <input class="kg-input" id="clinic-key" type="password" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64" pattern="[A-Fa-f0-9]{64}" placeholder="Enter Master code">
-            <small class="kg-help">Used for clinic actions only. Held in page memory while this page is open; never saved in browser storage.</small>
+            <small class="kg-help">Used to create appointments and view the clinic appointment list. It is cleared when you hide appointments or close this page.</small>
+            <div class="kg-key-actions" id="unlock-tools" hidden>
+              <button class="kg-button kg-button-secondary kg-button-small" id="unlock-dashboard" type="button" title="Verify the Master code and show the clinic appointment list">Show appointments</button>
+              <span class="kg-help">Enter your Master code above, then select Show appointments.</span>
+            </div>
           </div>
 
           <div class="kg-simple-grid">
             <div class="kg-field">
-              <label for="zoom-meeting-number">Meeting ID</label>
-              <input class="kg-input" id="zoom-meeting-number" inputmode="numeric" autocomplete="off" required pattern="[0-9]{9,13}" maxlength="13" placeholder="Scheduled meeting ID">
+              <label for="zoom-meeting-number">Zoom meeting ID</label>
+              <input class="kg-input" id="zoom-meeting-number" inputmode="numeric" autocomplete="off" required pattern="[0-9]{9,11}" maxlength="11" placeholder="Enter meeting ID">
             </div>
             <div class="kg-field">
-              <label for="meeting-passcode">Meeting passcode</label>
+              <label for="meeting-passcode">Zoom meeting passcode</label>
               <input class="kg-input" id="meeting-passcode" type="password" autocomplete="off" spellcheck="false" required maxlength="10" pattern="[A-Za-z0-9@*._-]{1,10}" placeholder="Enter meeting passcode">
             </div>
           </div>
 
-          <p class="kg-help">The entered passcode is checked against the scheduled meeting. The meeting date and duration are fetched automatically.</p>
-          <button class="kg-button kg-create-button" id="create-button" type="submit">Create appointment &amp; generate appointment code</button>
+          <div class="kg-simple-grid kg-schedule-grid">
+            <div class="kg-field">
+              <label for="appointment-date">Appointment date (IST)</label>
+              <input class="kg-input" id="appointment-date" type="date" required>
+            </div>
+            <div class="kg-field">
+              <label for="appointment-time">Appointment time (IST)</label>
+              <input class="kg-input" id="appointment-time" type="time" required>
+            </div>
+          </div>
+          <div class="kg-field kg-duration-field">
+            <label for="appointment-duration">Planned consultation duration (minutes)</label>
+            <input class="kg-input" id="appointment-duration" type="number" min="5" max="240" step="1" value="30" required>
+          </div>
+          <p class="kg-help">The date, time and duration are set by the clinic. They do not need to match the schedule configured in Zoom. The patient will see these clinic appointment details.</p>
+          <button class="kg-button kg-create-button" id="create-button" type="submit">Generate appointment code</button>
         </form>
         <div class="kg-status" id="doctor-status" role="status" aria-live="polite"></div>
       </section>
@@ -63,29 +81,30 @@
           <div>
             <p class="kg-eyebrow">Live clinic queue</p>
             <h2 id="appointments-title">Appointments</h2>
-            <p class="kg-subtitle" id="dashboard-summary">Enter the Master code to load active appointments.</p>
+            <p class="kg-subtitle" id="dashboard-summary">Enter your Master code above to view appointments.</p>
           </div>
           <div class="kg-dashboard-tools">
-            <button class="kg-button kg-button-secondary kg-button-small" id="refresh-dashboard" type="button">Refresh</button>
-            <button class="kg-button kg-button-quiet kg-button-small" id="lock-console" type="button">Lock console</button>
+            <button class="kg-button kg-button-secondary kg-button-small" id="refresh-dashboard" type="button" hidden>Refresh</button>
+            <button class="kg-button kg-button-quiet kg-button-small" id="lock-console" type="button" title="Hide appointment details and clear the Master code from this page" hidden>Hide appointment details</button>
           </div>
         </div>
+        <p class="kg-help kg-dashboard-lock-help" id="dashboard-lock-help" hidden>Use Hide appointment details when stepping away. It hides the appointment codes and statuses and clears the Master code from this tab. It does not cancel appointments.</p>
 
-        <div class="kg-dashboard-counts" aria-live="polite">
+        <div class="kg-dashboard-counts" aria-live="polite" hidden>
           <span><strong id="active-count">0</strong> active</span>
           <span><strong id="waiting-count">0</strong> waiting</span>
           <span><strong id="admitted-count">0</strong> admitted</span>
         </div>
 
-        <div class="kg-dashboard-toolbar">
+        <div class="kg-dashboard-toolbar" hidden>
           <span class="kg-help">All active appointments</span>
           <a class="kg-text-link" href="/consultation.html" target="_blank" rel="noopener noreferrer">Open patient website</a>
         </div>
 
         <div class="kg-appointment-list" id="appointments-list">
-          <div class="kg-empty-state">Enter the Master code above to load appointments.</div>
+          <div class="kg-empty-state">Appointment details are hidden. Enter your Master code above and select Show appointments.</div>
         </div>
-        <p class="kg-help kg-dashboard-footnote">Appointment codes stay in this tab only. After a reload, generate a replacement code if the original has not been used.</p>
+        <p class="kg-help kg-dashboard-footnote" hidden>Appointment codes stay in this tab only. After a reload, generate a replacement code if the original has not been used.</p>
       </section>
 
       <section class="kg-meeting-shell kg-hidden" id="doctor-meeting-shell" aria-label="Doctor consultation room">
