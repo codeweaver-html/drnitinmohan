@@ -327,7 +327,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261217-footer-question-cta-1`;
+      link.href = `${asset("style-shared.css")}?v=20261217-whatsapp-marquee-city-cycle-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -699,7 +699,7 @@ const SITE_CONFIG = {
     const target = document.querySelector("[data-typed-phrase]");
     if (!target) return;
 
-    const phrases = ["for children", "in Hisar"];
+    const phrases = ["for children", "in Hisar", "in Delhi"];
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fadeDuration = 400;
     target.textContent = phrases[0];
@@ -713,7 +713,7 @@ const SITE_CONFIG = {
         target.textContent = phrases[index];
         target.classList.remove("is-fading");
       }, fadeDuration);
-    }, 3200);
+    }, 2200);
   }
   /* ===== END BLOCK: HERO_TYPING ===== */
 
@@ -2050,6 +2050,29 @@ const SITE_CONFIG = {
       button.dataset.directBookingBound = "true";
     }
 
+    const positionBelowMarquee = () => {
+      if (button.dataset.userPositioned === "true") return;
+
+      const announcement = document.querySelector("#site-announcement-mount .site-announcement");
+      const header = document.querySelector(".kg-rebuild-header");
+      const announcementRect = announcement ? announcement.getBoundingClientRect() : null;
+      const headerRect = header ? header.getBoundingClientRect() : null;
+      const announcementVisible = announcementRect &&
+        announcementRect.bottom > (headerRect ? headerRect.bottom : 0) &&
+        announcementRect.top < window.innerHeight;
+      const anchorBottom = announcementVisible
+        ? announcementRect.bottom
+        : (headerRect ? headerRect.bottom : 116);
+      const buttonHeight = button.getBoundingClientRect().height ||
+        Number.parseFloat(window.getComputedStyle(button).height) || 68;
+      const maxTop = Math.max(12, window.innerHeight - buttonHeight - 12);
+      const top = Math.max(12, Math.min(maxTop, anchorBottom + 10));
+      button.style.top = `${top}px`;
+    };
+
+    positionBelowMarquee();
+    window.addEventListener("resize", positionBelowMarquee, { passive:true });
+
     let dragStart = null;
     let suppressNextClick = false;
     button.addEventListener("click", event => {
@@ -2068,11 +2091,10 @@ const SITE_CONFIG = {
       const deltaY = event.clientY - dragStart.y;
       if (Math.abs(deltaY) > 5) dragStart.moved = true;
       if (!dragStart.moved) return;
-      const top = Math.max(12, Math.min(innerHeight - button.offsetHeight - 12, dragStart.top + deltaY));
+      const maxTop = Math.max(12, window.innerHeight - button.offsetHeight - 12);
+      const top = Math.max(12, Math.min(maxTop, dragStart.top + deltaY));
       button.style.top = `${top}px`;
-      button.style.bottom = "auto";
-      const right = Math.max(12, Math.min(18, window.innerWidth - button.offsetWidth - 12));
-      button.style.right = `${right}px`;
+      button.dataset.userPositioned = "true";
     });
     const finishDrag = event => {
       if (!dragStart || dragStart.pointerId !== event.pointerId) return;
