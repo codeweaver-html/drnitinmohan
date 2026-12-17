@@ -15,8 +15,8 @@ const ROOT_PAGE_SLUGS = new Set([
    cache naturally as visitors open them, avoiding a large first-visit download. */
 const SHELL_FILES = [
   "./",
-  "./style-shared.css?v=20261217-whatsapp-marquee-city-cycle-1",
-  "./script-shared.js?v=20261217-whatsapp-marquee-city-cycle-1",
+  "./style-shared.css?v=20261218-whatsapp-drag-hero-faster-1",
+  "./script-shared.js?v=20261218-whatsapp-drag-hero-faster-1",
   "./service-worker.js",
   "./assets/kidsgastro-logo.webp",
   "./assets/dr-nitin-mohan-paediatric-gastroenterologist-hisar.webp",

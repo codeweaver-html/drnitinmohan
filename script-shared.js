@@ -327,7 +327,7 @@ const SITE_CONFIG = {
     if (!sharedStylesheet) {
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = `${asset("style-shared.css")}?v=20261217-whatsapp-marquee-city-cycle-1`;
+      link.href = `${asset("style-shared.css")}?v=20261217-footer-question-cta-1`;
       link.dataset.kgSharedStyles = "true";
       document.head.append(link);
     }
@@ -699,9 +699,9 @@ const SITE_CONFIG = {
     const target = document.querySelector("[data-typed-phrase]");
     if (!target) return;
 
-    const phrases = ["for children", "in Hisar", "in Delhi"];
+    const phrases = ["for children", "in Hisar"];
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fadeDuration = 400;
+    const fadeDuration = 300;
     target.textContent = phrases[0];
     if (reduceMotion) return;
 
@@ -713,7 +713,7 @@ const SITE_CONFIG = {
         target.textContent = phrases[index];
         target.classList.remove("is-fading");
       }, fadeDuration);
-    }, 2200);
+    }, 2000);
   }
   /* ===== END BLOCK: HERO_TYPING ===== */
 
@@ -2050,29 +2050,6 @@ const SITE_CONFIG = {
       button.dataset.directBookingBound = "true";
     }
 
-    const positionBelowMarquee = () => {
-      if (button.dataset.userPositioned === "true") return;
-
-      const announcement = document.querySelector("#site-announcement-mount .site-announcement");
-      const header = document.querySelector(".kg-rebuild-header");
-      const announcementRect = announcement ? announcement.getBoundingClientRect() : null;
-      const headerRect = header ? header.getBoundingClientRect() : null;
-      const announcementVisible = announcementRect &&
-        announcementRect.bottom > (headerRect ? headerRect.bottom : 0) &&
-        announcementRect.top < window.innerHeight;
-      const anchorBottom = announcementVisible
-        ? announcementRect.bottom
-        : (headerRect ? headerRect.bottom : 116);
-      const buttonHeight = button.getBoundingClientRect().height ||
-        Number.parseFloat(window.getComputedStyle(button).height) || 68;
-      const maxTop = Math.max(12, window.innerHeight - buttonHeight - 12);
-      const top = Math.max(12, Math.min(maxTop, anchorBottom + 10));
-      button.style.top = `${top}px`;
-    };
-
-    positionBelowMarquee();
-    window.addEventListener("resize", positionBelowMarquee, { passive:true });
-
     let dragStart = null;
     let suppressNextClick = false;
     button.addEventListener("click", event => {
@@ -2091,10 +2068,18 @@ const SITE_CONFIG = {
       const deltaY = event.clientY - dragStart.y;
       if (Math.abs(deltaY) > 5) dragStart.moved = true;
       if (!dragStart.moved) return;
-      const maxTop = Math.max(12, window.innerHeight - button.offsetHeight - 12);
-      const top = Math.max(12, Math.min(maxTop, dragStart.top + deltaY));
+
+      /* At the top of the page, keep the shortcut below the announcement
+         marquee instead of allowing it to overlap the sticky header/ticker. */
+      const marquee = document.querySelector("#site-announcement-mount .site-announcement");
+      const marqueeRect = marquee ? marquee.getBoundingClientRect() : null;
+      const marqueeIsVisible = marqueeRect && marqueeRect.bottom > 0 && marqueeRect.top < window.innerHeight;
+      const minimumTop = marqueeIsVisible ? Math.max(12, marqueeRect.bottom + 8) : 12;
+      const top = Math.max(minimumTop, Math.min(innerHeight - button.offsetHeight - 12, dragStart.top + deltaY));
       button.style.top = `${top}px`;
-      button.dataset.userPositioned = "true";
+      button.style.bottom = "auto";
+      const right = Math.max(12, Math.min(18, window.innerWidth - button.offsetWidth - 12));
+      button.style.right = `${right}px`;
     });
     const finishDrag = event => {
       if (!dragStart || dragStart.pointerId !== event.pointerId) return;
