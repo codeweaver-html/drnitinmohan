@@ -26,6 +26,7 @@ permalink: /analytics/
       font-family: Poppins, Arial, sans-serif;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none; }
     body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
@@ -92,9 +93,28 @@ permalink: /analytics/
     .chart-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 8px; color: var(--muted); font-size: .76rem; }
     .legend-swatch { width: 20px; height: 4px; border-radius: 2px; }
     .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+    .cards[hidden] { display: none; }
     .cards--traffic { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 8px 24px rgba(9,52,91,.045); }
-    .stat-card { padding: 19px; }
+    .stat-card { padding: 19px; border-left: 4px solid var(--metric-accent, var(--line)); background: linear-gradient(135deg, #fff 0%, var(--metric-tint, #fff) 100%); }
+    .stat-card--booking-total { --metric-accent: #005EB8; --metric-tint: #eff6ff; }
+    .stat-card--booking-unique { --metric-accent: #B45309; --metric-tint: #fff7ed; }
+    .stat-card--visit-total { --metric-accent: #15803D; --metric-tint: #f0fdf4; }
+    .stat-card--visit-unique { --metric-accent: #7C3AED; --metric-tint: #f5f3ff; }
+    .stat-card .stat-label { color: var(--metric-accent, var(--muted)); }
+    .stat-card .stat-value { color: var(--metric-accent, var(--blue-dark)); }
+    .metric-refresh, .panel-refresh { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--blue-dark); font-size: .68rem; font-weight: 700; }
+    .panel-refresh { margin: 0 0 0 8px; vertical-align: middle; }
+    .refresh-spinner { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border: 2px solid rgba(0,94,184,.22); border-top-color: var(--blue); border-radius: 50%; animation: kg-analytics-spin .72s linear infinite; }
+    .metric-refresh[hidden], .panel-refresh[hidden] { display: none; }
+    .refresh-spinner--button { display: none; width: 14px; height: 14px; flex: 0 0 14px; border-color: rgba(255,255,255,.35); border-top-color: currentColor; }
+    #refresh-button.is-refreshing .refresh-spinner--button { display: inline-block; }
+    #refresh-button.is-refreshing { gap: 9px; }
+    #refresh-button:disabled { cursor: progress; opacity: .82; }
+    .stat-value.is-refreshing { animation: kg-analytics-value-pulse 1.15s ease-in-out infinite; }
+    .is-refreshing-surface { box-shadow: 0 0 0 2px rgba(0,94,184,.12), 0 8px 24px rgba(9,52,91,.045); }
+    @keyframes kg-analytics-spin { to { transform: rotate(360deg); } }
+    @keyframes kg-analytics-value-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .48; } }
     .stat-label { margin-bottom: 8px; color: var(--muted); font-size: .76rem; font-weight: 700; }
     .stat-value { color: var(--blue-dark); font-size: clamp(1.8rem,4vw,2.4rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .stat-foot { margin-top: 7px; color: var(--muted); font-size: .68rem; }
@@ -170,7 +190,7 @@ permalink: /analytics/
       </div>
       <div class="top-actions">
         <a class="portal-link portal-link--compact" href="/">← Back to KidsGastro</a>
-        <button id="refresh-button" class="secondary" type="button">Refresh data</button>
+        <button id="refresh-button" class="secondary" type="button" aria-busy="false"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-button-label">Refresh data</span></button>
         <button id="logout-button" class="primary" type="button">Log out</button>
       </div>
     </header>
@@ -181,13 +201,13 @@ permalink: /analytics/
     </nav>
 
     <section id="booking-stats" class="cards" aria-label="Booking activity totals">
-      <article class="stat-card"><p class="stat-label">Total Continue Booking clicks</p><div id="total-clicks" class="stat-value">—</div><p class="stat-foot">Every recorded click, including repeated clicks.</p></article>
-      <article class="stat-card"><p class="stat-label">Unique browsers that clicked booking</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent anonymous browser ID counted once.</p></article>
+      <article class="stat-card stat-card--booking-total"><p class="stat-label">Total Continue Booking clicks</p><div id="total-clicks" class="stat-value">—</div><p class="stat-foot">Every recorded click, including repeated clicks.</p><span id="booking-total-loading" class="metric-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating from Cloudflare</span></article>
+      <article class="stat-card stat-card--booking-unique"><p class="stat-label">Unique browsers that clicked booking</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent anonymous browser ID counted once.</p><span id="booking-unique-loading" class="metric-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating from Cloudflare</span></article>
     </section>
 
     <section id="visits-stats" class="cards cards--traffic" aria-label="Main website homepage visit totals" hidden>
-      <article class="stat-card"><p class="stat-label">Total homepage views</p><div id="total-site-views" class="stat-value">—</div><p class="stat-foot">Every opening of https://drnitinmohan.com/, including reloads.</p></article>
-      <article class="stat-card"><p class="stat-label">Unique homepage browsers</p><div id="unique-site-views" class="stat-value">—</div><p class="stat-foot">Distinct anonymous browser IDs counted once in this date range.</p></article>
+      <article class="stat-card stat-card--visit-total"><p class="stat-label">Total homepage views</p><div id="total-site-views" class="stat-value">—</div><p class="stat-foot">Every opening of https://drnitinmohan.com/, including reloads.</p><span id="visit-total-loading" class="metric-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating from Cloudflare</span></article>
+      <article class="stat-card stat-card--visit-unique"><p class="stat-label">Unique homepage browsers</p><div id="unique-site-views" class="stat-value">—</div><p class="stat-foot">Distinct anonymous browser IDs counted once in this date range.</p><span id="visit-unique-loading" class="metric-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating from Cloudflare</span></article>
       <p class="chart-note">Only the exact homepage https://drnitinmohan.com/ is counted. All subsite paths, /admin/, /analytics/, the www host and other domains are excluded. Unique counts represent browsers, not verified individual people.</p>
     </section>
 
@@ -202,13 +222,13 @@ permalink: /analytics/
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="panel" aria-labelledby="chart-title">
+    <section id="chart-panel" class="panel" aria-labelledby="chart-title">
       <div class="panel-head">
-        <div><h2 id="chart-title">Continue Booking activity</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
+        <div><h2 id="chart-title">Continue Booking activity</h2><span id="chart-subtitle" class="stat-foot">—</span><span id="chart-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Refreshing chart data</span></div>
         <div class="chart-control-stack">
           <div class="chart-controls" role="group" aria-label="Chart data scope">
-            <button id="active-series-button" class="chart-mode" type="button" aria-pressed="true">Selected activity</button>
-            <button id="all-series-button" class="chart-mode" type="button" aria-pressed="false">Compare all 4</button>
+            <button id="active-series-button" class="chart-mode" type="button" aria-pressed="true">Unique click</button>
+            <button id="all-series-button" class="chart-mode" type="button" aria-pressed="false">Compare both clicks and views</button>
           </div>
           <div class="chart-controls" role="group" aria-label="Chart type">
             <button id="line-chart-button" class="chart-mode" type="button" aria-pressed="true">Line chart</button>
@@ -223,7 +243,7 @@ permalink: /analytics/
     </section>
 
     <section id="booking-records-panel" class="panel" aria-labelledby="records-title">
-      <div class="panel-head"><h2 id="records-title">Recent click records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
+      <div class="panel-head"><div><h2 id="records-title">Recent click records</h2><span id="booking-records-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Refreshing records</span></div><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
@@ -234,7 +254,7 @@ permalink: /analytics/
     </section>
 
     <section id="visits-records-panel" class="panel" aria-labelledby="site-records-title" hidden>
-      <div class="panel-head"><h2 id="site-records-title">Recent homepage visit records</h2><button id="download-site-csv" class="secondary" type="button">Export visits as CSV</button></div>
+      <div class="panel-head"><div><h2 id="site-records-title">Recent homepage visit records</h2><span id="visits-records-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Refreshing records</span></div><button id="download-site-csv" class="secondary" type="button">Export visits as CSV</button></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
@@ -255,8 +275,9 @@ permalink: /analytics/
     /* Replace this URL after deploying the dedicated analytics Worker. */
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
+    const VIEW_STATE_KEY = "kg_analytics_view_state_v1";
     const IDLE_MS = 20 * 60 * 1000;
-    const SERVER_RENEW_INTERVAL_MS = 5 * 60 * 1000;
+    const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
     const IST_OFFSET_MS = 330 * 60 * 1000;
     const $ = id => document.getElementById(id);
     const loginScreen = $("login-screen");
@@ -284,6 +305,8 @@ permalink: /analytics/
     let chartScope = "active";
     let chartType = "line";
     let dashboardRequestId = 0;
+    let dashboardBusy = false;
+    let dashboardFilterTimer = null;
 
     const eyeOpenSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
     const eyeClosedSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
@@ -385,6 +408,11 @@ permalink: /analytics/
         throw new Error("Session expired.");
       }
       if (!response.ok) throw new Error(payload.error || `Analytics request failed (${response.status}).`);
+      if (token && payload.session_token) {
+        token = payload.session_token;
+        lastServerTouch = Date.now();
+        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab continues in memory. */ }
+      }
       return payload;
     }
 
@@ -393,7 +421,9 @@ permalink: /analytics/
       idleTimer = setTimeout(() => lockDashboard("Dashboard locked after 20 minutes of inactivity."), IDLE_MS);
     }
 
-    async function registerActivity() {
+    let serverRenewalPromise = null;
+
+    async function registerActivity(options = {}) {
       if (!token) return;
       const now = Date.now();
       if (now - lastActivity >= IDLE_MS) {
@@ -402,15 +432,21 @@ permalink: /analytics/
       }
       lastActivity = now;
       startIdleTimer();
-      if (now - lastServerTouch >= SERVER_RENEW_INTERVAL_MS) {
-        lastServerTouch = now;
-        try {
-          const renewed = await api("/api/v1/touch", { method: "POST", body: "{}" });
-          if (token && renewed.token) {
-            token = renewed.token;
-            try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab can continue in memory. */ }
-          }
-        } catch (_) { /* The local inactivity timer still locks the dashboard. */ }
+      if (options.renewServer !== false && now - lastServerTouch >= SERVER_RENEW_INTERVAL_MS) {
+        if (!serverRenewalPromise) {
+          serverRenewalPromise = api("/api/v1/touch", { method: "POST", body: "{}" })
+            .then(payload => {
+              if (!payload.session_token) throw new Error("Session renewal response was incomplete.");
+              lastServerTouch = Date.now();
+            })
+            .catch(() => {
+              // Back off for five minutes if Cloudflare is temporarily unavailable;
+              // avoid retrying /touch on every pointer or scroll event.
+              lastServerTouch = Date.now() - SERVER_RENEW_INTERVAL_MS + 5 * 60 * 1000;
+            })
+            .finally(() => { serverRenewalPromise = null; });
+        }
+        await serverRenewalPromise;
       }
     }
 
@@ -760,6 +796,7 @@ permalink: /analytics/
 
     function setChartType(type) {
       chartType = type;
+      saveViewState();
       $("line-chart-button").setAttribute("aria-pressed", String(type === "line"));
       $("histogram-button").setAttribute("aria-pressed", String(type === "histogram"));
       canvas.setAttribute("aria-label", type === "line" ? "Line chart showing selected analytics metrics" : "Histogram showing selected analytics metrics");
@@ -811,13 +848,87 @@ permalink: /analytics/
       drawCurrentChart();
     }
 
-    async function loadDashboard(requestedMode = null) {
+    function updateChartScopeLabels() {
+      $("active-series-button").textContent = activeMode === "booking" ? "Unique click" : "Unique view";
+      $("all-series-button").textContent = "Compare both clicks and views";
+    }
+
+    function saveViewState() {
+      try {
+        sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({ activeMode, chartScope, chartType }));
+      } catch (_) { /* View preference is optional; analytics remains functional without storage. */ }
+    }
+
+    function restoreViewState() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(VIEW_STATE_KEY) || "{}");
+        if (saved.activeMode === "booking" || saved.activeMode === "visits") activeMode = saved.activeMode;
+        if (saved.chartScope === "active" || saved.chartScope === "all") chartScope = saved.chartScope;
+        if (saved.chartType === "line" || saved.chartType === "histogram") chartType = saved.chartType;
+      } catch (_) { /* Use the default Booking / active / line view. */ }
+    }
+
+    function setDashboardLoading(mode, loading, manual = false) {
+      const bookingLoading = mode === "booking" || mode === "all";
+      const visitsLoading = mode === "visits" || mode === "all";
+      const loadingIds = [
+        "booking-total-loading", "booking-unique-loading", "visit-total-loading", "visit-unique-loading",
+        "booking-records-loading", "visits-records-loading", "chart-loading"
+      ];
+      const metricIds = ["total-clicks", "unique-devices", "total-site-views", "unique-site-views"];
+      const setVisible = (id, visible) => { const element = $(id); if (element) element.hidden = !visible; };
+
+      // Always clear the previous request's indicators first. This also handles
+      // a user changing tabs or date filters while an earlier request is in flight.
+      loadingIds.forEach(id => setVisible(id, false));
+      metricIds.forEach(id => $(id).classList.remove("is-refreshing"));
+      $("chart-panel").classList.remove("is-refreshing-surface");
+      $("booking-records-panel").classList.remove("is-refreshing-surface");
+      $("visits-records-panel").classList.remove("is-refreshing-surface");
+
+      if (loading) {
+        if (bookingLoading) {
+          setVisible("booking-total-loading", true);
+          setVisible("booking-unique-loading", true);
+          setVisible("booking-records-loading", true);
+          ["total-clicks", "unique-devices"].forEach(id => $(id).classList.add("is-refreshing"));
+          $("booking-records-panel").classList.add("is-refreshing-surface");
+        }
+        if (visitsLoading) {
+          setVisible("visit-total-loading", true);
+          setVisible("visit-unique-loading", true);
+          setVisible("visits-records-loading", true);
+          ["total-site-views", "unique-site-views"].forEach(id => $(id).classList.add("is-refreshing"));
+          $("visits-records-panel").classList.add("is-refreshing-surface");
+        }
+        setVisible("chart-loading", true);
+        $("chart-panel").classList.add("is-refreshing-surface");
+      }
+
+      const button = $("refresh-button");
+      const label = $("refresh-button-label");
+      button.classList.toggle("is-refreshing", loading);
+      button.disabled = loading;
+      button.setAttribute("aria-busy", String(loading));
+      label.textContent = loading ? (manual ? "Refreshing…" : "Loading…") : "Refresh data";
+      dashboardBusy = loading;
+    }
+
+    function currentIstTimeLabel() {
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+      }).format(new Date());
+    }
+
+    async function loadDashboard(requestedMode = null, options = {}) {
       if (!token) return;
       const mode = requestedMode || (chartScope === "all" ? "all" : activeMode);
       const requestId = ++dashboardRequestId;
       const status = $("dashboard-status");
-      const modeLabel = mode === "booking" ? "booking" : mode === "visits" ? "homepage visits" : "booking and homepage comparison";
-      status.textContent = `Loading ${modeLabel}…`;
+      const modeLabel = mode === "booking" ? "booking data" : mode === "visits" ? "homepage visit data" : "booking and homepage comparison data";
+      if (!options.alreadyLoading) setDashboardLoading(mode, true, Boolean(options.manual));
+      status.textContent = `Connecting to Cloudflare and refreshing ${modeLabel}…`;
+
       try {
         const range = dateRangeMs();
         const groupBy = $("group-by").value;
@@ -825,35 +936,62 @@ permalink: /analytics/
           from: String(range.from), to: String(range.to), group_by: groupBy,
           mode, limit: "1000"
         });
+        // The selected mode is explicit: Booking and Visits each query only their own table.
+        // Only comparison mode requests both datasets.
         const dashboard = await fetchJson(`/api/v1/dashboard?${params.toString()}`);
         if (!token || requestId !== dashboardRequestId) return;
+        if (!dashboard || dashboard.ok !== true || dashboard.mode !== mode) {
+          throw new Error("Cloudflare returned an incomplete analytics response. Please refresh again.");
+        }
         currentGroupBy = groupBy;
         selectChartData(dashboard);
-        status.textContent = mode === "booking"
+        status.textContent = (mode === "booking"
           ? `Showing ${(dashboard.events || []).length} recent booking clicks (maximum 1,000). Booking totals cover the full selected date range.`
           : mode === "visits"
             ? `Showing ${(dashboard.site_events || []).length} recent homepage visits (maximum 1,000). Homepage-view totals cover the full selected date range.`
-            : `Showing ${(dashboard.events || []).length} recent booking clicks and ${(dashboard.site_events || []).length} recent homepage visits (maximum 1,000 each). Totals cover the full selected date range.`;
+            : `Showing ${(dashboard.events || []).length} recent booking clicks and ${(dashboard.site_events || []).length} recent homepage visits (maximum 1,000 each). Totals cover the full selected date range.`)
+          + ` Cloudflare confirmed the refresh at ${currentIstTimeLabel()} IST.`;
         $("chart-subtitle").textContent = `${range.fromText} to ${range.toText} · IST`;
       } catch (error) {
-        if (token && requestId === dashboardRequestId) status.textContent = error.message || "Unable to load analytics.";
+        if (token && requestId === dashboardRequestId) {
+          status.textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics from Cloudflare."}`;
+        }
+      } finally {
+        if (requestId === dashboardRequestId) setDashboardLoading(mode, false);
       }
+    }
+
+    function scheduleDashboardLoad() {
+      clearTimeout(dashboardFilterTimer);
+      dashboardFilterTimer = setTimeout(() => {
+        dashboardFilterTimer = null;
+        loadDashboard();
+      }, 350);
     }
 
     async function setActiveMode(mode) {
       if (mode !== "booking" && mode !== "visits") return;
+      if (activeMode === mode && chartScope === "active") return;
+      clearTimeout(dashboardFilterTimer);
       activeMode = mode;
       chartScope = "active";
       $("active-series-button").setAttribute("aria-pressed", "true");
       $("all-series-button").setAttribute("aria-pressed", "false");
       showModeSections();
+      updateChartScopeLabels();
+      saveViewState();
       await loadDashboard(mode);
     }
 
     async function setChartScope(scope) {
-      chartScope = scope === "all" ? "all" : "active";
+      const nextScope = scope === "all" ? "all" : "active";
+      if (chartScope === nextScope) return;
+      clearTimeout(dashboardFilterTimer);
+      chartScope = nextScope;
       $("active-series-button").setAttribute("aria-pressed", String(chartScope === "active"));
       $("all-series-button").setAttribute("aria-pressed", String(chartScope === "all"));
+      updateChartScopeLabels();
+      saveViewState();
       await loadDashboard(chartScope === "all" ? "all" : activeMode);
     }
 
@@ -921,23 +1059,36 @@ permalink: /analytics/
     $("period-preset").addEventListener("change", event => {
       if (event.target.value !== "custom") {
         setPreset(event.target.value);
-        loadDashboard();
+        scheduleDashboardLoad();
       } else {
         $("date-from").focus();
       }
     });
     ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => {
       $("period-preset").value = "custom";
-      loadDashboard();
+      scheduleDashboardLoad();
     }));
-    $("group-by").addEventListener("change", () => loadDashboard());
+    $("group-by").addEventListener("change", scheduleDashboardLoad);
     $("booking-tab").addEventListener("click", () => setActiveMode("booking"));
     $("visits-tab").addEventListener("click", () => setActiveMode("visits"));
     $("active-series-button").addEventListener("click", () => setChartScope("active"));
     $("all-series-button").addEventListener("click", () => setChartScope("all"));
     $("line-chart-button").addEventListener("click", () => setChartType("line"));
     $("histogram-button").addEventListener("click", () => setChartType("histogram"));
-    $("refresh-button").addEventListener("click", async () => { await registerActivity(); await loadDashboard(); });
+    $("refresh-button").addEventListener("click", async () => {
+      if (!token || dashboardBusy) return;
+      clearTimeout(dashboardFilterTimer);
+      dashboardFilterTimer = null;
+      const refreshMode = chartScope === "all" ? "all" : activeMode;
+      setDashboardLoading(refreshMode, true, true);
+      $("dashboard-status").textContent = `Contacting Cloudflare to refresh ${refreshMode === "booking" ? "booking data" : refreshMode === "visits" ? "homepage visit data" : "both datasets"}…`;
+      await registerActivity({ renewServer: false });
+      if (!token) {
+        setDashboardLoading(refreshMode, false);
+        return;
+      }
+      await loadDashboard(refreshMode, { manual: true, alreadyLoading: true });
+    });
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
     $("download-site-csv").addEventListener("click", downloadSiteCsv);
@@ -957,23 +1108,18 @@ permalink: /analytics/
       try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
       if (!token) return;
       showDashboard();
-      try {
-        const renewed = await api("/api/v1/touch", { method: "POST", body: "{}" });
-        if (!token || !renewed.token) return lockDashboard("Your session could not be renewed. Sign in again.");
-        token = renewed.token;
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab can continue in memory. */ }
-        lastServerTouch = Date.now();
-      } catch (_) {
-        return lockDashboard("Your session has expired. Sign in again.");
-      }
+      // A successful dashboard response renews the stateless token. No separate /touch call.
       await loadDashboard();
-      if (!token) return;
     }
 
+    restoreViewState();
     setPreset("month");
     showModeSections();
-    $("active-series-button").setAttribute("aria-pressed", "true");
-    $("all-series-button").setAttribute("aria-pressed", "false");
+    $("active-series-button").setAttribute("aria-pressed", String(chartScope === "active"));
+    $("all-series-button").setAttribute("aria-pressed", String(chartScope === "all"));
+    $("line-chart-button").setAttribute("aria-pressed", String(chartType === "line"));
+    $("histogram-button").setAttribute("aria-pressed", String(chartType === "histogram"));
+    updateChartScopeLabels();
     restoreSession();
   })();
   </script>
