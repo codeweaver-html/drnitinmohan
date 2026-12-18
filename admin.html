@@ -110,7 +110,7 @@ permalink: /admin/
     #toggle-password svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
     #toggle-password:focus-visible,
     #unlock:focus-visible,
-    .admin-home:focus-visible {
+    .portal-link:focus-visible {
       outline:3px solid rgba(0,94,184,.2);
       outline-offset:3px;
     }
@@ -138,18 +138,10 @@ permalink: /admin/
     #error { min-height:1.25em; margin:12px 0 0; color:#b42318; font-size:.77rem; }
     #gate.is-error { border-color:#e4aaa6; animation:kg-shake .32s ease; }
     #gate.is-success { border-color:#a9d6bc; }
-    .admin-home-wrap { margin:12px 0 0; text-align:center; }
-    .admin-home {
-      display:inline-block;
-      color:var(--kg-admin-blue);
-      font-size:.78rem;
-      font-weight:600;
-      text-decoration:none;
-    }
-    .admin-home:hover { text-decoration:underline; text-underline-offset:3px; }
-    .analytics-link-wrap { margin:14px 0 0; }
-    .analytics-link {
+    .portal-nav { display:grid; gap:10px; margin-top:14px; }
+    .portal-link {
       display:flex;
+      width:100%;
       min-height:46px;
       align-items:center;
       justify-content:center;
@@ -159,13 +151,15 @@ permalink: /admin/
       border-radius:9px;
       background:#fff;
       color:var(--kg-admin-blue);
+      font:inherit;
       font-size:.84rem;
       font-weight:700;
+      text-align:center;
       text-decoration:none;
-      transition:background .18s,color .18s,transform .18s;
+      transition:background .18s,transform .18s;
     }
-    .analytics-link:hover { background:#edf5fc; transform:translateY(-1px); }
-    .analytics-link:focus-visible { outline:3px solid rgba(0,94,184,.2); outline-offset:3px; }
+    .portal-link:hover { background:#edf5fc; transform:translateY(-1px); }
+    .portal-link:focus-visible { outline:3px solid rgba(0,94,184,.2); outline-offset:3px; }
     @keyframes kg-shake {
       0%,100% { transform:translateX(0); }
       25% { transform:translateX(-4px); }
@@ -207,8 +201,10 @@ permalink: /admin/
         <p id="error" role="alert" aria-live="polite"></p>
       </form>
 </section>
-    <p class="analytics-link-wrap"><a class="analytics-link" href="/analytics/">Analytics Section <span aria-hidden="true">→</span></a></p>
-    <p class="admin-home-wrap"><a class="admin-home" href="/">← Return to KidsGastro website</a></p>
+    <nav class="portal-nav" aria-label="Portal navigation">
+      <a class="portal-link" href="/analytics/">Analytics Section <span aria-hidden="true">→</span></a>
+      <a class="portal-link" href="/">← Back to KidsGastro</a>
+    </nav>
   </main>
   <script>
   /* This isolated login page does not load the shared bundle, so keep its

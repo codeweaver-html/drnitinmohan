@@ -31,20 +31,31 @@ permalink: /analytics/
     button { cursor: pointer; }
     .page { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 52px; }
     .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 22px; }
-    .back-home {
-      display: inline-flex;
+    .login-stack { width: min(100%, 430px); }
+    .portal-nav { display: grid; gap: 10px; margin-top: 14px; }
+    .portal-link {
+      display: flex;
+      width: 100%;
+      min-height: 46px;
       align-items: center;
       justify-content: center;
-      margin-top: 17px;
+      gap: 9px;
+      padding: 10px 16px;
+      border: 1px solid var(--blue);
+      border-radius: 9px;
+      background: #fff;
       color: var(--blue);
-      font-size: .8rem;
+      font: inherit;
+      font-size: .84rem;
       font-weight: 700;
+      text-align: center;
       text-decoration: none;
+      transition: background .18s, transform .18s;
     }
-    .back-home:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .top-actions a { text-decoration: none; }
-    .back-home:focus-visible { outline: 3px solid rgba(0,94,184,.2); outline-offset: 3px; border-radius: 4px; }
-    .login-card { width: min(100%, 430px); padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: var(--white); box-shadow: 0 18px 48px rgba(9,52,91,.09); }
+    .portal-link:hover { background: #edf5fc; transform: translateY(-1px); }
+    .portal-link:focus-visible { outline: 3px solid rgba(0,94,184,.2); outline-offset: 3px; }
+    .portal-link--compact { display: inline-flex; width: auto; min-height: 43px; padding: 10px 14px; font-size: .8rem; }
+    .login-card { width: 100%; padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: var(--white); box-shadow: 0 18px 48px rgba(9,52,91,.09); }
     .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
     .brand img { width: 48px; height: 48px; object-fit: contain; }
     .brand-name { display: block; font-weight: 800; color: #000; }
@@ -117,6 +128,7 @@ permalink: /analytics/
 </head>
 <body>
   <main id="login-screen" class="login-wrap">
+    <div class="login-stack">
     <section class="login-card" aria-labelledby="login-title">
       <div class="brand">
         <img src="/assets/kidsgastro-logo.webp" alt="KidsGastro" width="48" height="48">
@@ -128,8 +140,12 @@ permalink: /analytics/
         <button id="login-button" class="primary login-submit" type="submit">Proceed</button>
         <p id="login-message" class="message" role="alert" aria-live="polite"></p>
       </form>
-      <a class="back-home" href="/">← Back to KidsGastro</a>
     </section>
+    <nav class="portal-nav" aria-label="Portal navigation">
+      <a class="portal-link" href="/admin/">Admin Section <span aria-hidden="true">→</span></a>
+      <a class="portal-link" href="/">← Back to KidsGastro</a>
+    </nav>
+    </div>
   </main>
 
   <main id="dashboard-screen" class="page" hidden>
@@ -140,7 +156,8 @@ permalink: /analytics/
         <p>Only the final Continue Booking button is counted · Times shown in Asia/Kolkata (IST).</p>
       </div>
       <div class="top-actions">
-        <a class="secondary" href="/">← Back to KidsGastro</a>
+        <a class="portal-link portal-link--compact" href="/admin/">Admin Section</a>
+        <a class="portal-link portal-link--compact" href="/">← Back to KidsGastro</a>
         <button id="refresh-button" class="secondary" type="button">Refresh data</button>
         <button id="logout-button" class="primary" type="button">Lock dashboard</button>
       </div>
