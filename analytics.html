@@ -217,6 +217,17 @@ permalink: /analytics/
       </div>
       <p class="status-line">The displayed identifier is a shortened, one-way HMAC. The original browser UUID is not stored in D1.</p>
     </section>
+
+    <section class="panel" aria-labelledby="site-records-title">
+      <div class="panel-head"><h2 id="site-records-title">Recent homepage visit records</h2><button id="download-site-csv" class="secondary" type="button">Export visits as CSV</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
+          <tbody id="site-records-body"><tr><td colspan="3" class="empty">No homepage visits loaded.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="status-line">Only openings of the exact homepage https://drnitinmohan.com/ are intended to be recorded. Each reload is a separate view. The displayed identifier is a shortened, one-way HMAC; the original browser UUID is not stored in D1.</p>
+    </section>
   </main>
 
   <script>
@@ -248,6 +259,7 @@ permalink: /analytics/
     let lastServerTouch = 0;
     let idleTimer = null;
     let currentEvents = [];
+    let currentSiteEvents = [];
     let currentSeries = [];
     let currentSummary = null;
     let currentGroupBy = "day";
@@ -386,7 +398,9 @@ permalink: /analytics/
     function eraseDashboardData() {
       ["total-clicks", "unique-devices", "total-site-views", "unique-site-views"].forEach(id => $(id).textContent = "—");
       $("records-body").replaceChildren();
+      $("site-records-body").replaceChildren();
       currentEvents = [];
+      currentSiteEvents = [];
       currentSeries = [];
       currentSummary = null;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -486,6 +500,31 @@ permalink: /analytics/
       }
     }
 
+
+    function renderSiteRecords(events) {
+      const body = $("site-records-body");
+      body.replaceChildren();
+      if (!events.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.className = "empty";
+        cell.textContent = "No homepage visits recorded in this date range.";
+        row.append(cell);
+        body.append(row);
+        return;
+      }
+      for (const event of events) {
+        const parts = istParts(event.viewed_at);
+        const row = document.createElement("tr");
+        for (const value of [`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        body.append(row);
+      }
+    }
 
     function formatBucket(bucket, groupBy) {
       if (groupBy === "hour") return bucket.slice(11, 16) + " · " + bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
@@ -638,16 +677,18 @@ permalink: /analytics/
         currentSummary = summary;
         currentSeries = summary.series || [];
         currentEvents = dashboard.events || [];
+        currentSiteEvents = dashboard.site_events || [];
         currentGroupBy = groupBy;
         $("total-clicks").textContent = Number(summary.total_clicks || 0).toLocaleString("en-IN");
         $("unique-devices").textContent = Number(summary.unique_devices || 0).toLocaleString("en-IN");
         $("total-site-views").textContent = Number(siteTotals.total_views || 0).toLocaleString("en-IN");
         $("unique-site-views").textContent = Number(siteTotals.unique_views || 0).toLocaleString("en-IN");
         renderRecords(currentEvents);
+        renderSiteRecords(currentSiteEvents);
         $("chart-title").textContent = "Continue Booking activity";
         $("chart-subtitle").textContent = `${range.fromText} to ${range.toText} · IST`;
         drawChart(currentSeries, currentGroupBy);
-        status.textContent = `Showing ${currentEvents.length} recent booking clicks (maximum 1,000). Homepage-view totals and booking totals cover the full selected date range.`;
+        status.textContent = `Showing ${currentEvents.length} recent booking clicks and ${currentSiteEvents.length} recent homepage visits (maximum 1,000 each). Totals cover the full selected date range.`;
       } catch (error) {
         if (token && requestId === dashboardRequestId) status.textContent = error.message || "Unable to load analytics.";
       }
@@ -692,6 +733,26 @@ permalink: /analytics/
     }
 
 
+    function downloadSiteCsv() {
+      if (!currentSiteEvents.length) {
+        $("dashboard-status").textContent = "There are no homepage visit records to export for this date range.";
+        return;
+      }
+      const rows = [["Viewed date (IST)", "Viewed time (IST)", "Anonymous browser ID", "Viewed at (UTC)"]];
+      for (const event of currentSiteEvents) {
+        const parts = istParts(event.viewed_at);
+        rows.push([`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id, event.viewed_at]);
+      }
+      const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `kidsgastro-homepage-visits-${$("date-from").value}-to-${$("date-to").value}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
     $("period-preset").addEventListener("change", event => {
       if (event.target.value !== "custom") {
         setPreset(event.target.value);
@@ -710,6 +771,7 @@ permalink: /analytics/
     $("refresh-button").addEventListener("click", async () => { await registerActivity(); await loadDashboard(); });
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
+    $("download-site-csv").addEventListener("click", downloadSiteCsv);
     $("logout-button").addEventListener("click", () => {
       lockDashboard("You have securely logged out.");
     });
