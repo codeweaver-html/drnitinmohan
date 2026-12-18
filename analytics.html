@@ -213,6 +213,9 @@ permalink: /analytics/
   (() => {
     "use strict";
 
+    // Disable the browser context menu on this private analytics page.
+    document.addEventListener("contextmenu", event => event.preventDefault());
+
     /* Replace this URL after deploying the dedicated analytics Worker. */
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
