@@ -15,10 +15,10 @@ permalink: /admin/
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style-shared.css">
-  <title>Authorised Access | KidsGastro</title>
+  <title>KidsGastro Admin | Updates</title>
   <style>
     :root {
-      --kg-admin-blue:#0759a8;
+      --kg-admin-blue:#005EB8;
       --kg-admin-ink:#17324d;
       --kg-admin-muted:#687b8e;
     }
@@ -59,24 +59,11 @@ permalink: /admin/
     .brand-caption {
       display:block;
       margin-top:3px;
-      color:var(--kg-admin-muted);
+      color:var(--kg-admin-blue);
       font-size:.66rem;
       font-weight:600;
       letter-spacing:.12em;
       text-transform:uppercase;
-    }
-    #gate h1 {
-      margin:0;
-      color:var(--kg-admin-ink);
-      font-size:clamp(1.65rem,5vw,1.9rem);
-      font-weight:700;
-      letter-spacing:-.035em;
-      line-height:1.2;
-    }
-    .login-intro {
-      margin:8px 0 22px;
-      color:var(--kg-admin-muted);
-      font-size:.86rem;
     }
     .field { display:grid; gap:7px; margin-top:16px; }
     .field label { color:#304b63; font-size:.79rem; font-weight:600; }
@@ -97,7 +84,7 @@ permalink: /admin/
       outline:0;
       border-color:var(--kg-admin-blue);
       background:#fff;
-      box-shadow:0 0 0 3px rgba(7,89,168,.11);
+      box-shadow:0 0 0 3px rgba(0,94,184,.11);
     }
     #passphrase { padding-right:72px; }
     #toggle-password {
@@ -118,7 +105,7 @@ permalink: /admin/
     #toggle-password:focus-visible,
     #unlock:focus-visible,
     .admin-home:focus-visible {
-      outline:3px solid rgba(7,89,168,.2);
+      outline:3px solid rgba(0,94,184,.2);
       outline-offset:3px;
     }
     #unlock {
@@ -140,7 +127,7 @@ permalink: /admin/
       cursor:pointer;
       transition:background .18s,transform .18s;
     }
-    #unlock:hover { transform:translateY(-1px); background:#064b8d; }
+    #unlock:hover { transform:translateY(-1px); background:#004A96; }
     #unlock:disabled { opacity:.65; cursor:wait; transform:none; }
     #error { min-height:1.25em; margin:12px 0 0; color:#b42318; font-size:.77rem; }
     #gate.is-error { border-color:#e4aaa6; animation:kg-shake .32s ease; }
@@ -184,7 +171,7 @@ permalink: /admin/
       transition:background .18s,color .18s,transform .18s;
     }
     .analytics-link:hover { background:#edf5fc; transform:translateY(-1px); }
-    .analytics-link:focus-visible { outline:3px solid rgba(7,89,168,.2); outline-offset:3px; }
+    .analytics-link:focus-visible { outline:3px solid rgba(0,94,184,.2); outline-offset:3px; }
     @keyframes kg-shake {
       0%,100% { transform:translateX(0); }
       25% { transform:translateX(-4px); }
@@ -202,14 +189,12 @@ permalink: /admin/
 </head>
 <body class="kg-admin-login">
   <main class="admin-shell">
-    <section id="gate" aria-labelledby="admin-title">
+    <section id="gate" aria-label="KidsGastro Admin sign-in">
       <div class="admin-brand">
         <img src="/assets/kidsgastro-logo.webp" alt="KidsGastro logo" width="58" height="58">
-        <div><span class="brand-title">KidsGastro</span><span class="brand-caption">Admin</span></div>
+        <div><span class="brand-title">KidsGastro Admin</span><span class="brand-caption">Updates</span></div>
       </div>
-      
-      <h1 id="admin-title">Secure Login Area</h1>
-      <p class="login-intro">Enter correct login ID and password to proceed.</p>
+
       <form id="unlock-form" autocomplete="on" novalidate>
         <div class="field">
           <label for="login-id">Login ID</label>
@@ -222,7 +207,7 @@ permalink: /admin/
             <button id="toggle-password" data-haptic="toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
           </div>
         </div>
-        <button id="unlock" data-haptic="action" type="submit"><span class="button-label">Sign in</span><span aria-hidden="true" class="button-arrow">→</span></button>
+        <button id="unlock" data-haptic="action" type="submit"><span class="button-label">Proceed</span><span aria-hidden="true" class="button-arrow">→</span></button>
         <p id="error" role="alert" aria-live="polite"></p>
       </form>
       <div class="login-foot">
@@ -231,7 +216,7 @@ permalink: /admin/
       </div>
       
     </section>
-    <p class="analytics-link-wrap"><a class="analytics-link" href="/analytics/">Open appointment analytics <span aria-hidden="true">→</span></a></p>
+    <p class="analytics-link-wrap"><a class="analytics-link" href="/analytics/">Analytics Section <span aria-hidden="true">→</span></a></p>
     <p class="admin-home-wrap"><a class="admin-home" href="/">← Return to KidsGastro website</a></p>
   </main>
   <script>
@@ -374,7 +359,7 @@ permalink: /admin/
       } finally {
         button.disabled = false;
         submitting = false;
-        if (!gate.classList.contains("is-success")) buttonLabel.textContent = "Sign in securely";
+        if (!gate.classList.contains("is-success")) buttonLabel.textContent = "Proceed";
       }
     });
   })();

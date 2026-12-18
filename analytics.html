@@ -10,7 +10,7 @@ permalink: /analytics/
   <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#005EB8">
-  <title>Private Appointment Analytics | KidsGastro</title>
+  <title>KidsGastro Admin | Analytics</title>
   <style>
     :root {
       color-scheme: light;
@@ -35,10 +35,9 @@ permalink: /analytics/
     .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
     .brand img { width: 48px; height: 48px; object-fit: contain; }
     .brand-name { display: block; font-weight: 800; color: var(--blue-dark); }
-    .brand-sub { display: block; margin-top: 2px; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+    .brand-sub { display: block; margin-top: 2px; color: var(--blue); font-size: .68rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
     h1, h2, p { margin-top: 0; }
     h1 { margin-bottom: 9px; color: var(--blue-dark); font-size: clamp(1.65rem,4vw,2.15rem); line-height: 1.15; letter-spacing: -.04em; }
-    .intro { margin-bottom: 22px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
     .field { display: grid; gap: 7px; margin-top: 15px; }
     .field label { font-size: .8rem; font-weight: 700; color: #294860; }
     .field input, .control select, .control input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #cfdae5; border-radius: 9px; background: #fff; color: var(--ink); }
@@ -49,7 +48,6 @@ permalink: /analytics/
     .secondary { border-color: var(--line); background: #fff; color: var(--blue-dark); }
     .login-submit { width: 100%; margin-top: 22px; }
     .message { min-height: 1.4em; margin: 12px 0 0; color: var(--red); font-size: .8rem; }
-    .login-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid #edf1f5; color: var(--muted); font-size: .72rem; line-height: 1.55; text-align: center; }
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
     .eyebrow { margin-bottom: 6px; color: var(--blue); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
     .topbar h1 { margin-bottom: 5px; }
@@ -103,17 +101,14 @@ permalink: /analytics/
     <section class="login-card" aria-labelledby="login-title">
       <div class="brand">
         <img src="/assets/kidsgastro-logo.webp" alt="KidsGastro" width="48" height="48">
-        <div><span class="brand-name">KidsGastro</span><span class="brand-sub">Private analytics</span></div>
+        <div><span class="brand-name" id="login-title">KidsGastro Admin</span><span class="brand-sub">Analytics</span></div>
       </div>
-      <h1 id="login-title">Appointment analytics</h1>
-      <p class="intro">This private dashboard contains appointment-button click statistics. Sign in using your separate Analytics credentials.</p>
       <form id="login-form" autocomplete="on">
-        <div class="field"><label for="analytics-username">Analytics login ID</label><input id="analytics-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
-        <div class="field"><label for="analytics-password">Analytics password</label><input id="analytics-password" name="password" type="password" autocomplete="current-password" required></div>
-        <button id="login-button" class="primary login-submit" type="submit">Unlock analytics</button>
+        <div class="field"><label for="analytics-username">Login ID</label><input id="analytics-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="analytics-password">Password</label><input id="analytics-password" name="password" type="password" autocomplete="current-password" required></div>
+        <button id="login-button" class="primary login-submit" type="submit">Proceed</button>
         <p id="login-message" class="message" role="alert" aria-live="polite"></p>
       </form>
-      <p class="login-note">Separate from the website Admin login. The dashboard locks after 10 minutes of inactivity. Your credentials are verified by the dedicated analytics Worker; they are not embedded in this public HTML file.</p>
     </section>
   </main>
 
@@ -248,7 +243,7 @@ permalink: /analytics/
     }
 
     async function api(path, options = {}) {
-      if (!apiConfigured()) throw new Error("Set the analytics Worker URL in this page and script-shared.js before deployment.");
+      if (!apiConfigured()) throw new Error("Analytics service is temporarily unavailable. Please try again later.");
       const headers = new Headers(options.headers || {});
       if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
       if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
@@ -325,7 +320,7 @@ permalink: /analytics/
       if (loginButton.disabled) return;
       loginMessage.textContent = "";
       if (!apiConfigured()) {
-        loginMessage.textContent = "The analytics Worker URL has not been configured yet.";
+        loginMessage.textContent = "Analytics service is temporarily unavailable. Please try again later.";
         return;
       }
       loginButton.disabled = true;
@@ -345,7 +340,7 @@ permalink: /analytics/
         token = "";
       } finally {
         loginButton.disabled = false;
-        loginButton.textContent = "Unlock analytics";
+        loginButton.textContent = "Proceed";
       }
     });
 
@@ -566,9 +561,6 @@ permalink: /analytics/
     }
 
     setPreset("month");
-    if (!apiConfigured()) {
-      loginMessage.textContent = "Setup required: deploy the analytics Worker, then replace its URL in this page and script-shared.js.";
-    }
     restoreSession();
   })();
   </script>
