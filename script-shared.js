@@ -95,6 +95,60 @@ const SITE_CONFIG = {
   "use strict";
   const root = document.documentElement;
   const body = document.body;
+
+  /* Treat each full-screen form as a same-page history entry. Browser/Android
+     Back therefore dismisses the topmost open form before leaving the page. */
+  const siteDialogHistoryEntries = [];
+  let siteDialogHistorySequence = 0;
+
+  function pushSiteDialogHistoryEntry(id, closeCallback) {
+    const token = `kg-dialog-${id}-${Date.now()}-${++siteDialogHistorySequence}`;
+    const currentState = window.history.state;
+    const nextState = currentState && typeof currentState === "object"
+      ? { ...currentState }
+      : {};
+    const nextStack = siteDialogHistoryEntries.map(entry => entry.token);
+    nextStack.push(token);
+    nextState.__kgSiteDialogStack = nextStack;
+
+    try {
+      window.history.pushState(nextState, "", window.location.href);
+      siteDialogHistoryEntries.push({ id, token, closeCallback, backRequested: false });
+    } catch (error) {
+      console.warn("[KidsGastro] Dialog Back handling could not add a history entry:", error);
+    }
+  }
+
+  function requestSiteDialogHistoryClose(id) {
+    const entry = [...siteDialogHistoryEntries].reverse().find(item => item.id === id);
+    const topEntry = siteDialogHistoryEntries[siteDialogHistoryEntries.length - 1];
+    const stateStack = window.history.state && window.history.state.__kgSiteDialogStack;
+    if (entry && entry === topEntry && !entry.backRequested && Array.isArray(stateStack) &&
+        stateStack[stateStack.length - 1] === entry.token) {
+      /* The popstate handler will reconcile the stack. The dialog itself is
+         closed immediately by its normal close function for responsive UI. */
+      entry.backRequested = true;
+      window.history.back();
+    }
+  }
+
+  window.addEventListener("popstate", event => {
+    const destinationStack = Array.isArray(event.state && event.state.__kgSiteDialogStack)
+      ? event.state.__kgSiteDialogStack
+      : [];
+
+    while (siteDialogHistoryEntries.length) {
+      const topEntry = siteDialogHistoryEntries[siteDialogHistoryEntries.length - 1];
+      if (destinationStack.includes(topEntry.token)) break;
+      siteDialogHistoryEntries.pop();
+      try {
+        topEntry.closeCallback?.({ fromHistory: true });
+      } catch (error) {
+        console.error("[KidsGastro] Could not close a dialog after Back navigation:", error);
+      }
+    }
+  });
+
   const SITE_CONTROLS_API = "https://kidsgastro-site-controls.drnitinmohanpaedsgastro.workers.dev";
   const SITE_CONTROLS_CACHE_KEY = "kg_site_controls_cache_v1";
   let siteControlsResolved = false;
@@ -1792,7 +1846,9 @@ const SITE_CONFIG = {
       lastOpener = null;
     }
 
-    function closeBooking() {
+    function closeBooking({ fromHistory = false } = {}) {
+      if (!fromHistory) requestSiteDialogHistoryClose("booking");
+      if (!isDialogOpen()) return;
       if (requestInProgress && !handoffInProgress) {
         bookingSubmissionAttempt += 1;
         settleBookingCaptcha(new DOMException("Booking security check cancelled.", "AbortError"));
@@ -1844,6 +1900,7 @@ const SITE_CONFIG = {
          so it cannot overlap any field or date/time control. */
       if (floatingButton) floatingButton.hidden = true;
       showBookingDialog();
+      pushSiteDialogHistoryEntry("booking", closeBooking);
       resetBookingRecaptcha();
       if (!getFormEnvironmentError()) ensureBookingRecaptcha().catch(() => {});
       syncFloatingBookingVisibility();
@@ -3615,7 +3672,9 @@ const SITE_CONFIG = {
       lastOpener = null;
     }
 
-    function closeQuestionDialog() {
+    function closeQuestionDialog({ fromHistory = false } = {}) {
+      if (!fromHistory) requestSiteDialogHistoryClose("patient-question");
+      if (!isQuestionDialogOpen()) return;
       submissionAttempt += 1;
       if (activeRequestController) activeRequestController.abort();
       activeRequestController = null;
@@ -3658,6 +3717,7 @@ const SITE_CONFIG = {
         dialog.setAttribute("open", "");
       }
       trigger.setAttribute("aria-expanded", "true");
+      pushSiteDialogHistoryEntry("patient-question", closeQuestionDialog);
       syncWhatsAppFloatForDialogs();
       /* Load the invisible widget as soon as the dialog opens so its official
          Google badge is already visible while the visitor reviews the form. */
