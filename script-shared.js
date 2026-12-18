@@ -4011,7 +4011,7 @@ const SITE_CONFIG = {
   /* ===== BLOCK: BOOKING ANALYTICS ===== */
   function initBookingAnalyticsClickTracking() {
     /* Replace this URL after deploying the dedicated analytics Worker. */
-    const endpoint = "https://REPLACE-WITH-YOUR-ANALYTICS-WORKER.workers.dev/api/v1/click";
+    const endpoint = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev/api/v1/click";
     const deviceStorageKey = "kg_booking_analytics_device_v1";
     let tabDeviceId = "";
 
