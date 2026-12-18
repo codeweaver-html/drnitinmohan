@@ -254,8 +254,8 @@
         <label for="publish-password">2nd password</label>
         <div class="password-input-wrap">
           <input id="publish-password" type="password" autocomplete="current-password" required>
-          <button class="password-visibility-toggle" id="toggle-publish-password" type="button" aria-label="Show password" title="Show password">
-            <svg class="password-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <button class="password-visibility-toggle" id="toggle-publish-password" type="button" aria-label="Press and hold to show password" aria-pressed="false" title="Press and hold to show password">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
       </div>
@@ -340,22 +340,42 @@
         preview.setAttribute("aria-label", "Preview of the " + (customToggle.checked ? "custom" : "default") + " announcement, " + duration + " seconds per loop" + fastFlickerDescription + shineDescription);
       }
 
+      const eyeOpenSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const eyeClosedSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
       function setPasswordVisibility(visible) {
         passwordInput.type = visible ? "text" : "password";
-        passwordVisibilityButton.setAttribute("aria-label", visible ? "Hide password" : "Show password");
-        passwordVisibilityButton.title = visible ? "Hide password" : "Show password";
-        passwordVisibilityButton.innerHTML = visible
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        passwordVisibilityButton.setAttribute("aria-label", visible ? "Release to hide password" : "Press and hold to show password");
+        passwordVisibilityButton.title = visible ? "Release to hide password" : "Press and hold to show password";
+        passwordVisibilityButton.setAttribute("aria-pressed", String(visible));
+        passwordVisibilityButton.innerHTML = visible ? eyeClosedSvg : eyeOpenSvg;
       }
 
       function resetPasswordVisibility() {
         setPasswordVisibility(false);
       }
 
-      passwordVisibilityButton.addEventListener("click", () => {
-        setPasswordVisibility(passwordInput.type === "password");
-      });
+      function bindPasswordPressAndHold() {
+        const show = event => {
+          if (event.cancelable) event.preventDefault();
+          setPasswordVisibility(true);
+          try { if (event.pointerId !== undefined) passwordVisibilityButton.setPointerCapture(event.pointerId); } catch (_) {}
+        };
+        const hide = () => resetPasswordVisibility();
+        passwordVisibilityButton.addEventListener("pointerdown", show);
+        ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach(type => passwordVisibilityButton.addEventListener(type, hide));
+        passwordVisibilityButton.addEventListener("keydown", event => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          setPasswordVisibility(true);
+        });
+        passwordVisibilityButton.addEventListener("keyup", event => {
+          if (event.key === "Enter" || event.key === " ") hide();
+        });
+        passwordInput.addEventListener("blur", hide);
+        window.addEventListener("blur", hide);
+        document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
+      }
+      bindPasswordPressAndHold();
 
       function updateStateLabel(node, enabled) {
         node.textContent = enabled ? "ON" : "OFF";

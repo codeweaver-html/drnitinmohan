@@ -86,22 +86,28 @@ permalink: /admin/
       background:#fff;
       box-shadow:0 0 0 3px rgba(0,94,184,.11);
     }
-    #passphrase { padding-right:72px; }
+    #passphrase { padding-right:48px; }
     #toggle-password {
       position:absolute;
       top:50%;
-      right:8px;
+      right:7px;
+      display:grid;
+      width:34px;
+      height:34px;
+      place-items:center;
+      padding:0;
       transform:translateY(-50%);
-      padding:7px 8px;
       border:0;
-      border-radius:6px;
+      border-radius:7px;
       background:transparent;
       color:var(--kg-admin-blue);
-      font:inherit;
-      font-size:.74rem;
-      font-weight:700;
       cursor:pointer;
+      touch-action:manipulation;
+      user-select:none;
+      -webkit-user-select:none;
     }
+    #toggle-password:hover { background:#edf5fc; }
+    #toggle-password svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
     #toggle-password:focus-visible,
     #unlock:focus-visible,
     .admin-home:focus-visible {
@@ -192,7 +198,9 @@ permalink: /admin/
           <label for="passphrase">Password</label>
           <div class="input-wrap">
             <input id="passphrase" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Password" required>
-            <button id="toggle-password" data-haptic="toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            <button id="toggle-password" class="password-visibility-toggle" data-haptic="toggle" type="button" aria-label="Press and hold to show password" aria-pressed="false" title="Press and hold to show password">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
         </div>
         <button id="unlock" data-haptic="action" type="submit"><span class="button-label">Proceed</span><span aria-hidden="true" class="button-arrow">→</span></button>
@@ -260,12 +268,35 @@ permalink: /admin/
     function decodeBase64(value) {
       return Uint8Array.from(atob(value), character => character.charCodeAt(0));
     }
-    function maskPassword() {
-      if (passwordInput.type !== "text") return;
-      passwordInput.type = "password";
-      toggle.textContent = "Show";
-      toggle.setAttribute("aria-label", "Show password");
-      toggle.setAttribute("aria-pressed", "false");
+    const eyeOpenSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeClosedSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
+    function setPasswordVisibility(visible) {
+      passwordInput.type = visible ? "text" : "password";
+      toggle.innerHTML = visible ? eyeClosedSvg : eyeOpenSvg;
+      toggle.setAttribute("aria-label", visible ? "Release to hide password" : "Press and hold to show password");
+      toggle.title = visible ? "Release to hide password" : "Press and hold to show password";
+      toggle.setAttribute("aria-pressed", String(visible));
+    }
+    function maskPassword() { setPasswordVisibility(false); }
+    function bindHoldToReveal() {
+      const show = event => {
+        if (event.cancelable) event.preventDefault();
+        setPasswordVisibility(true);
+        try { if (event.pointerId !== undefined) toggle.setPointerCapture(event.pointerId); } catch (_) {}
+      };
+      const hide = () => maskPassword();
+      toggle.addEventListener("pointerdown", show);
+      ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach(type => toggle.addEventListener(type, hide));
+      toggle.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        setPasswordVisibility(true);
+      });
+      toggle.addEventListener("keyup", event => {
+        if (event.key === "Enter" || event.key === " ") hide();
+      });
+      window.addEventListener("blur", hide);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
     }
     function goToEditor() {
       const params = new URLSearchParams(location.search);
@@ -285,13 +316,7 @@ permalink: /admin/
       if (Number.isFinite(existingExpiry) && existingExpiry > Date.now()) goToEditor();
     } catch (_) { /* Storage disabled: allow a fresh sign-in attempt. */ }
 
-    toggle.addEventListener("click", function () {
-      const reveal = passwordInput.type === "password";
-      passwordInput.type = reveal ? "text" : "password";
-      toggle.textContent = reveal ? "Hide" : "Show";
-      toggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-      toggle.setAttribute("aria-pressed", String(reveal));
-    });
+    bindHoldToReveal();
     passwordInput.addEventListener("blur", maskPassword);
     [idInput, passwordInput].forEach(field => field.addEventListener("input", function () {
       gate.classList.remove("is-error", "is-success");

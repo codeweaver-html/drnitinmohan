@@ -55,6 +55,12 @@ permalink: /analytics/
     .field label { font-size: .8rem; font-weight: 700; color: #294860; }
     .field input, .control select, .control input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #cfdae5; border-radius: 9px; background: #fff; color: var(--ink); }
     .field input:focus, .control select:focus, .control input:focus { outline: 3px solid rgba(0,94,184,.13); border-color: var(--blue); }
+    .password-input-wrap { position: relative; width: 100%; }
+    #analytics-password { padding-right: 48px; }
+    .password-visibility-toggle { position: absolute; top: 50%; right: 7px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; transform: translateY(-50%); border: 0; border-radius: 7px; background: transparent; color: var(--blue); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .password-visibility-toggle:hover { background: #edf5fc; }
+    .password-visibility-toggle:focus-visible { outline: 3px solid rgba(0,94,184,.22); outline-offset: 1px; }
+    .password-visibility-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
     .primary, .secondary { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; }
     .primary { background: var(--blue); color: #fff; }
     .primary:hover { background: var(--blue-dark); }
@@ -118,7 +124,7 @@ permalink: /analytics/
       </div>
       <form id="login-form" autocomplete="off">
         <div class="field"><label for="analytics-username">Login ID</label><input id="analytics-username" name="analytics-login-id" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
-        <div class="field"><label for="analytics-password">Password</label><input id="analytics-password" name="analytics-access-code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
+        <div class="field"><label for="analytics-password">Password</label><div class="password-input-wrap"><input id="analytics-password" name="analytics-access-code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required><button id="toggle-analytics-password" class="password-visibility-toggle" type="button" aria-label="Press and hold to show password" aria-pressed="false" title="Press and hold to show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
         <button id="login-button" class="primary login-submit" type="submit">Proceed</button>
         <p id="login-message" class="message" role="alert" aria-live="polite"></p>
       </form>
@@ -193,6 +199,8 @@ permalink: /analytics/
     const loginForm = $("login-form");
     const loginMessage = $("login-message");
     const loginButton = $("login-button");
+    const analyticsPassword = $("analytics-password");
+    const analyticsPasswordToggle = $("toggle-analytics-password");
     const canvas = $("click-chart");
     const ctx = canvas.getContext("2d");
 
@@ -204,6 +212,39 @@ permalink: /analytics/
     let currentSeries = [];
     let currentSummary = null;
     let lastChartTitle = "Continue Booking activity";
+
+    const eyeOpenSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeClosedSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
+    function setAnalyticsPasswordVisibility(visible) {
+      analyticsPassword.type = visible ? "text" : "password";
+      analyticsPasswordToggle.innerHTML = visible ? eyeClosedSvg : eyeOpenSvg;
+      analyticsPasswordToggle.setAttribute("aria-label", visible ? "Release to hide password" : "Press and hold to show password");
+      analyticsPasswordToggle.title = visible ? "Release to hide password" : "Press and hold to show password";
+      analyticsPasswordToggle.setAttribute("aria-pressed", String(visible));
+    }
+    function hideAnalyticsPassword() { setAnalyticsPasswordVisibility(false); }
+    function bindAnalyticsPasswordReveal() {
+      const show = event => {
+        if (event.cancelable) event.preventDefault();
+        setAnalyticsPasswordVisibility(true);
+        try { if (event.pointerId !== undefined) analyticsPasswordToggle.setPointerCapture(event.pointerId); } catch (_) {}
+      };
+      const hide = () => hideAnalyticsPassword();
+      analyticsPasswordToggle.addEventListener("pointerdown", show);
+      ["pointerup", "pointercancel", "lostpointercapture", "blur"].forEach(type => analyticsPasswordToggle.addEventListener(type, hide));
+      analyticsPasswordToggle.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        setAnalyticsPasswordVisibility(true);
+      });
+      analyticsPasswordToggle.addEventListener("keyup", event => {
+        if (event.key === "Enter" || event.key === " ") hide();
+      });
+      analyticsPassword.addEventListener("blur", hide);
+      window.addEventListener("blur", hide);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
+    }
+    bindAnalyticsPasswordReveal();
 
     function apiConfigured() {
       return API_BASE.startsWith("https://") && !API_BASE.includes("REPLACE-WITH-YOUR-ANALYTICS-WORKER");
@@ -318,7 +359,8 @@ permalink: /analytics/
       token = "";
       try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* Private mode may block storage. */ }
       eraseDashboardData();
-      if ($( "analytics-password")) $("analytics-password").value = "";
+      if (analyticsPassword) analyticsPassword.value = "";
+      hideAnalyticsPassword();
       showLogin(message);
     }
 
@@ -334,6 +376,7 @@ permalink: /analytics/
       event.preventDefault();
       if (loginButton.disabled) return;
       loginMessage.textContent = "";
+      hideAnalyticsPassword();
       if (!apiConfigured()) {
         loginMessage.textContent = "Analytics service is temporarily unavailable. Please try again later.";
         return;
@@ -347,7 +390,8 @@ permalink: /analytics/
         });
         token = payload.token;
         try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* The current tab can still use its in-memory session. */ }
-        $("analytics-password").value = "";
+        analyticsPassword.value = "";
+        hideAnalyticsPassword();
         showDashboard();
         await loadDashboard();
       } catch (error) {
