@@ -191,6 +191,30 @@ permalink: /analytics/
       #click-chart { height: 310px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; } }
+  
+    .control[hidden] { display: none; }
+    .filters { grid-template-columns: repeat(3, minmax(130px, 1fr)); }
+    .series-card { position: relative; user-select: none; }
+    .series-card input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .series-card .series-card-label::before { content: "○ "; font-weight: 800; }
+    .series-card.is-selected .series-card-label::before { content: "✓ "; }
+    .conversion-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 14px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .conversion-line strong { color: var(--blue-dark); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+    .conversion-line span { color: var(--muted); font-size: .74rem; }
+    .sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; color: var(--muted); font-size: .74rem; }
+    .linkbtn { padding: 2px 0; border: 0; background: none; color: var(--blue); font-size: .74rem; font-weight: 700; text-decoration: underline; }
+    .linkbtn:hover { color: var(--blue-dark); }
+    .records-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-bottom: 14px; }
+    .records-controls .control { min-width: 190px; }
+    .inline-check { display: inline-flex; align-items: center; gap: 8px; min-height: 41px; font-size: .8rem; font-weight: 700; color: #294860; cursor: pointer; }
+    .inline-check input { width: 17px; height: 17px; accent-color: var(--blue); }
+    .advanced-controls { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1f5; }
+    .advanced-controls summary { width: fit-content; color: var(--blue); font-size: .74rem; font-weight: 800; cursor: pointer; }
+    .advanced-controls .control { width: min(100%, 260px); margin-top: 10px; }
+    .records-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; color: var(--muted); font-size: .74rem; }
+    .row-action { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--blue-dark); font-size: .68rem; font-weight: 700; }
+    .row-action:hover { background: #edf5fc; }
+    @media (max-width: 850px) { .filters { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
   </style>
 </head>
 <body>
@@ -222,34 +246,29 @@ permalink: /analytics/
       </div>
       <div class="top-actions">
         <a class="portal-link portal-link--compact" href="/">← Back to KidsGastro</a>
-        <div class="refresh-actions" role="group" aria-label="Refresh analytics data">
-          <button id="refresh-current-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Refresh only the data categories selected by the four metric checkboxes"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-current-label">Refresh selected</span></button>
-          <button id="refresh-both-button" class="secondary refresh-both-button" type="button" aria-busy="false" title="Refresh all four metrics: booking clicks and homepage views"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-both-label">Refresh all</span></button>
-        </div>
+        <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Fetch only the new events since the last sync and merge them into the local cache"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh</span></button>
         <button id="logout-button" class="primary" type="button">Log out</button>
       </div>
     </header>
 
-
-
     <section class="panel" aria-labelledby="filters-title">
-      <div class="panel-head"><h2 id="filters-title">Choose reporting period</h2></div>
-      <div class="lifetime-toggle-row">
-        <label class="lifetime-toggle-label" for="lifetime-toggle"><input id="lifetime-toggle" type="checkbox"><span>Lifetime — all recorded bookings and homepage views</span></label>
-        <span class="lifetime-toggle-note">When enabled, the date filters are ignored and all retained records are included. The graph is grouped by month by default.</span>
-      </div>
+      <div class="panel-head"><h2 id="filters-title">Reporting period</h2></div>
       <div class="filters">
-        <div class="control" id="period-preset-control"><label for="period-preset">Quick range</label><select id="period-preset"><option value="today" selected>Today · 12 AM to now</option><option value="7days">Last 7 days</option><option value="month">This month</option><option value="12months">Last 12 months</option><option value="custom">Custom dates</option></select></div>
-        <div class="control"><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
-        <div class="control"><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
-        <div class="control"><label for="group-by">Chart interval</label><select id="group-by"><option value="hour">Hour</option><option value="day" selected>Day</option><option value="week">Week</option><option value="month">Month</option></select></div>
+        <div class="control"><label for="period-preset">Range</label><select id="period-preset"><option value="today">Today</option><option value="7days">Last 7 days</option><option value="30days">Last 30 days</option><option value="lifetime">Lifetime</option><option value="custom">Custom dates</option></select></div>
+        <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
+        <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
       </div>
+      <details class="advanced-controls">
+        <summary>Advanced chart interval</summary>
+        <div class="control"><label for="group-by">Interval override</label><select id="group-by"><option value="auto">Auto (recommended)</option><option value="hour">Hourly</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
+      </details>
+      <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span><button id="full-rescan" class="linkbtn" type="button" title="Re-download every event from Cloudflare and replace the local cache">Full rescan (expensive)</button><button id="clear-cache" class="linkbtn" type="button">Clear local cache</button></p>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
 
     <section id="chart-panel" class="panel" aria-labelledby="chart-title">
       <div class="panel-head">
-        <div><h2 id="chart-title">Booking and homepage analytics</h2><span id="chart-subtitle" class="stat-foot">—</span><span id="chart-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating chart data</span></div>
+        <div><h2 id="chart-title">Booking and homepage analytics</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
         <div class="chart-control-stack">
           <div class="chart-controls" role="group" aria-label="Chart display style">
             <button id="line-chart-button" class="chart-mode" type="button" aria-pressed="true">Line chart</button>
@@ -258,65 +277,46 @@ permalink: /analytics/
         </div>
       </div>
       <div class="series-selector-section">
-        <p class="series-selector-heading">Select the metrics to display — each checkbox works independently</p>
+        <p class="series-selector-heading">Tap a card to show or hide its metric. This never contacts Cloudflare.</p>
         <div id="series-selector" class="series-selector" role="group" aria-label="Show or hide chart metrics">
           <label class="series-card series-card--booking-total is-selected" data-series-card="booking_total">
-            <span class="series-card-top"><input id="show-booking-total" type="checkbox" data-series-key="booking_total" aria-label="Show total booking clicks" checked><span class="series-card-label">Total Continue Booking clicks</span></span>
+            <span class="series-card-top"><input type="checkbox" data-series-key="booking_total" aria-label="Show total booking clicks" checked><span class="series-card-label">Total Continue Booking clicks</span></span>
             <strong id="series-value-booking-total" class="series-card-value">—</strong>
           </label>
           <label class="series-card series-card--booking-unique is-selected" data-series-card="booking_unique">
-            <span class="series-card-top"><input id="show-booking-unique" type="checkbox" data-series-key="booking_unique" aria-label="Show unique booking browsers" checked><span class="series-card-label">Unique booking browsers</span></span>
+            <span class="series-card-top"><input type="checkbox" data-series-key="booking_unique" aria-label="Show unique booking browsers" checked><span class="series-card-label">Unique booking browsers</span></span>
             <strong id="series-value-booking-unique" class="series-card-value">—</strong>
           </label>
           <label class="series-card series-card--visit-total is-selected" data-series-card="visit_total">
-            <span class="series-card-top"><input id="show-visit-total" type="checkbox" data-series-key="visit_total" aria-label="Show total homepage views" checked><span class="series-card-label">Total homepage views</span></span>
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_total" aria-label="Show total homepage views" checked><span class="series-card-label">Total homepage views</span></span>
             <strong id="series-value-visit-total" class="series-card-value">—</strong>
           </label>
           <label class="series-card series-card--visit-unique is-selected" data-series-card="visit_unique">
-            <span class="series-card-top"><input id="show-visit-unique" type="checkbox" data-series-key="visit_unique" aria-label="Show unique homepage browsers" checked><span class="series-card-label">Unique homepage browsers</span></span>
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_unique" aria-label="Show unique homepage browsers" checked><span class="series-card-label">Unique homepage browsers</span></span>
             <strong id="series-value-visit-unique" class="series-card-value">—</strong>
           </label>
         </div>
       </div>
+      <div class="conversion-line"><span>Booking conversion</span><strong id="conversion-value">—</strong><span id="conversion-detail">Homepage browsers who also clicked Continue Booking, as a share of unique homepage browsers.</span></div>
       <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Chart showing selected analytics activity"></canvas></div>
       <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
-      <p id="chart-scope-note" class="chart-note">Tick or clear any combination of the four metrics. The chart redraws locally; Refresh selected loads only the categories represented by checked metrics, while Refresh all loads everything.</p>
       <div class="chart-actions"><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
     </section>
 
-    <section class="panel" aria-labelledby="records-switch-title">
-      <div class="panel-head"><h2 id="records-switch-title">Event records</h2></div>
-      <nav class="analytics-tabs" aria-label="Choose which event records to view">
-        <button id="booking-tab" class="analytics-tab" type="button" aria-pressed="true">Booking records</button>
-        <button id="visits-tab" class="analytics-tab" type="button" aria-pressed="false">Homepage visit records</button>
-      </nav>
-      <p class="chart-note">These buttons change only the records table below. The four metric checkboxes above independently control the graph.</p>
-    </section>
-
-    <section id="booking-records-panel" class="panel" aria-labelledby="records-title">
-      <div class="panel-head"><div><h2 id="records-title">Recent click records</h2><span id="booking-records-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating records</span></div><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
-          <tbody id="records-body"><tr><td colspan="3" class="empty">No records loaded.</td></tr></tbody>
-        </table>
+    <section id="records-panel" class="panel" aria-labelledby="records-title">
+      <div class="panel-head"><h2 id="records-title">Event records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
+      <div class="records-controls">
+        <div class="control"><label for="record-filter">Show</label><select id="record-filter"><option value="all">All events</option><option value="b">Booking clicks</option><option value="v">Homepage visits</option></select></div>
+        <label class="inline-check"><input id="group-toggle" type="checkbox"><span>Group by browser</span></label>
       </div>
-    </section>
-
-    <section id="visits-records-panel" class="panel" aria-labelledby="site-records-title" hidden>
-      <div class="panel-head"><div><h2 id="site-records-title">Recent homepage visit records</h2><span id="visits-records-loading" class="panel-refresh" hidden><span class="refresh-spinner" aria-hidden="true"></span>Updating records</span></div><button id="download-site-csv" class="secondary" type="button">Export visits as CSV</button></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
-          <tbody id="site-records-body"><tr><td colspan="3" class="empty">No homepage visits loaded.</td></tr></tbody>
-        </table>
-      </div>
-      <p class="status-line">Only openings of the exact homepage https://drnitinmohan.com/ are recorded. Each reload is a separate view. Unique counts represent anonymous browsers, not verified individual people.</p>
+      <div class="table-wrap"><table><thead id="records-head"></thead><tbody id="records-body"></tbody></table></div>
+      <div class="records-foot"><button id="show-more" class="secondary" type="button" hidden>Show more</button><span id="excluded-note"></span><button id="restore-excluded" class="linkbtn" type="button" hidden>Restore all hidden browsers</button></div>
+      <p class="status-line">Only openings of the exact homepage https://drnitinmohan.com/ are recorded. Each reload is a separate view. Unique counts represent anonymous browsers, not verified individual people. Hidden browsers are excluded locally on this device only.</p>
     </section>
   </main>
 
   <script>
-  (() => {
+    (() => {
     "use strict";
 
     // Disable the browser context menu on this private analytics page.
@@ -325,9 +325,15 @@ permalink: /analytics/
     /* Replace this URL after deploying the dedicated analytics Worker. */
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
-    const VIEW_STATE_KEY = "kg_analytics_view_state_v1";
+    const VIEW_STATE_KEY = "kg_analytics_view_state_v2";
+    const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
+    // false = the local cache survives logout/idle-lock (saves Cloudflare reads on next login).
+    // true  = the cache is wiped on every logout (more private, but each login re-downloads everything).
+    const CLEAR_CACHE_ON_LOGOUT = true;
+    const IST_MS = 5.5 * 3600 * 1000;
+    const RECORD_PAGE = 200;
     const $ = id => document.getElementById(id);
     const loginScreen = $("login-screen");
     const dashboardScreen = $("dashboard-screen");
@@ -337,32 +343,32 @@ permalink: /analytics/
     const analyticsPassword = $("analytics-password");
     const analyticsPasswordToggle = $("toggle-analytics-password");
     const canvas = $("click-chart");
-    const ctx = canvas.getContext("2d");
 
     let token = "";
     let lastActivity = 0;
     let lastServerTouch = 0;
     let idleTimer = null;
-    let currentEvents = [];
-    let currentSiteEvents = [];
-    let currentBookingData = null;
-    let currentVisitData = null;
+    let allEvents = [];            // local cache contents: {id:table+eventId, event_id, k:"b"|"v", b:12-hex, t:ms}
+    let view = null;               // last aggregate for the current filters
     let currentChartSeries = [];
     let currentChartDefinitions = [];
     let currentGroupBy = "day";
-    let activeMode = "booking"; // Selects the event-records table only.
     let chartType = "line";
-    let lifetimeMode = false;
-    const seriesVisibility = {
-      booking_total: true,
-      booking_unique: true,
-      visit_total: true,
-      visit_unique: true
-    };
-    let dashboardRequestId = 0;
-    let dashboardBusy = false;
-    let filterRevision = 0;
+    let preset = "today";
+    let syncing = false;
+    let recordLimit = RECORD_PAGE;
+    let excluded = new Set();
+    let cacheClearPromise = Promise.resolve();
+    const seriesVisibility = { booking_total: true, booking_unique: true, visit_total: true, visit_unique: true };
 
+    const DEFS = [
+      { key: "booking_total", label: "Total Continue Booking clicks", color: "#005EB8" },
+      { key: "booking_unique", label: "Unique booking browsers", color: "#B45309" },
+      { key: "visit_total", label: "Total homepage views", color: "#15803D" },
+      { key: "visit_unique", label: "Unique homepage browsers", color: "#7C3AED" }
+    ];
+
+    /* ---------- password reveal (unchanged) ---------- */
     const eyeOpenSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
     const eyeClosedSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>';
     function setAnalyticsPasswordVisibility(visible) {
@@ -396,6 +402,8 @@ permalink: /analytics/
     }
     bindAnalyticsPasswordReveal();
 
+
+    /* ---------- date helpers (unchanged) ---------- */
     function apiConfigured() {
       return API_BASE.startsWith("https://") && !API_BASE.includes("REPLACE-WITH-YOUR-ANALYTICS-WORKER");
     }
@@ -414,28 +422,6 @@ permalink: /analytics/
       return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
     }
 
-    function setPreset(value) {
-      const today = todayIstString();
-      const [year, month] = today.split("-").map(Number);
-      let from = today;
-      let to = today;
-      if (value === "7days") {
-        from = shiftDate(today, -6);
-        $("group-by").value = "day";
-      } else if (value === "month") {
-        from = `${year}-${String(month).padStart(2, "0")}-01`;
-        $("group-by").value = "day";
-      } else if (value === "12months") {
-        const start = new Date(Date.UTC(year, month - 12, 1));
-        from = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}-01`;
-        $("group-by").value = "month";
-      } else if (value === "today") {
-        $("group-by").value = "hour";
-      }
-      $("date-from").value = from;
-      $("date-to").value = to;
-    }
-
     function istDateTimeLabel(date) {
       return new Intl.DateTimeFormat("en-IN", {
         timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric",
@@ -443,40 +429,9 @@ permalink: /analytics/
       }).format(date);
     }
 
-    function updateLifetimeControls() {
-      const disabled = lifetimeMode;
-      ["period-preset", "date-from", "date-to"].forEach(id => {
-        const element = $(id);
-        element.disabled = disabled;
-        element.closest(".control").classList.toggle("is-disabled", disabled);
-      });
-      $("lifetime-toggle").checked = lifetimeMode;
-    }
+    
 
-    function dateRangeMs() {
-      const now = Date.now();
-      const nowDate = new Date(now);
-      if (lifetimeMode) {
-        return { from: 0, to: now, fromText: "Lifetime", toText: `through ${istDateTimeLabel(nowDate)} IST`, lifetime: true };
-      }
-      const fromText = $("date-from").value;
-      const toText = $("date-to").value;
-      if (!fromText || !toText || fromText > toText) throw new Error("Choose a valid date range.");
-      const from = Date.parse(`${fromText}T00:00:00+05:30`);
-      const today = todayIstString(nowDate);
-      const isTodayToNow = $("period-preset").value === "today" && fromText === today && toText === today;
-      const to = isTodayToNow ? now : Date.parse(`${shiftDate(toText, 1)}T00:00:00+05:30`);
-      if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 5 * 366 * 24 * 60 * 60 * 1000) {
-        throw new Error("Choose a valid date range of five years or less.");
-      }
-      return {
-        from, to, fromText, toText,
-        lifetime: false,
-        displayFrom: isTodayToNow ? `${fromText} · 12:00 AM` : fromText,
-        displayTo: isTodayToNow ? `${istDateTimeLabel(nowDate)} IST` : `${toText} · 11:59 PM IST`
-      };
-    }
-
+    /* ---------- authenticated API + idle/session handling (unchanged) ---------- */
     async function api(path, options = {}) {
       if (!apiConfigured()) throw new Error("Analytics service is temporarily unavailable. Please try again later.");
       const headers = new Headers(options.headers || {});
@@ -542,81 +497,248 @@ permalink: /analytics/
       }
     }
 
-    function eraseDashboardData() {
-      ["series-value-booking-total", "series-value-booking-unique", "series-value-visit-total", "series-value-visit-unique"].forEach(id => $(id).textContent = "—");
-      $("records-body").replaceChildren();
-      $("site-records-body").replaceChildren();
-      currentEvents = [];
-      currentSiteEvents = [];
-      currentBookingData = null;
-      currentVisitData = null;
-      currentChartSeries = [];
-      currentChartDefinitions = [];
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      $("chart-legend").replaceChildren();
-      $("dashboard-status").textContent = "";
-    }
+    
 
-    function showLogin(message = "") {
-      loginScreen.hidden = false;
-      dashboardScreen.hidden = true;
-      loginMessage.textContent = message;
-    }
-
-    function lockDashboard(message = "Dashboard locked.") {
-      clearTimeout(idleTimer);
-      token = "";
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* Private mode may block storage. */ }
-      eraseDashboardData();
-      if (analyticsPassword) analyticsPassword.value = "";
-      hideAnalyticsPassword();
-      showLogin(message);
-    }
-
-    function showDashboard() {
-      loginScreen.hidden = true;
-      dashboardScreen.hidden = false;
-      lastActivity = Date.now();
-      lastServerTouch = Date.now();
-      startIdleTimer();
-    }
-
-    loginForm.addEventListener("submit", async event => {
-      event.preventDefault();
-      if (loginButton.disabled) return;
-      loginMessage.textContent = "";
-      hideAnalyticsPassword();
-      if (!apiConfigured()) {
-        loginMessage.textContent = "Analytics service is temporarily unavailable. Please try again later.";
-        return;
+    /* ============================================================
+     * Local cache + incremental sync (IndexedDB)
+     * Only explicit Refresh/full-rescan sync() reads analytics tables from Cloudflare.
+     * Login and stateless session renewal are auth-only requests with zero D1 reads.
+     * ============================================================ */
+    const KGSync = (() => {
+      const DB_NAME = "kg-analytics";
+      const CACHE_VERSION = 2;        // IndexedDB version; changing it clears the incompatible old cache
+      const OVERLAP_MS = 60 * 1000;   // applied ONLY to the first page of an incremental sync
+      const PAGE = 2000;
+      const READS_KEY_PREFIX = "kg_analytics_d1_rows_read_v1_";
+      const istDay = ms => new Date(ms + IST_MS).toISOString().slice(0, 10);
+      const readsKeyToday = () => READS_KEY_PREFIX + istDay(Date.now());
+      function readsToday() {
+        try {
+          const value = Number(localStorage.getItem(readsKeyToday()) || 0);
+          return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+        } catch (_) { return 0; }
       }
-      loginButton.disabled = true;
-      loginButton.textContent = "Verifying…";
-      try {
-        const payload = await api("/api/v1/login", {
-          method: "POST",
-          body: JSON.stringify({ username: $("analytics-username").value.trim(), password: $("analytics-password").value })
+      function addRowsRead(value) {
+        const amount = Number(value || 0);
+        if (!Number.isSafeInteger(amount) || amount <= 0) return;
+        try { localStorage.setItem(readsKeyToday(), String(readsToday() + amount)); } catch (_) { /* Cost counter is best-effort if browser storage is blocked. */ }
+      }
+
+      function open() {
+        return new Promise((res, rej) => {
+          if (!window.indexedDB) { rej(new Error("This browser does not support IndexedDB, which is required for the local analytics cache.")); return; }
+          const r = indexedDB.open(DB_NAME, CACHE_VERSION);
+          r.onupgradeneeded = event => {
+            const db = r.result;
+            const tx = r.transaction;
+            if (!db.objectStoreNames.contains("events")) db.createObjectStore("events", { keyPath: "id" });
+            else if (event.oldVersion > 0) tx.objectStore("events").clear();
+            if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+            else if (event.oldVersion > 0) tx.objectStore("meta").clear();
+            tx.objectStore("meta").put(CACHE_VERSION, "cache_version");
+          };
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
         });
-        token = payload.token;
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* The current tab can still use its in-memory session. */ }
-        analyticsPassword.value = "";
-        hideAnalyticsPassword();
-        showDashboard();
-        prepareDashboardForManualRefresh();
-        await loadDashboard("all", { manual: false, sourceButtonId: "refresh-both-button" });
-      } catch (error) {
-        loginMessage.textContent = error.message || "Unable to sign in.";
-        token = "";
-      } finally {
-        loginButton.disabled = false;
-        loginButton.textContent = "Proceed";
       }
-    });
+      const done = tx => new Promise((res, rej) => {
+        tx.oncomplete = () => res();
+        tx.onerror = tx.onabort = () => rej(tx.error || new Error("Local cache write failed."));
+      });
+      const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      async function getMeta(key) {
+        const db = await open();
+        try { return await req(db.transaction("meta").objectStore("meta").get(key)); } finally { db.close(); }
+      }
+      async function loadEvents() {
+        const db = await open();
+        try { return await req(db.transaction("events").objectStore("events").getAll()); } finally { db.close(); }
+      }
+      async function status() {
+        return {
+          lastSync: (await getMeta("last_sync")) || null,
+          readsToday: readsToday()
+        };
+      }
+      async function clearCache() {
+        const db = await open();
+        try {
+          const tx = db.transaction(["events", "meta"], "readwrite");
+          tx.objectStore("events").clear();
+          const meta = tx.objectStore("meta");
+          meta.clear();
+          meta.put(CACHE_VERSION, "cache_version");
+          await done(tx);
+        } finally { db.close(); }
+      }
 
-    async function fetchJson(path) {
-      return api(path, { method: "GET" });
+      // full=false: new rows since the stored cursor (60 s overlap on page 1 only).
+      // full=true : download everything into memory, then replace the cache in ONE
+      //             transaction. If any page fails nothing is written.
+      async function sync({ full = false, fetchJson }) {
+        const cur = { b: full ? null : await getMeta("cursor_b"), v: full ? null : await getMeta("cursor_v") };
+        const pos = {
+          b: cur.b ? { t: Math.max(0, cur.b.t - OVERLAP_MS), id: "" } : { t: 0, id: "" },
+          v: cur.v ? { t: Math.max(0, cur.v.t - OVERLAP_MS), id: "" } : { t: 0, id: "" }
+        };
+        const last = { b: cur.b || null, v: cur.v || null };
+        const rows = [];
+        let reads = 0, moreB = true, moreV = true;
+
+        // Continue until both tables are exhausted. Progress checks below prevent
+        // a malformed continuation flag from causing an infinite loop.
+        while (moreB || moreV) {
+          const q = new URLSearchParams({
+            limit: String(PAGE), b_t: String(pos.b.t), b_id: pos.b.id, v_t: String(pos.v.t), v_id: pos.v.id
+          });
+          const r = await fetchJson("/api/v1/sync?" + q);
+          if (!r || r.ok !== true || !Array.isArray(r.bookings) || !Array.isArray(r.visits)) {
+            throw new Error((r && r.error) || "Cloudflare returned an incomplete sync response.");
+          }
+          const pageRowsValid = list => list.every(e => e &&
+            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(e.id || "")) &&
+            /^[0-9a-f]{12}$/i.test(String(e.b || "")) && Number.isSafeInteger(Number(e.t)) && Number(e.t) >= 0);
+          if (!pageRowsValid(r.bookings) || !pageRowsValid(r.visits)) {
+            throw new Error("Cloudflare returned an invalid event record. The previous cache has been preserved.");
+          }
+          const pageReads = Number(r.rows_read || 0);
+          if (!Number.isSafeInteger(pageReads) || pageReads < 0) throw new Error("Cloudflare returned an invalid D1 read count.");
+          reads += pageReads;
+          addRowsRead(pageReads); // retain cost accounting even if a later page fails
+          for (const e of r.bookings) rows.push({ id: `b:${e.id}`, event_id: e.id, k: "b", b: e.b.toLowerCase(), t: Number(e.t) });
+          for (const e of r.visits) rows.push({ id: `v:${e.id}`, event_id: e.id, k: "v", b: e.b.toLowerCase(), t: Number(e.t) });
+          const previousB = { ...pos.b }, previousV = { ...pos.v };
+          if (r.bookings.length) {
+            const x = r.bookings[r.bookings.length - 1];
+            pos.b = { t: Number(x.t), id: String(x.id) };
+            if (!last.b || pos.b.t > last.b.t || (pos.b.t === last.b.t && pos.b.id > last.b.id)) last.b = { ...pos.b };
+          }
+          if (r.visits.length) {
+            const x = r.visits[r.visits.length - 1];
+            pos.v = { t: Number(x.t), id: String(x.id) };
+            if (!last.v || pos.v.t > last.v.t || (pos.v.t === last.v.t && pos.v.id > last.v.id)) last.v = { ...pos.v };
+          }
+          moreB = Boolean(r.more_bookings);
+          moreV = Boolean(r.more_visits);
+          if (moreB && (!r.bookings.length || (pos.b.t === previousB.t && pos.b.id === previousB.id))) {
+            throw new Error("Booking sync pagination did not advance. The previous cache has been preserved.");
+          }
+          if (moreV && (!r.visits.length || (pos.v.t === previousV.t && pos.v.id === previousV.id))) {
+            throw new Error("Homepage sync pagination did not advance. The previous cache has been preserved.");
+          }
+        }
+
+        const now = Date.now();
+        const db = await open();
+        try {
+          const tx = db.transaction(["events", "meta"], "readwrite");
+          const ev = tx.objectStore("events"), meta = tx.objectStore("meta");
+          if (full) {
+            ev.clear();
+            // A successful full rescan must replace stale cursors too, including
+            // the case where one of the two tables is now empty.
+            meta.delete("cursor_b");
+            meta.delete("cursor_v");
+          }
+          for (const row of rows) ev.put(row);   // composite local key = table + event ID
+          if (last.b) meta.put(last.b, "cursor_b");
+          if (last.v) meta.put(last.v, "cursor_v");
+          meta.put(CACHE_VERSION, "cache_version");
+          meta.put(now, "last_sync");
+          await done(tx);
+        } finally { db.close(); }
+        return { fetched: rows.length, reads };
+      }
+      return { sync, loadEvents, status, clearCache };
+    })();
+
+    /* ============================================================
+     * Local aggregation (zero Cloudflare queries)
+     * ============================================================ */
+    function autoInterval(spanMs) {
+      const day = 86400000;
+      if (spanMs <= 2 * day) return "hour";
+      if (spanMs <= 60 * day) return "day";
+      return "month";
+    }
+    function bucketKey(ms, interval) {
+      const s = new Date(ms + IST_MS).toISOString();
+      if (interval === "hour") return s.slice(0, 13) + ":00";
+      if (interval === "day") return s.slice(0, 10);
+      if (interval === "month") return s.slice(0, 7);
+      const d = new Date(ms + IST_MS);
+      const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000);
+      return "W " + monday.toISOString().slice(0, 10);
+    }
+    // Every bucket between start and end, so quiet periods show as zero instead of being skipped.
+    function bucketKeys(start, end, interval) {
+      const keys = [], seen = new Set();
+      const push = key => { if (!seen.has(key)) { seen.add(key); keys.push(key); } };
+      if (interval === "month") {
+        const first = new Date(start + IST_MS), last = new Date(end + IST_MS);
+        let y = first.getUTCFullYear(), m = first.getUTCMonth();
+        while (y < last.getUTCFullYear() || (y === last.getUTCFullYear() && m <= last.getUTCMonth())) {
+          push(`${y}-${String(m + 1).padStart(2, "0")}`);
+          m += 1; if (m > 11) { m = 0; y += 1; }
+          if (keys.length > 2000) return null;
+        }
+        return keys;
+      }
+      const step = interval === "hour" ? 3600000 : interval === "day" ? 86400000 : 604800000;
+      for (let t = start; t <= end; t += step) { push(bucketKey(t, interval)); if (keys.length > 2000) return null; }
+      push(bucketKey(end, interval));
+      return keys;
     }
 
+    function computeRange() {
+      const now = Date.now();
+      const today = todayIstString(new Date(now));
+      const dayStart = text => Date.parse(`${text}T00:00:00+05:30`);
+      let from = 0, to = now + 1;
+      if (preset === "today") from = dayStart(today);
+      else if (preset === "7days") from = dayStart(shiftDate(today, -6));
+      else if (preset === "30days") from = dayStart(shiftDate(today, -29));
+      else if (preset === "custom") {
+        const f = $("date-from").value, t = $("date-to").value;
+        if (!f || !t || f > t) throw new Error("Choose a valid custom date range.");
+        from = dayStart(f);
+        to = Math.min(dayStart(shiftDate(t, 1)), now + 1);
+      }
+      return { from, to };
+    }
+
+    function aggregate(events, { from, to, start, interval }) {
+      const records = [], bookBrowsers = new Set(), siteBrowsers = new Set();
+      let bookingTotal = 0, visitTotal = 0;
+      const map = new Map();
+      const blank = bucket => ({ bucket, booking_total: 0, booking_unique: 0, visit_total: 0, visit_unique: 0, bs: new Set(), vs: new Set() });
+      for (const e of events) {
+        if (e.t < from || e.t >= to || excluded.has(e.b)) continue;
+        records.push(e);
+        const key = bucketKey(e.t, interval);
+        let s = map.get(key);
+        if (!s) map.set(key, s = blank(key));
+        if (e.k === "b") { bookingTotal++; bookBrowsers.add(e.b); s.booking_total++; s.bs.add(e.b); }
+        else { visitTotal++; siteBrowsers.add(e.b); s.visit_total++; s.vs.add(e.b); }
+      }
+      const keys = bucketKeys(start, to - 1, interval);
+      if (keys) for (const key of keys) if (!map.has(key)) map.set(key, blank(key));
+      const series = [...map.values()].map(s => ({
+        bucket: s.bucket, booking_total: s.booking_total, booking_unique: s.bs.size,
+        visit_total: s.visit_total, visit_unique: s.vs.size
+      })).sort((a, b) => a.bucket.localeCompare(b.bucket));
+      let converted = 0;
+      for (const browser of siteBrowsers) if (bookBrowsers.has(browser)) converted++;
+      records.sort((a, b) => b.t - a.t);
+      return {
+        interval, series, records,
+        totals: { booking_total: bookingTotal, booking_unique: bookBrowsers.size, visit_total: visitTotal, visit_unique: siteBrowsers.size },
+        convertedCount: converted,
+        conversionPct: siteBrowsers.size ? (converted / siteBrowsers.size) * 100 : null
+      };
+    }
+
+    /* ---------- time formatting (unchanged) ---------- */
     function istParts(iso) {
       const date = new Date(iso);
       const parts = new Intl.DateTimeFormat("en-GB", {
@@ -626,57 +748,8 @@ permalink: /analytics/
       return Object.fromEntries(parts.map(part => [part.type, part.value]));
     }
 
-    function renderRecords(events, emptyMessage = "No clicks recorded in this reporting period.") {
-      const body = $("records-body");
-      body.replaceChildren();
-      if (!events.length) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 3;
-        cell.className = "empty";
-        cell.textContent = emptyMessage;
-        row.append(cell);
-        body.append(row);
-        return;
-      }
-      for (const event of events) {
-        const parts = istParts(event.clicked_at);
-        const row = document.createElement("tr");
-        for (const value of [`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id]) {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.append(cell);
-        }
-        body.append(row);
-      }
-    }
-
-
-    function renderSiteRecords(events, emptyMessage = "No homepage visits recorded in this reporting period.") {
-      const body = $("site-records-body");
-      body.replaceChildren();
-      if (!events.length) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-        cell.colSpan = 3;
-        cell.className = "empty";
-        cell.textContent = emptyMessage;
-        row.append(cell);
-        body.append(row);
-        return;
-      }
-      for (const event of events) {
-        const parts = istParts(event.viewed_at);
-        const row = document.createElement("tr");
-        for (const value of [`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id]) {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.append(cell);
-        }
-        body.append(row);
-      }
-    }
-
+    
+    /* ---------- chart (renderer unchanged) ---------- */
     function formatBucket(bucket, groupBy) {
       if (groupBy === "hour") return bucket.slice(11, 16) + " · " + bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
       if (groupBy === "day") return bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
@@ -826,483 +899,395 @@ permalink: /analytics/
       });
     }
 
+    
+
     function drawCurrentChart() {
-      let emptyMessage;
-      const anySelected = Object.values(seriesVisibility).some(Boolean);
-      if (!anySelected) {
-        emptyMessage = "Select at least one metric above to display it.";
-      } else if (!currentBookingData && !currentVisitData) {
-        emptyMessage = "Press Refresh selected to load the checked metrics, or Refresh all to load everything.";
-      } else if (!currentChartDefinitions.length) {
-        emptyMessage = "The selected metric data has not been loaded yet. Press Refresh selected.";
-      } else {
-        emptyMessage = "No activity was recorded in this reporting period.";
-      }
+      let emptyMessage = "No activity was recorded in this reporting period.";
+      if (!Object.values(seriesVisibility).some(Boolean)) emptyMessage = "Select at least one metric above to display it.";
+      else if (!allEvents.length) emptyMessage = "No data cached yet. Press Refresh to download your analytics.";
       drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions, emptyMessage);
     }
 
-    function makeCombinedSeries(bookingSeries, visitSeries) {
-      const points = new Map();
-      for (const item of bookingSeries || []) {
-        const point = points.get(item.bucket) || { bucket: item.bucket };
-        point.booking_total = Number(item.clicks || 0);
-        point.booking_unique = Number(item.unique_devices || 0);
-        points.set(item.bucket, point);
-      }
-      for (const item of visitSeries || []) {
-        const point = points.get(item.bucket) || { bucket: item.bucket };
-        point.visit_total = Number(item.views || 0);
-        point.visit_unique = Number(item.unique_views || 0);
-        points.set(item.bucket, point);
-      }
-      return [...points.values()].map(point => ({
-        bucket: point.bucket,
-        booking_total: point.booking_total || 0,
-        booking_unique: point.booking_unique || 0,
-        visit_total: point.visit_total || 0,
-        visit_unique: point.visit_unique || 0
-      })).sort((a, b) => a.bucket.localeCompare(b.bucket));
-    }
+    /* ---------- rendering ---------- */
+    const fmt = n => Number(n || 0).toLocaleString("en-IN");
 
-    function showModeSections() {
-      const bookingActive = activeMode === "booking";
-      $("booking-tab").setAttribute("aria-pressed", String(bookingActive));
-      $("visits-tab").setAttribute("aria-pressed", String(!bookingActive));
-      $("booking-records-panel").hidden = !bookingActive;
-      $("visits-records-panel").hidden = bookingActive;
-    }
-
-    function renderActiveData() {
-      showModeSections();
-      if (activeMode === "booking") {
-        const data = currentBookingData;
-        currentEvents = data ? (data.events || []) : [];
-        renderRecords(currentEvents, "Not loaded yet. Press Refresh selected or Refresh all to retrieve booking records.");
-        $("records-title").textContent = "Recent Continue Booking click records";
-      } else {
-        const data = currentVisitData;
-        currentSiteEvents = data ? (data.events || []) : [];
-        renderSiteRecords(currentSiteEvents, "Not loaded yet. Press Refresh selected or Refresh all to retrieve homepage visit records.");
-        $("site-records-title").textContent = "Recent homepage visit records";
-      }
+    function rangeLabel(range, start) {
+      if (preset === "today") return "Today · 12:00 AM to now · IST";
+      if (preset === "lifetime") return `Lifetime · through ${istDateTimeLabel(new Date(range.to - 1))} IST`;
+      const f = new Date(range.from), t = new Date(range.to - 1);
+      const d = date => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(date);
+      return `${d(f)} to ${d(t)} · IST`;
     }
 
     function renderSeriesSelector() {
-      const configs = [
-        { id: "booking_total", value: currentBookingData?.summary?.total_clicks, available: Boolean(currentBookingData) },
-        { id: "booking_unique", value: currentBookingData?.summary?.unique_devices, available: Boolean(currentBookingData) },
-        { id: "visit_total", value: currentVisitData?.summary?.total_views, available: Boolean(currentVisitData) },
-        { id: "visit_unique", value: currentVisitData?.summary?.unique_views, available: Boolean(currentVisitData) }
-      ];
-      for (const config of configs) {
-        const card = document.querySelector(`[data-series-card="${config.id}"]`);
+      for (const def of DEFS) {
+        const card = document.querySelector(`[data-series-card="${def.key}"]`);
         const input = card.querySelector("input[data-series-key]");
-        const value = card.querySelector(".series-card-value");
-        const visible = Boolean(seriesVisibility[config.id]);
-        card.hidden = false;
-        input.checked = visible;
-        input.disabled = false;
-        value.textContent = config.available ? Number(config.value || 0).toLocaleString("en-IN") : "—";
-        card.classList.toggle("is-selected", visible);
-        card.classList.toggle("is-unavailable", !config.available);
+        const on = Boolean(seriesVisibility[def.key]);
+        input.checked = on;
+        card.classList.toggle("is-selected", on);
+        card.querySelector(".series-card-value").textContent = view ? fmt(view.totals[def.key]) : "—";
       }
     }
 
-    function renderChartForCurrentSelection() {
-      currentChartSeries = makeCombinedSeries(currentBookingData?.series || [], currentVisitData?.series || []);
-      const definitions = [
-        { key: "booking_total", metricId: "booking_total", label: "Total Continue Booking clicks", color: "#005EB8", available: Boolean(currentBookingData) },
-        { key: "booking_unique", metricId: "booking_unique", label: "Unique booking browsers", color: "#B45309", available: Boolean(currentBookingData) },
-        { key: "visit_total", metricId: "visit_total", label: "Total homepage views", color: "#15803D", available: Boolean(currentVisitData) },
-        { key: "visit_unique", metricId: "visit_unique", label: "Unique homepage browsers", color: "#7C3AED", available: Boolean(currentVisitData) }
-      ];
-      currentChartDefinitions = definitions.filter(definition => seriesVisibility[definition.metricId] && definition.available);
-      const selectedBooking = seriesVisibility.booking_total || seriesVisibility.booking_unique;
-      const selectedVisits = seriesVisibility.visit_total || seriesVisibility.visit_unique;
-      const missingGroups = [];
-      if (selectedBooking && !currentBookingData) missingGroups.push("booking");
-      if (selectedVisits && !currentVisitData) missingGroups.push("homepage visit");
-      if (!Object.values(seriesVisibility).some(Boolean)) {
-        $("chart-scope-note").textContent = "All metrics are hidden. Select one or more coloured metric cards to display them.";
-      } else if (missingGroups.length) {
-        $("chart-scope-note").textContent = `The selected ${missingGroups.join(" and ")} metrics have not been loaded for this reporting period. Press Refresh selected.`;
-      } else {
-        $("chart-scope-note").textContent = "Each coloured checkbox independently shows or hides its metric. Changing selections redraws the chart locally without another Cloudflare request.";
+    function render() {
+      let range;
+      try { range = computeRange(); }
+      catch (error) { $("dashboard-status").textContent = error.message; return; }
+      let start = range.from;
+      if (start === 0) {
+        let min = Infinity;
+        for (const e of allEvents) if (e.t < min) min = e.t;
+        start = Number.isFinite(min) ? min : range.to - 86400000;
       }
+      const choice = $("group-by").value;
+      const interval = choice === "auto" ? autoInterval(range.to - start) : choice;
+      view = aggregate(allEvents, { from: range.from, to: range.to, start, interval });
+      currentGroupBy = interval;
+      currentChartSeries = view.series;
+      currentChartDefinitions = DEFS.filter(def => seriesVisibility[def.key]);
+      $("chart-subtitle").textContent = rangeLabel(range, start) + ` · ${interval} intervals`;
       renderSeriesSelector();
       renderLegend(currentChartDefinitions);
       drawCurrentChart();
+
+      $("conversion-value").textContent = view.conversionPct === null ? "—" : `${view.conversionPct.toFixed(view.conversionPct % 1 ? 1 : 0)}%`;
+      $("conversion-detail").textContent = view.conversionPct === null
+        ? "No homepage visits in this period yet."
+        : `${fmt(view.convertedCount)} of ${fmt(view.totals.visit_unique)} homepage browsers also clicked Continue Booking.`;
+      renderRecords();
     }
 
-    function clearLoadedDataForNewFilters() {
-      filterRevision += 1;
-      currentBookingData = null;
-      currentVisitData = null;
-      currentEvents = [];
-      currentSiteEvents = [];
-      renderActiveData();
-      renderChartForCurrentSelection();
-      try {
-        const range = dateRangeMs();
-        $("chart-subtitle").textContent = `${range.displayFrom || range.fromText} to ${range.displayTo || range.toText}`;
-      } catch (_) {
-        $("chart-subtitle").textContent = "Choose a valid reporting period";
+    function recordRows() {
+      const filter = $("record-filter").value;
+      return view ? view.records.filter(r => filter === "all" || r.k === filter) : [];
+    }
+
+    function setHead(columns) {
+      const head = $("records-head");
+      head.replaceChildren();
+      const row = document.createElement("tr");
+      for (const name of columns) { const th = document.createElement("th"); th.textContent = name; row.append(th); }
+      head.append(row);
+    }
+    function addRow(values, browser) {
+      const row = document.createElement("tr");
+      for (const value of values) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
+      const action = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "row-action"; button.dataset.exclude = browser;
+      button.textContent = "Hide browser"; button.title = "Exclude this browser from every figure on this device";
+      action.append(button); row.append(action);
+      $("records-body").append(row);
+    }
+
+    function renderRecords() {
+      const body = $("records-body");
+      body.replaceChildren();
+      const rows = recordRows();
+      const grouped = $("group-toggle").checked;
+      let total = rows.length;
+      if (grouped) {
+        setHead(["Anonymous browser ID", "Homepage visits", "Booking clicks", "First seen (IST)", "Last seen (IST)", ""]);
+        const m = new Map();
+        for (const r of rows) {
+          const g = m.get(r.b) || { b: r.b, v: 0, c: 0, first: r.t, last: r.t };
+          if (r.k === "v") g.v++; else g.c++;
+          g.first = Math.min(g.first, r.t); g.last = Math.max(g.last, r.t);
+          m.set(r.b, g);
+        }
+        const groups = [...m.values()].sort((a, b) => b.last - a.last);
+        total = groups.length;
+        for (const g of groups.slice(0, recordLimit)) {
+          const f = istParts(new Date(g.first).toISOString()), l = istParts(new Date(g.last).toISOString());
+          addRow([`Browser-${String(g.b).toUpperCase()}`, String(g.v), String(g.c), `${f.day}/${f.month}/${f.year} ${f.hour}:${f.minute}`, `${l.day}/${l.month}/${l.year} ${l.hour}:${l.minute}`], g.b);
+        }
+      } else {
+        setHead(["Date (IST)", "Time (IST)", "Event", "Anonymous browser ID", ""]);
+        for (const r of rows.slice(0, recordLimit)) {
+          const p = istParts(new Date(r.t).toISOString());
+          addRow([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Homepage view", `Browser-${String(r.b).toUpperCase()}`], r.b);
+        }
       }
-      $("dashboard-status").textContent = "Reporting settings changed. No data has been requested. Press Refresh selected for the checked metrics or Refresh all for both categories.";
-    }
-
-    function prepareDashboardForManualRefresh() {
-      currentBookingData = null;
-      currentVisitData = null;
-      currentEvents = [];
-      currentSiteEvents = [];
-      renderActiveData();
-      renderChartForCurrentSelection();
-      try {
-        const range = dateRangeMs();
-        $("chart-subtitle").textContent = `${range.displayFrom || range.fromText} to ${range.displayTo || range.toText} · IST`;
-      } catch (_) {
-        $("chart-subtitle").textContent = "—";
+      if (!total) {
+        const row = document.createElement("tr"), cell = document.createElement("td");
+        cell.colSpan = 6; cell.className = "empty";
+        cell.textContent = allEvents.length ? "No records match this period and filter." : "No data cached yet. Press Refresh.";
+        row.append(cell); body.append(row);
       }
-      $("dashboard-status").textContent = "Signed in. Choose a reporting period and select the metrics you want. Refresh selected loads only the checked categories; Refresh all loads both.";
+      $("show-more").hidden = total <= recordLimit;
+      $("show-more").textContent = `Show more (${fmt(Math.min(RECORD_PAGE, total - recordLimit))} of ${fmt(total - recordLimit)} remaining)`;
+      $("excluded-note").textContent = excluded.size ? `${excluded.size} browser${excluded.size === 1 ? "" : "s"} hidden on this device.` : "";
+      $("restore-excluded").hidden = !excluded.size;
     }
 
+    function agoLabel(ms) {
+      if (ms < 60000) return "just now";
+      const m = Math.floor(ms / 60000);
+      if (m < 60) return `${m} min ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h} h ago`;
+      return `${Math.floor(h / 24)} days ago`;
+    }
+    async function updateMeta() {
+      if (!token) return;
+      try {
+        const s = await KGSync.status();
+        $("sync-meta-text").textContent =
+          `Updated ${s.lastSync ? agoLabel(Date.now() - s.lastSync) : "never"} · Dashboard reads today: ${fmt(s.readsToday)} D1 rows (this browser; not total Cloudflare usage) · ${fmt(allEvents.length)} cached events`;
+      } catch (_) { $("sync-meta-text").textContent = "Local cache unavailable in this browser."; }
+    }
+
+    /* ---------- sync (the ONLY thing that contacts Cloudflare for analytics) ---------- */
+    function setSyncing(on, full) {
+      syncing = on;
+      const button = $("refresh-button");
+      // Keep the control enabled; runSync() safely ignores duplicate clicks while active.
+      button.classList.toggle("is-refreshing", on);
+      button.setAttribute("aria-busy", String(on));
+      $("refresh-label").textContent = on ? (full ? "Full rescan…" : "Refreshing…") : "Refresh";
+      $("full-rescan").disabled = on;
+      $("clear-cache").disabled = on;
+    }
+
+    async function runSync({ full = false } = {}) {
+      if (!token || syncing) return;
+      setSyncing(true, full);
+      $("dashboard-status").textContent = full ? "Downloading the full history… your current data stays until it finishes." : "Fetching new events…";
+      try {
+        await registerActivity({ renewServer: false });
+        if (!token) return;
+        const result = await KGSync.sync({ full, fetchJson: path => api(path, { method: "GET" }) });
+        allEvents = await KGSync.loadEvents();
+        $("dashboard-status").textContent = full
+          ? `Full rescan complete: ${fmt(result.fetched)} events downloaded · ${fmt(result.reads)} rows read.`
+          : `Refreshed: ${fmt(result.fetched)} event${result.fetched === 1 ? "" : "s"} fetched (includes a 60-second safety overlap) · ${fmt(result.reads)} rows read.`;
+      } catch (error) {
+        if (token) $("dashboard-status").textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."} Showing your last saved data; nothing was lost.`;
+      } finally {
+        setSyncing(false, full);
+        if (token) { render(); updateMeta(); }
+      }
+    }
+
+    /* ---------- session / login ---------- */
+    function eraseDashboardData() {
+      allEvents = []; view = null; currentChartSeries = []; currentChartDefinitions = [];
+      DEFS.forEach(def => { document.querySelector(`[data-series-card="${def.key}"] .series-card-value`).textContent = "—"; });
+      $("records-body").replaceChildren();
+      $("chart-legend").replaceChildren();
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      $("dashboard-status").textContent = "";
+      $("conversion-value").textContent = "—";
+    }
+
+    function showLogin(message = "") {
+      loginScreen.hidden = false;
+      dashboardScreen.hidden = true;
+      loginMessage.textContent = message;
+    }
+
+    function lockDashboard(message = "Dashboard locked.") {
+      clearTimeout(idleTimer);
+      token = "";
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* Private mode may block storage. */ }
+      eraseDashboardData();
+      if (CLEAR_CACHE_ON_LOGOUT) cacheClearPromise = KGSync.clearCache().catch(() => {});
+      if (analyticsPassword) analyticsPassword.value = "";
+      hideAnalyticsPassword();
+      showLogin(message);
+    }
+
+    function showDashboard() {
+      loginScreen.hidden = true;
+      dashboardScreen.hidden = false;
+      lastActivity = Date.now();
+      lastServerTouch = Date.now();
+      startIdleTimer();
+    }
+
+    async function loadCacheAndRender() {
+      await cacheClearPromise;
+      let cacheError = null;
+      try { allEvents = await KGSync.loadEvents(); }
+      catch (error) { allEvents = []; cacheError = error; }
+      render();
+      if (cacheError) {
+        $("sync-meta-text").textContent = "Local cache unavailable";
+        $("dashboard-status").textContent = `Local cache could not be opened: ${cacheError.message || "browser storage unavailable"}.`;
+        return;
+      }
+      await updateMeta();
+      if (!allEvents.length) {
+        $("dashboard-status").textContent = "No local event cache yet. Press Refresh to download the retained history.";
+      } else {
+        $("dashboard-status").textContent = "Showing saved local data. Press Refresh to sync newer events.";
+      }
+    }
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (loginButton.disabled) return;
+      loginMessage.textContent = "";
+      hideAnalyticsPassword();
+      if (!apiConfigured()) {
+        loginMessage.textContent = "Analytics service is temporarily unavailable. Please try again later.";
+        return;
+      }
+      loginButton.disabled = true;
+      loginButton.textContent = "Verifying…";
+      try {
+        const payload = await api("/api/v1/login", {
+          method: "POST",
+          body: JSON.stringify({ username: $("analytics-username").value.trim(), password: $("analytics-password").value })
+        });
+        token = payload.token;
+        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* The current tab can still use its in-memory session. */ }
+        analyticsPassword.value = "";
+        hideAnalyticsPassword();
+        showDashboard();
+        await loadCacheAndRender();   // local only; no analytics-table reads until Refresh
+      } catch (error) {
+        loginMessage.textContent = error.message || "Unable to sign in.";
+        token = "";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Proceed";
+      }
+    });
+
+    /* ---------- exclusions, view state ---------- */
+    function loadExcluded() {
+      try { excluded = new Set(JSON.parse(localStorage.getItem(EXCLUDE_KEY) || "[]").filter(x => /^[0-9a-f]{12}$/i.test(x))); }
+      catch (_) { excluded = new Set(); }
+    }
+    function saveExcluded() {
+      try { localStorage.setItem(EXCLUDE_KEY, JSON.stringify([...excluded])); } catch (_) { /* optional */ }
+    }
+    function saveViewState() {
+      try {
+        sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
+          chartType, preset, seriesVisibility, interval: $("group-by").value,
+          recordFilter: $("record-filter").value, grouped: $("group-toggle").checked
+        }));
+      } catch (_) { /* optional */ }
+    }
+    function restoreViewState() {
+      try {
+        const s = JSON.parse(sessionStorage.getItem(VIEW_STATE_KEY) || "{}");
+        if (s.chartType === "line" || s.chartType === "histogram") chartType = s.chartType;
+        if (["today", "7days", "30days", "lifetime", "custom"].includes(s.preset) && s.preset !== "custom") preset = s.preset;
+        if (["auto", "hour", "day", "week", "month"].includes(s.interval)) $("group-by").value = s.interval;
+        if (["all", "b", "v"].includes(s.recordFilter)) $("record-filter").value = s.recordFilter;
+        if (typeof s.grouped === "boolean") $("group-toggle").checked = s.grouped;
+        if (s.seriesVisibility && typeof s.seriesVisibility === "object") {
+          Object.keys(seriesVisibility).forEach(key => { if (typeof s.seriesVisibility[key] === "boolean") seriesVisibility[key] = s.seriesVisibility[key]; });
+        }
+      } catch (_) { /* defaults */ }
+    }
+
+    /* ---------- exports ---------- */
+    function exportSlug() {
+      if (preset === "lifetime") return "lifetime";
+      if (preset === "custom") return `${$("date-from").value || "date"}-to-${$("date-to").value || "date"}`;
+      return preset;
+    }
+    function downloadJpeg() {
+      if (!currentChartDefinitions.length) return;
+      const link = document.createElement("a");
+      link.download = `kidsgastro-analytics-${chartType}-${exportSlug()}.jpg`;
+      try { link.href = canvas.toDataURL("image/jpeg", .94); link.click(); }
+      catch (_) { $("dashboard-status").textContent = "This browser could not export the chart. Try another browser or take a screenshot."; }
+    }
+    function downloadCsv() {
+      const rows = recordRows();
+      if (!rows.length) { $("dashboard-status").textContent = "There are no records to export for this period and filter."; return; }
+      const out = [["Date (IST)", "Time (IST)", "Event", "Anonymous browser ID", "Recorded at (UTC)"]];
+      for (const r of rows) {
+        const iso = new Date(r.t).toISOString(), p = istParts(iso);
+        out.push([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Homepage view", `Browser-${String(r.b).toUpperCase()}`, iso]);
+      }
+      const csv = out.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = `kidsgastro-events-${exportSlug()}.csv`; link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ---------- controls: all local, none contact Cloudflare ---------- */
+    function applyPresetUi() {
+      $("period-preset").value = preset;
+      const custom = preset === "custom";
+      $("from-control").hidden = !custom;
+      $("to-control").hidden = !custom;
+    }
+    $("period-preset").addEventListener("change", event => {
+      preset = event.target.value;
+      if (preset === "custom" && !$("date-from").value) { $("date-from").value = $("date-to").value = todayIstString(); }
+      applyPresetUi(); saveViewState(); render();
+    });
+    ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { render(); }));
+    $("group-by").addEventListener("change", () => { saveViewState(); render(); });
+    $("series-selector").addEventListener("change", event => {
+      const input = event.target.closest("input[data-series-key]");
+      if (!input || !Object.prototype.hasOwnProperty.call(seriesVisibility, input.dataset.seriesKey)) return;
+      seriesVisibility[input.dataset.seriesKey] = input.checked;
+      saveViewState(); render();
+    });
+    $("line-chart-button").addEventListener("click", () => setChartType("line"));
+    $("histogram-button").addEventListener("click", () => setChartType("histogram"));
     function setChartType(type) {
       chartType = type;
       saveViewState();
       $("line-chart-button").setAttribute("aria-pressed", String(type === "line"));
       $("histogram-button").setAttribute("aria-pressed", String(type === "histogram"));
-      canvas.setAttribute("aria-label", type === "line" ? "Line chart showing selected analytics metrics" : "Histogram showing selected analytics metrics");
       drawCurrentChart();
     }
-
-    function selectChartData(payload) {
-      if (payload.booking) {
-        currentBookingData = {
-          summary: payload.booking,
-          events: payload.events || [],
-          series: payload.booking.series || []
-        };
-      }
-      if (payload.site) {
-        currentVisitData = {
-          summary: payload.site,
-          events: payload.site_events || [],
-          series: payload.site.series || []
-        };
-      }
-      renderActiveData();
-      renderChartForCurrentSelection();
-    }
-
-    function saveViewState() {
-      try {
-        sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({ activeMode, chartType, lifetimeMode, seriesVisibility }));
-      } catch (_) { /* View preference is optional; analytics remains functional without storage. */ }
-    }
-
-    function restoreViewState() {
-      try {
-        const saved = JSON.parse(sessionStorage.getItem(VIEW_STATE_KEY) || "{}");
-        if (saved.activeMode === "booking" || saved.activeMode === "visits") activeMode = saved.activeMode;
-        if (saved.chartType === "line" || saved.chartType === "histogram") chartType = saved.chartType;
-        if (typeof saved.lifetimeMode === "boolean") lifetimeMode = saved.lifetimeMode;
-        if (saved.seriesVisibility && typeof saved.seriesVisibility === "object") {
-          Object.keys(seriesVisibility).forEach(key => {
-            if (typeof saved.seriesVisibility[key] === "boolean") seriesVisibility[key] = saved.seriesVisibility[key];
-          });
-        }
-      } catch (_) { /* Use today's booking and homepage metrics with all series selected. */ }
-    }
-
-    function setDashboardLoading(mode, loading, manual = false, sourceButtonId = "refresh-current-button") {
-      const bookingLoading = mode === "booking" || mode === "all";
-      const visitsLoading = mode === "visits" || mode === "all";
-      ["chart-loading", "booking-records-loading", "visits-records-loading"].forEach(id => { $(id).hidden = true; });
-      document.querySelectorAll(".series-card-value").forEach(element => element.classList.remove("is-refreshing"));
-      $("chart-panel").classList.remove("is-refreshing-surface");
-      $("booking-records-panel").classList.remove("is-refreshing-surface");
-      $("visits-records-panel").classList.remove("is-refreshing-surface");
-
-      if (loading) {
-        $("chart-loading").hidden = false;
-        $("chart-panel").classList.add("is-refreshing-surface");
-        if (bookingLoading) {
-          $("booking-records-loading").hidden = activeMode !== "booking";
-          if (activeMode === "booking") $("booking-records-panel").classList.add("is-refreshing-surface");
-          ["series-value-booking-total", "series-value-booking-unique"].forEach(id => $(id).classList.add("is-refreshing"));
-        }
-        if (visitsLoading) {
-          $("visits-records-loading").hidden = activeMode !== "visits";
-          if (activeMode === "visits") $("visits-records-panel").classList.add("is-refreshing-surface");
-          ["series-value-visit-total", "series-value-visit-unique"].forEach(id => $(id).classList.add("is-refreshing"));
-        }
-      }
-
-      const controls = [
-        { id: "refresh-current-button", labelId: "refresh-current-label", resting: "Refresh selected" },
-        { id: "refresh-both-button", labelId: "refresh-both-label", resting: "Refresh all" }
-      ];
-      controls.forEach(control => {
-        const button = $(control.id);
-        const label = $(control.labelId);
-        const active = loading && control.id === sourceButtonId;
-        button.classList.toggle("is-refreshing", active);
-        const noMetricSelected = !Object.values(seriesVisibility).some(Boolean);
-        button.disabled = loading || (control.id === "refresh-current-button" && noMetricSelected);
-        button.setAttribute("aria-busy", String(active));
-        label.textContent = active ? (manual ? "Refreshing…" : "Loading…") : control.resting;
-      });
-      dashboardBusy = loading;
-    }
-
-    function currentIstTimeLabel() {
-      return new Intl.DateTimeFormat("en-IN", {
-        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-      }).format(new Date());
-    }
-
-    async function loadDashboard(mode, options = {}) {
-      if (!token || !["booking", "visits", "all"].includes(mode)) return;
-      const requestId = ++dashboardRequestId;
-      const requestFilterRevision = filterRevision;
-      const status = $("dashboard-status");
-      const modeLabel = mode === "booking" ? "booking metrics" : mode === "visits" ? "homepage visit metrics" : "all booking and homepage metrics";
-      const sourceButtonId = options.sourceButtonId || (mode === "all" ? "refresh-both-button" : "refresh-current-button");
-      if (!options.alreadyLoading) setDashboardLoading(mode, true, options.manual === true, sourceButtonId);
-      status.textContent = `Updating ${modeLabel}…`;
-
-      try {
-        const range = dateRangeMs();
-        const groupBy = $("group-by").value;
-        const params = new URLSearchParams({
-          from: String(range.from), to: String(range.to), group_by: groupBy,
-          mode, limit: "1000"
-        });
-        if (range.lifetime) params.set("lifetime", "1");
-        const dashboard = await fetchJson(`/api/v1/dashboard?${params.toString()}`);
-        if (!token || requestId !== dashboardRequestId) return;
-        if (requestFilterRevision !== filterRevision) {
-          status.textContent = "The reporting filters changed while this request was running. Its results were not displayed. Press Refresh again for the current selection.";
-          return;
-        }
-        if (!dashboard || dashboard.ok !== true || dashboard.mode !== mode) {
-          throw new Error("Cloudflare returned an incomplete analytics response. Please refresh again.");
-        }
-        currentGroupBy = groupBy;
-        selectChartData(dashboard);
-        const bookingCount = (dashboard.events || []).length;
-        const visitsCount = (dashboard.site_events || []).length;
-        const refreshedText = mode === "booking"
-          ? `Booking metrics refreshed: ${bookingCount} recent click records.`
-          : mode === "visits"
-            ? `Homepage metrics refreshed: ${visitsCount} recent visit records.`
-            : `All metrics refreshed: ${bookingCount} recent booking clicks and ${visitsCount} recent homepage visits.`;
-        const rangeText = range.lifetime
-          ? "Lifetime totals include all retained records; the tables show the most recent 1,000 records per category."
-          : `Totals cover ${range.displayFrom || range.fromText} to ${range.displayTo || range.toText} (IST).`;
-        status.textContent = `${refreshedText} ${rangeText} Updated at ${currentIstTimeLabel()} IST.`;
-        $("chart-subtitle").textContent = range.lifetime
-          ? `Lifetime · through ${range.toText}`
-          : `${range.displayFrom || range.fromText} to ${range.displayTo || range.toText} · IST`;
-      } catch (error) {
-        if (token && requestId === dashboardRequestId) {
-          status.textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."}`;
-        }
-      } finally {
-        if (requestId === dashboardRequestId) setDashboardLoading(mode, false, false, sourceButtonId);
-      }
-    }
-
-    function setActiveMode(mode) {
-      if (mode !== "booking" && mode !== "visits") return;
-      activeMode = mode;
-      saveViewState();
-      renderActiveData();
-      $("dashboard-status").textContent = mode === "booking"
-        ? "Showing Booking records. The four metric checkboxes independently control the chart above."
-        : "Showing homepage visit records. The four metric checkboxes independently control the chart above.";
-    }
-
-    function refreshFiltersChanged() {
-      clearLoadedDataForNewFilters();
-    }
-
-    function exportRangeSlug() {
-      if (lifetimeMode) return "lifetime";
-      const from = $("date-from").value || "date";
-      const to = $("date-to").value || "date";
-      return `${from}-to-${to}`;
-    }
-
-    function downloadCanvasJpeg(targetCanvas, filenamePrefix) {
-      const link = document.createElement("a");
-      link.download = `${filenamePrefix}-${chartType}-${exportRangeSlug()}.jpg`;
-      try {
-        link.href = targetCanvas.toDataURL("image/jpeg", .94);
-        link.click();
-      } catch (_) {
-        $("dashboard-status").textContent = "This browser could not export the chart. Try another browser or take a screenshot.";
-      }
-    }
-
-    function downloadJpeg() {
-      if (currentChartDefinitions.length) {
-        downloadCanvasJpeg(canvas, "kidsgastro-analytics");
-      }
-    }
-
-
-    function downloadCsv() {
-      if (!currentEvents.length) {
-        $("dashboard-status").textContent = "There are no click records to export for this reporting period.";
-        return;
-      }
-      const rows = [["Clicked date (IST)", "Clicked time (IST)", "Anonymous browser ID", "Clicked at (UTC)"]];
-      for (const event of currentEvents) {
-        const parts = istParts(event.clicked_at);
-        rows.push([`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id, event.clicked_at]);
-      }
-      const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `kidsgastro-booking-clicks-${exportRangeSlug()}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    }
-
-
-    function downloadSiteCsv() {
-      if (!currentSiteEvents.length) {
-        $("dashboard-status").textContent = "There are no homepage visit records to export for this reporting period.";
-        return;
-      }
-      const rows = [["Viewed date (IST)", "Viewed time (IST)", "Anonymous browser ID", "Viewed at (UTC)"]];
-      for (const event of currentSiteEvents) {
-        const parts = istParts(event.viewed_at);
-        rows.push([`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id, event.viewed_at]);
-      }
-      const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
-      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `kidsgastro-homepage-visits-${exportRangeSlug()}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
-    }
-
-    $("period-preset").addEventListener("change", event => {
-      if (event.target.value !== "custom") {
-        setPreset(event.target.value);
-        refreshFiltersChanged();
-      } else {
-        $("date-from").focus();
-      }
+    $("record-filter").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
+    $("group-toggle").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
+    $("show-more").addEventListener("click", () => { recordLimit += RECORD_PAGE; renderRecords(); });
+    $("records-body").addEventListener("click", event => {
+      const button = event.target.closest("button[data-exclude]");
+      if (!button) return;
+      excluded.add(button.dataset.exclude);
+      saveExcluded(); render();
     });
-    ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => {
-      $("period-preset").value = "custom";
-      refreshFiltersChanged();
-    }));
-    $("group-by").addEventListener("change", refreshFiltersChanged);
-    $("lifetime-toggle").addEventListener("change", event => {
-      lifetimeMode = event.target.checked;
-      if (lifetimeMode) {
-        $("group-by").value = "month";
-      } else {
-        $("period-preset").value = "today";
-        setPreset("today");
-      }
-      updateLifetimeControls();
-      saveViewState();
-      refreshFiltersChanged();
+    $("restore-excluded").addEventListener("click", () => { excluded.clear(); saveExcluded(); render(); });
+
+    $("refresh-button").addEventListener("click", () => runSync());
+    $("full-rescan").addEventListener("click", () => {
+      if (window.confirm("Full rescan re-reads every event from Cloudflare and uses many more D1 reads than a normal Refresh. Your current data stays in place until the download finishes. Continue?")) runSync({ full: true });
     });
-    $("booking-tab").addEventListener("click", () => setActiveMode("booking"));
-    $("visits-tab").addEventListener("click", () => setActiveMode("visits"));
-    $("series-selector").addEventListener("change", event => {
-      const input = event.target.closest("input[data-series-key]");
-      if (!input) return;
-      const key = input.dataset.seriesKey;
-      if (!Object.prototype.hasOwnProperty.call(seriesVisibility, key)) return;
-      seriesVisibility[key] = input.checked;
-      saveViewState();
-      renderChartForCurrentSelection();
-      const anySelected = Object.values(seriesVisibility).some(Boolean);
-      $("refresh-current-button").disabled = dashboardBusy || !anySelected;
-      if (!anySelected) $("dashboard-status").textContent = "All metrics are hidden. Select at least one metric before using Refresh selected.";
+    $("clear-cache").addEventListener("click", async () => {
+      if (!window.confirm("Clear the local cache on this device? The next Refresh will download the full history again.")) return;
+      try { await KGSync.clearCache(); } catch (_) {}
+      allEvents = []; render(); updateMeta();
+      $("dashboard-status").textContent = "Local cache cleared. Press Refresh to download the history again.";
     });
-    $("line-chart-button").addEventListener("click", () => setChartType("line"));
-    $("histogram-button").addEventListener("click", () => setChartType("histogram"));
-
-    function selectedDataMode() {
-      const bookingSelected = seriesVisibility.booking_total || seriesVisibility.booking_unique;
-      const visitsSelected = seriesVisibility.visit_total || seriesVisibility.visit_unique;
-      if (bookingSelected && visitsSelected) return "all";
-      if (bookingSelected) return "booking";
-      if (visitsSelected) return "visits";
-      return null;
-    }
-
-    async function runManualRefresh(mode, sourceButtonId) {
-      if (!token || dashboardBusy) return;
-      if (!mode) {
-        $("dashboard-status").textContent = "Select at least one coloured metric before refreshing selected data.";
-        return;
-      }
-      const label = mode === "all" ? "all four metrics" : mode === "booking" ? "the selected booking metrics" : "the selected homepage metrics";
-      setDashboardLoading(mode, true, true, sourceButtonId);
-      $("dashboard-status").textContent = `Updating ${label}…`;
-      await registerActivity({ renewServer: false });
-      if (!token) {
-        setDashboardLoading(mode, false, false, sourceButtonId);
-        return;
-      }
-      await loadDashboard(mode, { manual: true, alreadyLoading: true, sourceButtonId });
-    }
-
-    $("refresh-current-button").addEventListener("click", () => runManualRefresh(selectedDataMode(), "refresh-current-button"));
-    $("refresh-both-button").addEventListener("click", () => runManualRefresh("all", "refresh-both-button"));
-
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
-    $("download-site-csv").addEventListener("click", downloadSiteCsv);
-    $("logout-button").addEventListener("click", () => {
-      lockDashboard("You have securely logged out.");
-    });
+    $("logout-button").addEventListener("click", () => lockDashboard("You have securely logged out."));
 
     ["pointerdown", "keydown", "scroll"].forEach(type => {
       document.addEventListener(type, () => { registerActivity(); }, { passive: true });
     });
-
-    window.addEventListener("resize", () => {
-      if (token && currentChartDefinitions.length) drawCurrentChart();
-    });
+    window.addEventListener("resize", () => { if (token && currentChartDefinitions.length) drawCurrentChart(); });
+    setInterval(() => { if (token && !document.hidden) updateMeta(); }, 30000); // local only
 
     async function restoreSession() {
       try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
       if (!token) return;
       showDashboard();
-      prepareDashboardForManualRefresh();
+      await loadCacheAndRender();            // local only; no analytics-table reads until Refresh
     }
 
+    loadExcluded();
     restoreViewState();
-    if (lifetimeMode) {
-      $("group-by").value = "month";
-      $("period-preset").value = "today";
-    } else {
-      $("period-preset").value = "today";
-      setPreset("today");
-    }
-    updateLifetimeControls();
-    showModeSections();
+    applyPresetUi();
     $("line-chart-button").setAttribute("aria-pressed", String(chartType === "line"));
     $("histogram-button").setAttribute("aria-pressed", String(chartType === "histogram"));
-    renderActiveData();
-    renderChartForCurrentSelection();
-    $("refresh-current-button").disabled = !Object.values(seriesVisibility).some(Boolean);
-    prepareDashboardForManualRefresh();
+    $("group-toggle").checked = $("group-toggle").checked;
+    render();
     restoreSession();
   })();
   </script>
