@@ -416,7 +416,15 @@ permalink: /analytics/
         lockDashboard("Your 20-minute inactivity session has expired. Sign in again.");
         throw new Error("Session expired.");
       }
-      if (!response.ok) throw new Error(payload.error || `Analytics request failed (${response.status}).`);
+      if (!response.ok) {
+        const baseMessage = payload.error || `Analytics request failed (${response.status}).`;
+        const statusLabel = `HTTP ${response.status}`;
+        const diagnostic = payload.debug_error
+          ? `\nDiagnostic: ${payload.debug_error}${payload.debug_error_type ? ` (${payload.debug_error_type})` : ""}`
+          : "";
+        const code = payload.error_code ? ` [${payload.error_code}]` : "";
+        throw new Error(`${baseMessage} ${statusLabel}${code}${diagnostic}`);
+      }
       if (token && payload.session_token) {
         token = payload.session_token;
         lastServerTouch = Date.now();
