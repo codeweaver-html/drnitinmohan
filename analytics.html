@@ -262,7 +262,7 @@ permalink: /analytics/
         <summary>Advanced chart interval</summary>
         <div class="control"><label for="group-by">Interval override</label><select id="group-by"><option value="auto">Auto (recommended)</option><option value="hour">Hourly</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
       </details>
-      <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span><button id="full-rescan" class="linkbtn" type="button" title="Re-download every event from Cloudflare and replace the local cache">Full rescan (expensive)</button><button id="clear-cache" class="linkbtn" type="button">Clear local cache</button></p>
+      <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span><button id="full-rescan" class="linkbtn" type="button" title="Re-download every event from Cloudflare and replace the local cache">Full rescan (expensive)</button><button id="clear-cache" class="linkbtn" type="button">Clear local cache</button><button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copy a technical diagnostic report. No D1 query is made.">Copy diagnostic report</button><span id="diagnostic-copy-status" class="lifetime-toggle-note" role="status" aria-live="polite"></span></p>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
 
@@ -327,11 +327,13 @@ permalink: /analytics/
     const TOKEN_KEY = "kg_private_analytics_session";
     const VIEW_STATE_KEY = "kg_analytics_view_state_v2";
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
+    const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
+    const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
     // false = the local cache survives logout/idle-lock (saves Cloudflare reads on next login).
     // true  = the cache is wiped on every logout (more private, but each login re-downloads everything).
-    const CLEAR_CACHE_ON_LOGOUT = true;
+    const CLEAR_CACHE_ON_LOGOUT = false;
     const IST_MS = 5.5 * 3600 * 1000;
     const RECORD_PAGE = 200;
     const $ = id => document.getElementById(id);
@@ -453,7 +455,11 @@ permalink: /analytics/
           ? `\nDiagnostic: ${payload.debug_error}${payload.debug_error_type ? ` (${payload.debug_error_type})` : ""}`
           : "";
         const code = payload.error_code ? ` [${payload.error_code}]` : "";
-        throw new Error(`${baseMessage} ${statusLabel}${code}${diagnostic}`);
+        const apiError = new Error(`${baseMessage} ${statusLabel}${code}${diagnostic}`);
+        apiError.httpStatus = response.status;
+        apiError.errorCode = payload.error_code || null;
+        apiError.debugError = payload.debug_error || null;
+        throw apiError;
       }
       if (token && payload.session_token) {
         token = payload.session_token;
@@ -575,7 +581,9 @@ permalink: /analytics/
       // full=false: new rows since the stored cursor (60 s overlap on page 1 only).
       // full=true : download everything into memory, then replace the cache in ONE
       //             transaction. If any page fails nothing is written.
-      async function sync({ full = false, fetchJson }) {
+      async function sync({ full = false, fetchJson, onProgress = () => {} }) {
+        const syncStartedAt = Date.now();
+        let pagesAttempted = 0, pagesSucceeded = 0, bookingFetched = 0, visitFetched = 0;
         const cur = { b: full ? null : await getMeta("cursor_b"), v: full ? null : await getMeta("cursor_v") };
         const pos = {
           b: cur.b ? { t: Math.max(0, cur.b.t - OVERLAP_MS), id: "" } : { t: 0, id: "" },
@@ -591,10 +599,15 @@ permalink: /analytics/
           const q = new URLSearchParams({
             limit: String(PAGE), b_t: String(pos.b.t), b_id: pos.b.id, v_t: String(pos.v.t), v_id: pos.v.id
           });
+          pagesAttempted += 1;
+          onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads });
           const r = await fetchJson("/api/v1/sync?" + q);
           if (!r || r.ok !== true || !Array.isArray(r.bookings) || !Array.isArray(r.visits)) {
             throw new Error((r && r.error) || "Cloudflare returned an incomplete sync response.");
           }
+          pagesSucceeded += 1;
+          bookingFetched += r.bookings.length;
+          visitFetched += r.visits.length;
           const pageRowsValid = list => list.every(e => e &&
             /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(e.id || "")) &&
             /^[0-9a-f]{12}$/i.test(String(e.b || "")) && Number.isSafeInteger(Number(e.t)) && Number(e.t) >= 0);
@@ -605,6 +618,7 @@ permalink: /analytics/
           if (!Number.isSafeInteger(pageReads) || pageReads < 0) throw new Error("Cloudflare returned an invalid D1 read count.");
           reads += pageReads;
           addRowsRead(pageReads); // retain cost accounting even if a later page fails
+          onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads });
           for (const e of r.bookings) rows.push({ id: `b:${e.id}`, event_id: e.id, k: "b", b: e.b.toLowerCase(), t: Number(e.t) });
           for (const e of r.visits) rows.push({ id: `v:${e.id}`, event_id: e.id, k: "v", b: e.b.toLowerCase(), t: Number(e.t) });
           const previousB = { ...pos.b }, previousV = { ...pos.v };
@@ -628,6 +642,25 @@ permalink: /analytics/
           }
         }
 
+        // Track overlap replays locally, separately from new events. This reads
+        // IndexedDB only; it does not add Cloudflare/D1 requests.
+        const incomingSeen = new Set();
+        let duplicateWithinSync = 0;
+        for (const row of rows) {
+          if (incomingSeen.has(row.id)) duplicateWithinSync++;
+          else incomingSeen.add(row.id);
+        }
+        let alreadyCached = 0;
+        if (!full && incomingSeen.size) {
+          const readDb = await open();
+          try {
+            const keys = await req(readDb.transaction("events").objectStore("events").getAllKeys());
+            const existing = new Set(keys);
+            for (const key of incomingSeen) if (existing.has(key)) alreadyCached++;
+          } finally { readDb.close(); }
+        }
+        const newEventsAdded = full ? incomingSeen.size : Math.max(0, incomingSeen.size - alreadyCached);
+
         const now = Date.now();
         const db = await open();
         try {
@@ -647,7 +680,11 @@ permalink: /analytics/
           meta.put(now, "last_sync");
           await done(tx);
         } finally { db.close(); }
-        return { fetched: rows.length, reads };
+        return {
+          fetched: rows.length, reads, pagesAttempted, pagesSucceeded,
+          bookingFetched, visitFetched, alreadyCached, newEventsAdded,
+          duplicateWithinSync, durationMs: Date.now() - syncStartedAt
+        };
       }
       return { sync, loadEvents, status, clearCache };
     })();
@@ -1050,23 +1087,190 @@ permalink: /analytics/
       $("clear-cache").disabled = on;
     }
 
+    function diagnosticSafeText(value, max = 700) {
+      return String(value == null ? "" : value)
+        .replace(/Bearer\s+[^\s"']+/gi, "Bearer [REDACTED]")
+        .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?/g, "[SESSION_TOKEN_REDACTED]")
+        .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi, "[EVENT_ID_REDACTED]")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL_REDACTED]")
+        .replace(/Browser-[0-9a-f]{8,}/gi, "[BROWSER_ID_REDACTED]")
+        .slice(0, max);
+    }
+
+    function readDiagnosticHistory() {
+      try {
+        const data = JSON.parse(localStorage.getItem(DIAGNOSTIC_HISTORY_KEY) || "[]");
+        return Array.isArray(data) ? data.slice(-10) : [];
+      } catch (_) { return []; }
+    }
+    function saveDiagnosticHistory(entry) {
+      try {
+        const history = readDiagnosticHistory();
+        history.push(entry);
+        localStorage.setItem(DIAGNOSTIC_HISTORY_KEY, JSON.stringify(history.slice(-10)));
+        localStorage.removeItem(DIAGNOSTIC_CURRENT_KEY);
+      } catch (_) { /* Diagnostics are best-effort and must never break analytics. */ }
+    }
+    function saveCurrentDiagnostic(entry) {
+      try { localStorage.setItem(DIAGNOSTIC_CURRENT_KEY, JSON.stringify(entry)); } catch (_) {}
+    }
+
     async function runSync({ full = false } = {}) {
       if (!token || syncing) return;
       setSyncing(true, full);
+      const startedAt = Date.now();
+      const attempt = {
+        kind: full ? "full_rescan" : "incremental_refresh",
+        status: "running", startedAt, endedAt: null,
+        pagesAttempted: 0, pagesSucceeded: 0,
+        bookingFetched: 0, visitFetched: 0, fetched: 0, rowsRead: 0
+      };
+      saveCurrentDiagnostic(attempt);
       $("dashboard-status").textContent = full ? "Downloading the full history… your current data stays until it finishes." : "Fetching new events…";
       try {
         await registerActivity({ renewServer: false });
         if (!token) return;
-        const result = await KGSync.sync({ full, fetchJson: path => api(path, { method: "GET" }) });
+        const result = await KGSync.sync({
+          full,
+          fetchJson: path => api(path, { method: "GET" }),
+          onProgress: progress => {
+            Object.assign(attempt, progress);
+            saveCurrentDiagnostic(attempt);
+          }
+        });
         allEvents = await KGSync.loadEvents();
+        Object.assign(attempt, result, {
+          status: "success", endedAt: Date.now(),
+          durationMs: result.durationMs || (Date.now() - startedAt),
+          fetched: result.fetched, rowsRead: result.reads
+        });
+        saveDiagnosticHistory(attempt);
         $("dashboard-status").textContent = full
           ? `Full rescan complete: ${fmt(result.fetched)} events downloaded · ${fmt(result.reads)} rows read.`
           : `Refreshed: ${fmt(result.fetched)} event${result.fetched === 1 ? "" : "s"} fetched (includes a 60-second safety overlap) · ${fmt(result.reads)} rows read.`;
       } catch (error) {
+        attempt.status = "failed";
+        attempt.endedAt = Date.now();
+        attempt.durationMs = attempt.endedAt - startedAt;
+        attempt.httpStatus = Number(error.httpStatus || 0) || null;
+        attempt.errorCode = diagnosticSafeText(error.errorCode || "", 120) || null;
+        attempt.error = diagnosticSafeText(error.message || "Unknown sync error");
+        const match = attempt.error.match(/HTTP\s+(\d{3})/i);
+        if (!attempt.httpStatus && match) attempt.httpStatus = Number(match[1]);
+        saveDiagnosticHistory(attempt);
         if (token) $("dashboard-status").textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."} Showing your last saved data; nothing was lost.`;
       } finally {
         setSyncing(false, full);
         if (token) { render(); updateMeta(); }
+      }
+    }
+
+    function diagnosticTime(ms) {
+      return ms ? istDateTimeLabel(new Date(ms)) + " IST" : null;
+    }
+    function buildDiagnosticReport(status) {
+      const now = Date.now();
+      const counts = { booking: 0, visits: 0 };
+      const bookingBrowsers = new Set(), visitBrowsers = new Set();
+      let oldest = null, newest = null;
+      for (const event of allEvents) {
+        if (event.k === "b") { counts.booking++; bookingBrowsers.add(event.b); }
+        else if (event.k === "v") { counts.visits++; visitBrowsers.add(event.b); }
+        if (oldest === null || event.t < oldest) oldest = event.t;
+        if (newest === null || event.t > newest) newest = event.t;
+      }
+
+      let rangeLabel = preset;
+      try {
+        const r = computeRange();
+        rangeLabel = `${preset} (${diagnosticTime(r.from)} to ${diagnosticTime(r.to)})`;
+      } catch (error) {
+        rangeLabel += `; invalid: ${diagnosticSafeText(error.message, 100)}`;
+      }
+
+      let currentAttempt = null;
+      try {
+        const raw = localStorage.getItem(DIAGNOSTIC_CURRENT_KEY);
+        currentAttempt = raw ? JSON.parse(raw) : null;
+      } catch (_) {}
+
+      const history = readDiagnosticHistory();
+      const syncAttempts = history
+        .filter(item => item.kind === "full_rescan" || item.kind === "incremental_refresh")
+        .slice(-5);
+      const recentErrors = history
+        .filter(item => item.status === "failed" || item.kind === "frontend_error" || item.kind === "unhandled_promise_rejection")
+        .slice(-3);
+      const duration = ms => Number.isFinite(Number(ms)) ? `${Math.max(0, Math.round(Number(ms)))} ms` : "unknown";
+      const attemptLine = (item, index) => {
+        const returned = Number(item.fetched ?? ((item.bookingFetched || 0) + (item.visitFetched || 0)));
+        const reads = Number(item.rowsRead ?? item.reads ?? 0);
+        const added = item.newEventsAdded == null ? "not yet tracked" : String(item.newEventsAdded);
+        const replayed = item.alreadyCached == null ? "not yet tracked" : String(item.alreadyCached);
+        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rescan" : "Refresh"}: ${String(item.status || "unknown").toUpperCase()} | ${reads} D1 rows read | ${returned} returned (booking ${item.bookingFetched || 0}, visits ${item.visitFetched || 0}) | ${added} new, ${replayed} overlap/replayed | ${item.pagesSucceeded || 0}/${item.pagesAttempted || 0} pages | ${duration(item.durationMs)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`;
+      };
+
+      const lines = [
+        "KIDSGASTRO ANALYTICS — DIAGNOSTIC",
+        `Generated: ${diagnosticTime(now)}`,
+        `Build: incremental-v2 | cache v2 | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
+        `View: ${rangeLabel} | interval ${$("group-by").value} (effective ${currentGroupBy}) | chart ${chartType} | metrics ${Object.keys(seriesVisibility).filter(key => seriesVisibility[key]).join(",") || "none"}`,
+        `Cache: ${allEvents.length} events (booking ${counts.booking}, homepage ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, homepage ${visitBrowsers.size}`,
+        `Newest cached event: ${diagnosticTime(newest)} | oldest: ${diagnosticTime(oldest)}`,
+        `Last successful sync: ${diagnosticTime(status.lastSync)} | D1 rows read today (this browser): ${status.readsToday}`,
+        "Recent syncs (latest first):",
+        ...(syncAttempts.length ? syncAttempts.reverse().map(attemptLine) : ["None recorded in this browser yet."])
+      ];
+
+      if (currentAttempt && currentAttempt.status === "running") {
+        lines.push(`Current sync: RUNNING ${currentAttempt.kind} | ${currentAttempt.pagesSucceeded || 0}/${currentAttempt.pagesAttempted || 0} pages | ${currentAttempt.rowsRead || 0} D1 rows read so far`);
+      }
+      if (recentErrors.length) {
+        lines.push("Recent errors:");
+        for (const item of recentErrors) {
+          const when = diagnosticTime(item.endedAt || item.startedAt);
+          const source = item.source ? ` | ${diagnosticSafeText(item.source, 100)}:${item.line || 0}` : "";
+          lines.push(`- ${when}: ${diagnosticSafeText(item.error || item.errorCode || item.kind, 220)}${source}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}`);
+        }
+      } else {
+        lines.push("Recent errors: none recorded.");
+      }
+      lines.push(
+        `Dashboard message: ${diagnosticSafeText($("dashboard-status").textContent || "none", 220)}`,
+        "Interpretation: events returned can include the 60-second overlap; 'already cached' identifies replays. The overlap starts 60 seconds before the saved cursor timestamp, not before the current time.",
+        "D1 rows read is the sum of D1 meta.rows_read for this browser's syncs. It is not total account usage. Range, chart, metric and table controls are local; verify by checking that this counter stays unchanged while using them.",
+        "Privacy: no password, session token, event ID, browser ID/hash, or raw event record is included."
+      );
+      return lines.join("\n");
+    }
+
+    async function copyDiagnosticReport() {
+      const button = $("copy-diagnostic-report");
+      const statusEl = $("diagnostic-copy-status");
+      button.disabled = true;
+      statusEl.textContent = "Preparing report…";
+      try {
+        const status = await KGSync.status();
+        const report = buildDiagnosticReport(status);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(report);
+        } else {
+          const textarea = document.createElement("textarea");
+          textarea.value = report;
+          textarea.setAttribute("readonly", "");
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.append(textarea);
+          textarea.select();
+          const copied = document.execCommand("copy");
+          textarea.remove();
+          if (!copied) throw new Error("Clipboard access was blocked by this browser. Use HTTPS and allow clipboard access.");
+        }
+        statusEl.textContent = "Diagnostic report copied. Paste it into ChatGPT.";
+      } catch (error) {
+        statusEl.textContent = diagnosticSafeText(error.message || "Could not copy report.", 180);
+      } finally {
+        button.disabled = false;
       }
     }
 
@@ -1255,6 +1459,7 @@ permalink: /analytics/
     $("restore-excluded").addEventListener("click", () => { excluded.clear(); saveExcluded(); render(); });
 
     $("refresh-button").addEventListener("click", () => runSync());
+    $("copy-diagnostic-report").addEventListener("click", copyDiagnosticReport);
     $("full-rescan").addEventListener("click", () => {
       if (window.confirm("Full rescan re-reads every event from Cloudflare and uses many more D1 reads than a normal Refresh. Your current data stays in place until the download finishes. Continue?")) runSync({ full: true });
     });
@@ -1273,6 +1478,25 @@ permalink: /analytics/
     });
     window.addEventListener("resize", () => { if (token && currentChartDefinitions.length) drawCurrentChart(); });
     setInterval(() => { if (token && !document.hidden) updateMeta(); }, 30000); // local only
+    window.addEventListener("error", event => {
+      try {
+        saveDiagnosticHistory({
+          kind: "frontend_error", status: "captured", startedAt: Date.now(), endedAt: Date.now(),
+          error: diagnosticSafeText(event.message || "JavaScript error", 400),
+          source: diagnosticSafeText(String(event.filename || "").split("?")[0].split("/").slice(-2).join("/"), 160),
+          line: Number(event.lineno || 0), column: Number(event.colno || 0)
+        });
+      } catch (_) {}
+    });
+    window.addEventListener("unhandledrejection", event => {
+      try {
+        saveDiagnosticHistory({
+          kind: "unhandled_promise_rejection", status: "captured",
+          startedAt: Date.now(), endedAt: Date.now(),
+          error: diagnosticSafeText(event.reason && event.reason.message ? event.reason.message : event.reason, 400)
+        });
+      } catch (_) {}
+    });
 
     async function restoreSession() {
       try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
