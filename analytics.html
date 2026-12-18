@@ -85,6 +85,7 @@ permalink: /analytics/
     .topbar .admin-subtitle { margin: 0; color: var(--blue); font-size: 1rem; font-weight: 700; }
     .top-actions { display: flex; flex-wrap: wrap; gap: 9px; }
     .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+    .cards--traffic { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 8px 24px rgba(9,52,91,.045); }
     .stat-card { padding: 19px; }
     .stat-label { margin-bottom: 8px; color: var(--muted); font-size: .76rem; font-weight: 700; }
@@ -165,9 +166,18 @@ permalink: /analytics/
       </div>
     </header>
 
-    <section class="cards" aria-label="Selected period totals">
+    <section class="panel" aria-labelledby="main-site-traffic-title">
+      <div class="panel-head"><h2 id="main-site-traffic-title">Homepage views · drnitinmohan.com</h2></div>
+      <div class="cards cards--traffic" aria-label="Main website view totals">
+        <article class="stat-card"><p class="stat-label">Total homepage views</p><div id="total-site-views" class="stat-value">—</div><p class="stat-foot">Every opening of https://drnitinmohan.com/, including reloads.</p></article>
+        <article class="stat-card"><p class="stat-label">Unique homepage browsers</p><div id="unique-site-views" class="stat-value">—</div><p class="stat-foot">Distinct anonymous browser IDs counted once in this date range.</p></article>
+      </div>
+      <p class="chart-note">Only the exact homepage https://drnitinmohan.com/ is counted. All subsite paths (such as /about/, /services/ and /blog/), /admin/, /analytics/, the www host and other domains are excluded. Unique counts represent browsers, not verified individual people.</p>
+    </section>
+
+    <section class="cards" aria-label="Booking activity totals">
       <article class="stat-card"><p class="stat-label">Total Continue Booking clicks</p><div id="total-clicks" class="stat-value">—</div><p class="stat-foot">Every recorded click, including repeated clicks.</p></article>
-      <article class="stat-card"><p class="stat-label">Unique browser identifiers</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent browser ID counted once in this date range.</p></article>
+      <article class="stat-card"><p class="stat-label">Unique browsers that clicked booking</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent anonymous browser ID counted once.</p></article>
     </section>
 
     <section class="panel" aria-labelledby="filters-title">
@@ -219,7 +229,8 @@ permalink: /analytics/
     /* Replace this URL after deploying the dedicated analytics Worker. */
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
-    const IDLE_MS = 10 * 60 * 1000;
+    const IDLE_MS = 20 * 60 * 1000;
+    const SERVER_RENEW_INTERVAL_MS = 5 * 60 * 1000;
     const IST_OFFSET_MS = 330 * 60 * 1000;
     const $ = id => document.getElementById(id);
     const loginScreen = $("login-screen");
@@ -339,7 +350,7 @@ permalink: /analytics/
       let payload = {};
       try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
       if (response.status === 401 && token) {
-        lockDashboard("Your 10-minute inactivity session has expired. Sign in again.");
+        lockDashboard("Your 20-minute inactivity session has expired. Sign in again.");
         throw new Error("Session expired.");
       }
       if (!response.ok) throw new Error(payload.error || `Analytics request failed (${response.status}).`);
@@ -348,27 +359,32 @@ permalink: /analytics/
 
     function startIdleTimer() {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => lockDashboard("Dashboard locked after 10 minutes of inactivity."), IDLE_MS);
+      idleTimer = setTimeout(() => lockDashboard("Dashboard locked after 20 minutes of inactivity."), IDLE_MS);
     }
 
     async function registerActivity() {
       if (!token) return;
       const now = Date.now();
       if (now - lastActivity >= IDLE_MS) {
-        lockDashboard("Dashboard locked after 10 minutes of inactivity.");
+        lockDashboard("Dashboard locked after 20 minutes of inactivity.");
         return;
       }
       lastActivity = now;
       startIdleTimer();
-      if (now - lastServerTouch > 60_000) {
+      if (now - lastServerTouch >= SERVER_RENEW_INTERVAL_MS) {
         lastServerTouch = now;
-        try { await api("/api/v1/touch", { method: "POST", body: "{}" }); }
-        catch (_) { /* A failed touch is handled by the next protected request or timeout. */ }
+        try {
+          const renewed = await api("/api/v1/touch", { method: "POST", body: "{}" });
+          if (token && renewed.token) {
+            token = renewed.token;
+            try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab can continue in memory. */ }
+          }
+        } catch (_) { /* The local inactivity timer still locks the dashboard. */ }
       }
     }
 
     function eraseDashboardData() {
-      ["total-clicks", "unique-devices"].forEach(id => $(id).textContent = "—");
+      ["total-clicks", "unique-devices", "total-site-views", "unique-site-views"].forEach(id => $(id).textContent = "—");
       $("records-body").replaceChildren();
       currentEvents = [];
       currentSeries = [];
@@ -397,7 +413,7 @@ permalink: /analytics/
       loginScreen.hidden = true;
       dashboardScreen.hidden = false;
       lastActivity = Date.now();
-      lastServerTouch = 0;
+      lastServerTouch = Date.now();
       startIdleTimer();
     }
 
@@ -470,6 +486,7 @@ permalink: /analytics/
       }
     }
 
+
     function formatBucket(bucket, groupBy) {
       if (groupBy === "hour") return bucket.slice(11, 16) + " · " + bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
       if (groupBy === "day") return bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
@@ -477,96 +494,95 @@ permalink: /analytics/
       return bucket;
     }
 
-    function drawChart(series, groupBy) {
-      const widthCss = Math.max(320, canvas.clientWidth || 900);
+    function drawCanvasChart(targetCanvas, series, groupBy, seriesDefinitions, emptyMessage) {
+      const targetContext = targetCanvas.getContext("2d");
+      const widthCss = Math.max(320, targetCanvas.clientWidth || 900);
       const heightCss = window.matchMedia("(max-width: 600px)").matches ? 310 : 360;
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
-      canvas.width = Math.round(widthCss * dpr);
-      canvas.height = Math.round(heightCss * dpr);
-      canvas.style.height = `${heightCss}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, widthCss, heightCss);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, widthCss, heightCss);
+      targetCanvas.width = Math.round(widthCss * dpr);
+      targetCanvas.height = Math.round(heightCss * dpr);
+      targetCanvas.style.height = `${heightCss}px`;
+      targetContext.setTransform(dpr, 0, 0, dpr, 0, 0);
+      targetContext.clearRect(0, 0, widthCss, heightCss);
+      targetContext.fillStyle = "#ffffff";
+      targetContext.fillRect(0, 0, widthCss, heightCss);
 
       const left = 54, right = 20, top = 22, bottom = 66;
       const plotWidth = widthCss - left - right;
       const plotHeight = heightCss - top - bottom;
-      const values = series.flatMap(item => [Number(item.clicks || 0), Number(item.unique_devices || 0)]);
+      const values = series.flatMap(item => seriesDefinitions.map(definition => Number(item[definition.key] || 0)));
       const maxValue = Math.max(1, ...values);
       const niceMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
       const xFor = index => left + (index + 0.5) * plotWidth / Math.max(series.length, 1);
       const yFor = value => top + plotHeight - (value / niceMax) * plotHeight;
-      const seriesDefinitions = [
-        { key: "clicks", color: "#005EB8" },
-        { key: "unique_devices", color: "#16834a" }
-      ];
 
-      ctx.strokeStyle = "#e6edf3";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#64798b";
-      ctx.font = "11px Arial";
-      ctx.textAlign = "right";
+      targetContext.strokeStyle = "#e6edf3";
+      targetContext.lineWidth = 1;
+      targetContext.fillStyle = "#64798b";
+      targetContext.font = "11px Arial";
+      targetContext.textAlign = "right";
       for (let tick = 0; tick <= 4; tick += 1) {
         const value = niceMax * tick / 4;
         const y = top + plotHeight - plotHeight * tick / 4;
-        ctx.beginPath();
-        ctx.moveTo(left, y);
-        ctx.lineTo(widthCss - right, y);
-        ctx.stroke();
-        ctx.fillText(String(Math.round(value)), left - 9, y + 4);
+        targetContext.beginPath();
+        targetContext.moveTo(left, y);
+        targetContext.lineTo(widthCss - right, y);
+        targetContext.stroke();
+        targetContext.fillText(String(Math.round(value)), left - 9, y + 4);
       }
 
       if (!series.length) {
-        ctx.fillStyle = "#718293";
-        ctx.font = "14px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText("No click records for this period", widthCss / 2, top + plotHeight / 2);
+        targetContext.fillStyle = "#718293";
+        targetContext.font = "14px Arial";
+        targetContext.textAlign = "center";
+        targetContext.fillText(emptyMessage, widthCss / 2, top + plotHeight / 2);
         return;
       }
 
       if (chartType === "line") {
         for (const definition of seriesDefinitions) {
-          ctx.beginPath();
-          ctx.strokeStyle = definition.color;
-          ctx.lineWidth = 2.6;
-          ctx.lineJoin = "round";
-          ctx.lineCap = "round";
+          targetContext.beginPath();
+          targetContext.strokeStyle = definition.color;
+          targetContext.lineWidth = 2.6;
+          targetContext.lineJoin = "round";
+          targetContext.lineCap = "round";
           series.forEach((item, index) => {
             const x = xFor(index);
             const y = yFor(Number(item[definition.key] || 0));
-            if (index === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            if (index === 0) targetContext.moveTo(x, y);
+            else targetContext.lineTo(x, y);
           });
-          ctx.stroke();
+          targetContext.stroke();
 
           series.forEach((item, index) => {
             const x = xFor(index);
             const y = yFor(Number(item[definition.key] || 0));
-            ctx.beginPath();
-            ctx.fillStyle = definition.color;
-            ctx.arc(x, y, 3.4, 0, Math.PI * 2);
-            ctx.fill();
+            targetContext.beginPath();
+            targetContext.fillStyle = definition.color;
+            targetContext.arc(x, y, 3.4, 0, Math.PI * 2);
+            targetContext.fill();
           });
         }
       } else {
         const groupWidth = plotWidth / series.length;
         const gap = Math.min(5, groupWidth * 0.08);
-        const barWidth = Math.max(2, Math.min(28, (groupWidth - gap * 3) / 2));
+        const totalBars = seriesDefinitions.length;
+        const barWidth = Math.max(2, Math.min(28, (groupWidth - gap * (totalBars + 1)) / totalBars));
         series.forEach((item, index) => {
           const center = xFor(index);
+          const totalWidth = totalBars * barWidth + (totalBars - 1) * gap;
           seriesDefinitions.forEach((definition, seriesIndex) => {
             const value = Number(item[definition.key] || 0);
             const height = (value / niceMax) * plotHeight;
-            const x = center - barWidth - gap / 2 + seriesIndex * (barWidth + gap);
+            const x = center - totalWidth / 2 + seriesIndex * (barWidth + gap);
             const y = top + plotHeight - height;
-            ctx.fillStyle = definition.color;
-            if (height > 0) ctx.fillRect(x, y, barWidth, height);
+            targetContext.fillStyle = definition.color;
+            if (height > 0) targetContext.fillRect(x, y, barWidth, height);
             if (series.length <= 14 && value > 0) {
-              ctx.fillStyle = "#18384d";
-              ctx.font = "10px Arial";
-              ctx.textAlign = "center";
-              ctx.fillText(String(value), x + barWidth / 2, Math.max(top + 10, y - 5));
+              targetContext.fillStyle = "#18384d";
+              targetContext.font = "10px Arial";
+              targetContext.textAlign = "center";
+              targetContext.fillText(String(value), x + barWidth / 2, Math.max(top + 10, y - 5));
             }
           });
         });
@@ -577,16 +593,24 @@ permalink: /analytics/
         if (index % labelEvery !== 0 && index !== series.length - 1) return;
         const label = formatBucket(item.bucket, groupBy);
         const x = xFor(index);
-        ctx.save();
-        ctx.translate(x, top + plotHeight + 17);
-        if (series.length > 10) ctx.rotate(-Math.PI / 4);
-        ctx.fillStyle = "#607487";
-        ctx.font = "10px Arial";
-        ctx.textAlign = series.length > 10 ? "right" : "center";
-        ctx.fillText(label, 0, 0);
-        ctx.restore();
+        targetContext.save();
+        targetContext.translate(x, top + plotHeight + 17);
+        if (series.length > 10) targetContext.rotate(-Math.PI / 4);
+        targetContext.fillStyle = "#607487";
+        targetContext.font = "10px Arial";
+        targetContext.textAlign = series.length > 10 ? "right" : "center";
+        targetContext.fillText(label, 0, 0);
+        targetContext.restore();
       });
     }
+
+    function drawChart(series, groupBy) {
+      drawCanvasChart(canvas, series, groupBy, [
+        { key: "clicks", color: "#005EB8" },
+        { key: "unique_devices", color: "#16834a" }
+      ], "No click records for this period");
+    }
+
 
     function setChartType(type) {
       chartType = type;
@@ -602,45 +626,50 @@ permalink: /analytics/
       if (!token) return;
       const requestId = ++dashboardRequestId;
       const status = $("dashboard-status");
-      status.textContent = "Loading click records…";
+      status.textContent = "Loading homepage and booking analytics…";
       try {
         const range = dateRangeMs();
         const groupBy = $("group-by").value;
         const params = new URLSearchParams({ from: String(range.from), to: String(range.to), group_by: groupBy });
-        const [summary, records] = await Promise.all([
-          fetchJson(`/api/v1/summary?${params.toString()}`),
-          fetchJson(`/api/v1/events?${params.toString()}&limit=1000`)
-        ]);
+        const dashboard = await fetchJson(`/api/v1/dashboard?${params.toString()}&limit=1000`);
         if (!token || requestId !== dashboardRequestId) return;
+        const summary = dashboard.booking || {};
+        const siteTotals = dashboard.site || {};
         currentSummary = summary;
         currentSeries = summary.series || [];
-        currentEvents = records.events || [];
+        currentEvents = dashboard.events || [];
         currentGroupBy = groupBy;
         $("total-clicks").textContent = Number(summary.total_clicks || 0).toLocaleString("en-IN");
         $("unique-devices").textContent = Number(summary.unique_devices || 0).toLocaleString("en-IN");
+        $("total-site-views").textContent = Number(siteTotals.total_views || 0).toLocaleString("en-IN");
+        $("unique-site-views").textContent = Number(siteTotals.unique_views || 0).toLocaleString("en-IN");
         renderRecords(currentEvents);
         $("chart-title").textContent = "Continue Booking activity";
         $("chart-subtitle").textContent = `${range.fromText} to ${range.toText} · IST`;
         drawChart(currentSeries, currentGroupBy);
-        status.textContent = `Showing ${currentEvents.length} recent records (maximum 1,000) for the selected range. Totals cover the full selected range.`;
+        status.textContent = `Showing ${currentEvents.length} recent booking clicks (maximum 1,000). Homepage-view totals and booking totals cover the full selected date range.`;
       } catch (error) {
         if (token && requestId === dashboardRequestId) status.textContent = error.message || "Unable to load analytics.";
       }
     }
 
-    function downloadJpeg() {
-      if (!currentSummary) return;
+    function downloadCanvasJpeg(targetCanvas, filenamePrefix) {
       const link = document.createElement("a");
       const from = $("date-from").value;
       const to = $("date-to").value;
-      link.download = `kidsgastro-booking-analytics-${chartType}-${from}-to-${to}.jpg`;
+      link.download = `${filenamePrefix}-${chartType}-${from}-to-${to}.jpg`;
       try {
-        link.href = canvas.toDataURL("image/jpeg", .94);
+        link.href = targetCanvas.toDataURL("image/jpeg", .94);
         link.click();
       } catch (_) {
         $("dashboard-status").textContent = "This browser could not export the chart. Try another browser or take a screenshot.";
       }
     }
+
+    function downloadJpeg() {
+      if (currentSummary) downloadCanvasJpeg(canvas, "kidsgastro-booking-analytics");
+    }
+
 
     function downloadCsv() {
       if (!currentEvents.length) {
@@ -662,6 +691,7 @@ permalink: /analytics/
       URL.revokeObjectURL(url);
     }
 
+
     $("period-preset").addEventListener("change", event => {
       if (event.target.value !== "custom") {
         setPreset(event.target.value);
@@ -680,8 +710,7 @@ permalink: /analytics/
     $("refresh-button").addEventListener("click", async () => { await registerActivity(); await loadDashboard(); });
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
-    $("logout-button").addEventListener("click", async () => {
-      try { if (token) await api("/api/v1/logout", { method: "POST", body: "{}" }); } catch (_) { /* Lock locally regardless. */ }
+    $("logout-button").addEventListener("click", () => {
       lockDashboard("You have securely logged out.");
     });
 
@@ -697,6 +726,15 @@ permalink: /analytics/
       try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
       if (!token) return;
       showDashboard();
+      try {
+        const renewed = await api("/api/v1/touch", { method: "POST", body: "{}" });
+        if (!token || !renewed.token) return lockDashboard("Your session could not be renewed. Sign in again.");
+        token = renewed.token;
+        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab can continue in memory. */ }
+        lastServerTouch = Date.now();
+      } catch (_) {
+        return lockDashboard("Your session has expired. Sign in again.");
+      }
       await loadDashboard();
       if (!token) return;
     }

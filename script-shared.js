@@ -4008,6 +4008,95 @@ const SITE_CONFIG = {
   }
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 
+  /* ===== BLOCK: HOMEPAGE-ONLY VIEW ANALYTICS ===== */
+  function initSiteViewAnalytics() {
+    const host = String(location.hostname || "").toLowerCase();
+    const pagePath = String(location.pathname || "/");
+    // The opt-in flag exists only in the root homepage HTML. Do not count www,
+    // any subsite path, or the analytics/admin areas.
+    if (window.__kgHomepageOnlyViewTracking !== true) return;
+    if (host !== "drnitinmohan.com" || pagePath !== "/" || location.protocol !== "https:") return;
+
+    const endpoint = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev/api/v1/site-view";
+    const deviceStorageKey = "kg_booking_analytics_device_v1";
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    let tabDeviceId = "";
+    let recordedForCurrentPageShow = false;
+
+    function makeUuid() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      if (!window.crypto || typeof window.crypto.getRandomValues !== "function") throw new Error("Secure random generator unavailable");
+      const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0"));
+      return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
+    }
+
+    function getBrowserId() {
+      try {
+        let id = localStorage.getItem(deviceStorageKey);
+        if (!id || !uuidPattern.test(id)) {
+          id = makeUuid();
+          localStorage.setItem(deviceStorageKey, id);
+        }
+        return id;
+      } catch (_) {
+        try {
+          let id = sessionStorage.getItem(deviceStorageKey);
+          if (!id || !uuidPattern.test(id)) {
+            id = makeUuid();
+            sessionStorage.setItem(deviceStorageKey, id);
+          }
+          return id;
+        } catch (_) {
+          if (!tabDeviceId) tabDeviceId = makeUuid();
+          return tabDeviceId;
+        }
+      }
+    }
+
+    function sendView() {
+      if (recordedForCurrentPageShow || document.visibilityState !== "visible") return;
+      let body;
+      try {
+        body = new Blob([JSON.stringify({ event_id: makeUuid(), device_id: getBrowserId() })], {
+          type: "text/plain;charset=UTF-8"
+        });
+      } catch (_) {
+        return;
+      }
+      recordedForCurrentPageShow = true;
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(endpoint, body)) return;
+      } catch (_) {
+        // Use the non-blocking fetch fallback below.
+      }
+      try {
+        fetch(endpoint, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body
+        }).catch(() => {});
+      } catch (_) {
+        // Analytics must never interfere with site navigation or forms.
+      }
+    }
+
+    window.addEventListener("pageshow", () => {
+      recordedForCurrentPageShow = false;
+      sendView();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") sendView();
+    });
+  }
+  /* ===== END BLOCK: HOMEPAGE-ONLY VIEW ANALYTICS ===== */
+
   /* ===== BLOCK: BOOKING ANALYTICS ===== */
   function initBookingAnalyticsClickTracking() {
     /* Replace this URL after deploying the dedicated analytics Worker. */
@@ -4139,6 +4228,7 @@ const SITE_CONFIG = {
   runStartupStep("scroll progress", initScrollProgress);
   runStartupStep("motion", initMotion);
   runStartupStep("service worker", initServiceWorker);
+  runStartupStep("main website view analytics", initSiteViewAnalytics);
   runStartupStep("booking analytics click tracking", initBookingAnalyticsClickTracking);
   ensureGoogleAnalytics();
   /* Homepage scheduled rules await the early settings request above. */
