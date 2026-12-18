@@ -84,6 +84,13 @@ permalink: /analytics/
     .topbar h1 { margin-bottom: 2px; color: #000; font-size: clamp(1.7rem,4vw,2.15rem); }
     .topbar .admin-subtitle { margin: 0; color: var(--blue); font-size: 1rem; font-weight: 700; }
     .top-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .analytics-tabs { display: flex; gap: 9px; margin: 0 0 16px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .analytics-tab { flex: 1; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; background: #fff; color: var(--blue-dark); font-size: .86rem; font-weight: 800; }
+    .analytics-tab[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .cards--traffic .chart-note { grid-column: 1 / -1; }
+    .chart-control-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 8px; color: var(--muted); font-size: .76rem; }
+    .legend-swatch { width: 20px; height: 4px; border-radius: 2px; }
     .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
     .cards--traffic { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 8px 24px rgba(9,52,91,.045); }
@@ -122,6 +129,8 @@ permalink: /analytics/
     @media (max-width: 600px) {
       .page { width: min(100% - 24px, 1180px); padding-top: 22px; }
       .topbar { align-items: flex-start; flex-direction: column; }
+      .analytics-tabs { position: static; }
+      .analytics-tab { min-height: 42px; padding: 9px 10px; font-size: .8rem; }
       .cards { grid-template-columns: 1fr; }
       .stat-card { padding: 15px; }
       .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -166,18 +175,20 @@ permalink: /analytics/
       </div>
     </header>
 
-    <section class="panel" aria-labelledby="main-site-traffic-title">
-      <div class="panel-head"><h2 id="main-site-traffic-title">Homepage views · drnitinmohan.com</h2></div>
-      <div class="cards cards--traffic" aria-label="Main website view totals">
-        <article class="stat-card"><p class="stat-label">Total homepage views</p><div id="total-site-views" class="stat-value">—</div><p class="stat-foot">Every opening of https://drnitinmohan.com/, including reloads.</p></article>
-        <article class="stat-card"><p class="stat-label">Unique homepage browsers</p><div id="unique-site-views" class="stat-value">—</div><p class="stat-foot">Distinct anonymous browser IDs counted once in this date range.</p></article>
-      </div>
-      <p class="chart-note">Only the exact homepage https://drnitinmohan.com/ is counted. All subsite paths (such as /about/, /services/ and /blog/), /admin/, /analytics/, the www host and other domains are excluded. Unique counts represent browsers, not verified individual people.</p>
-    </section>
+    <nav class="analytics-tabs" aria-label="Choose analytics category">
+      <button id="booking-tab" class="analytics-tab" type="button" aria-pressed="true">Booking analytics</button>
+      <button id="visits-tab" class="analytics-tab" type="button" aria-pressed="false">Homepage visits</button>
+    </nav>
 
-    <section class="cards" aria-label="Booking activity totals">
+    <section id="booking-stats" class="cards" aria-label="Booking activity totals">
       <article class="stat-card"><p class="stat-label">Total Continue Booking clicks</p><div id="total-clicks" class="stat-value">—</div><p class="stat-foot">Every recorded click, including repeated clicks.</p></article>
       <article class="stat-card"><p class="stat-label">Unique browsers that clicked booking</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent anonymous browser ID counted once.</p></article>
+    </section>
+
+    <section id="visits-stats" class="cards cards--traffic" aria-label="Main website homepage visit totals" hidden>
+      <article class="stat-card"><p class="stat-label">Total homepage views</p><div id="total-site-views" class="stat-value">—</div><p class="stat-foot">Every opening of https://drnitinmohan.com/, including reloads.</p></article>
+      <article class="stat-card"><p class="stat-label">Unique homepage browsers</p><div id="unique-site-views" class="stat-value">—</div><p class="stat-foot">Distinct anonymous browser IDs counted once in this date range.</p></article>
+      <p class="chart-note">Only the exact homepage https://drnitinmohan.com/ is counted. All subsite paths, /admin/, /analytics/, the www host and other domains are excluded. Unique counts represent browsers, not verified individual people.</p>
     </section>
 
     <section class="panel" aria-labelledby="filters-title">
@@ -194,20 +205,24 @@ permalink: /analytics/
     <section class="panel" aria-labelledby="chart-title">
       <div class="panel-head">
         <div><h2 id="chart-title">Continue Booking activity</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
-        <div class="chart-controls" role="group" aria-label="Chart type">
-          <button id="line-chart-button" class="chart-mode" type="button" aria-pressed="true">Line chart</button>
-          <button id="histogram-button" class="chart-mode" type="button" aria-pressed="false">Histogram</button>
+        <div class="chart-control-stack">
+          <div class="chart-controls" role="group" aria-label="Chart data scope">
+            <button id="active-series-button" class="chart-mode" type="button" aria-pressed="true">Selected activity</button>
+            <button id="all-series-button" class="chart-mode" type="button" aria-pressed="false">Compare all 4</button>
+          </div>
+          <div class="chart-controls" role="group" aria-label="Chart type">
+            <button id="line-chart-button" class="chart-mode" type="button" aria-pressed="true">Line chart</button>
+            <button id="histogram-button" class="chart-mode" type="button" aria-pressed="false">Histogram</button>
+          </div>
         </div>
       </div>
-      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Line chart showing total Continue Booking clicks and unique browser identifiers"></canvas></div>
-      <div class="chart-legend" aria-label="Chart legend">
-        <span class="legend-item"><span class="legend-swatch" style="background:#005EB8"></span>Total clicks</span>
-        <span class="legend-item"><span class="legend-swatch" style="background:#16834a"></span>Unique browsers</span>
-      </div>
+      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Chart showing selected analytics activity"></canvas></div>
+      <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
+      <p id="chart-scope-note" class="chart-note">The chart shows only the currently selected activity. Compare all 4 loads both datasets for comparison.</p>
       <div class="chart-actions"><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
     </section>
 
-    <section class="panel" aria-labelledby="records-title">
+    <section id="booking-records-panel" class="panel" aria-labelledby="records-title">
       <div class="panel-head"><h2 id="records-title">Recent click records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
       <div class="table-wrap">
         <table>
@@ -218,7 +233,7 @@ permalink: /analytics/
       <p class="status-line">The displayed identifier is a shortened, one-way HMAC. The original browser UUID is not stored in D1.</p>
     </section>
 
-    <section class="panel" aria-labelledby="site-records-title">
+    <section id="visits-records-panel" class="panel" aria-labelledby="site-records-title" hidden>
       <div class="panel-head"><h2 id="site-records-title">Recent homepage visit records</h2><button id="download-site-csv" class="secondary" type="button">Export visits as CSV</button></div>
       <div class="table-wrap">
         <table>
@@ -260,9 +275,13 @@ permalink: /analytics/
     let idleTimer = null;
     let currentEvents = [];
     let currentSiteEvents = [];
-    let currentSeries = [];
-    let currentSummary = null;
+    let currentBookingData = null;
+    let currentVisitData = null;
+    let currentChartSeries = [];
+    let currentChartDefinitions = [];
     let currentGroupBy = "day";
+    let activeMode = "booking";
+    let chartScope = "active";
     let chartType = "line";
     let dashboardRequestId = 0;
 
@@ -401,9 +420,12 @@ permalink: /analytics/
       $("site-records-body").replaceChildren();
       currentEvents = [];
       currentSiteEvents = [];
-      currentSeries = [];
-      currentSummary = null;
+      currentBookingData = null;
+      currentVisitData = null;
+      currentChartSeries = [];
+      currentChartDefinitions = [];
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      $("chart-legend").replaceChildren();
       $("dashboard-status").textContent = "";
     }
 
@@ -536,7 +558,7 @@ permalink: /analytics/
     function drawCanvasChart(targetCanvas, series, groupBy, seriesDefinitions, emptyMessage) {
       const targetContext = targetCanvas.getContext("2d");
       const widthCss = Math.max(320, targetCanvas.clientWidth || 900);
-      const heightCss = window.matchMedia("(max-width: 600px)").matches ? 310 : 360;
+      const heightCss = window.matchMedia("(max-width: 600px)").matches ? 330 : 380;
       const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
       targetCanvas.width = Math.round(widthCss * dpr);
       targetCanvas.height = Math.round(heightCss * dpr);
@@ -546,7 +568,7 @@ permalink: /analytics/
       targetContext.fillStyle = "#ffffff";
       targetContext.fillRect(0, 0, widthCss, heightCss);
 
-      const left = 54, right = 20, top = 22, bottom = 66;
+      const left = 58, right = 20, top = 26, bottom = 72;
       const plotWidth = widthCss - left - right;
       const plotHeight = heightCss - top - bottom;
       const values = series.flatMap(item => seriesDefinitions.map(definition => Number(item[definition.key] || 0)));
@@ -555,10 +577,10 @@ permalink: /analytics/
       const xFor = index => left + (index + 0.5) * plotWidth / Math.max(series.length, 1);
       const yFor = value => top + plotHeight - (value / niceMax) * plotHeight;
 
-      targetContext.strokeStyle = "#e6edf3";
+      targetContext.strokeStyle = "#e2eaf1";
       targetContext.lineWidth = 1;
-      targetContext.fillStyle = "#64798b";
-      targetContext.font = "11px Arial";
+      targetContext.fillStyle = "#40586c";
+      targetContext.font = "12px Arial";
       targetContext.textAlign = "right";
       for (let tick = 0; tick <= 4; tick += 1) {
         const value = niceMax * tick / 4;
@@ -567,11 +589,11 @@ permalink: /analytics/
         targetContext.moveTo(left, y);
         targetContext.lineTo(widthCss - right, y);
         targetContext.stroke();
-        targetContext.fillText(String(Math.round(value)), left - 9, y + 4);
+        targetContext.fillText(String(Math.round(value)), left - 10, y + 4);
       }
 
       if (!series.length) {
-        targetContext.fillStyle = "#718293";
+        targetContext.fillStyle = "#52697b";
         targetContext.font = "14px Arial";
         targetContext.textAlign = "center";
         targetContext.fillText(emptyMessage, widthCss / 2, top + plotHeight / 2);
@@ -579,10 +601,12 @@ permalink: /analytics/
       }
 
       if (chartType === "line") {
-        for (const definition of seriesDefinitions) {
+        const showPointLabels = series.length <= (seriesDefinitions.length > 2 ? 8 : 14);
+        const labelOffsets = [-10, 15, -22, 27];
+        seriesDefinitions.forEach((definition, seriesIndex) => {
           targetContext.beginPath();
           targetContext.strokeStyle = definition.color;
-          targetContext.lineWidth = 2.6;
+          targetContext.lineWidth = seriesDefinitions.length > 2 ? 2.8 : 3;
           targetContext.lineJoin = "round";
           targetContext.lineCap = "round";
           series.forEach((item, index) => {
@@ -594,33 +618,47 @@ permalink: /analytics/
           targetContext.stroke();
 
           series.forEach((item, index) => {
+            const value = Number(item[definition.key] || 0);
             const x = xFor(index);
-            const y = yFor(Number(item[definition.key] || 0));
+            const y = yFor(value);
             targetContext.beginPath();
             targetContext.fillStyle = definition.color;
-            targetContext.arc(x, y, 3.4, 0, Math.PI * 2);
+            targetContext.arc(x, y, 4, 0, Math.PI * 2);
             targetContext.fill();
+            if (showPointLabels && value > 0) {
+              const labelY = Math.max(top + 10, Math.min(top + plotHeight - 3, y + labelOffsets[seriesIndex % labelOffsets.length]));
+              targetContext.font = "bold 10px Arial";
+              targetContext.textAlign = "center";
+              targetContext.lineWidth = 3;
+              targetContext.strokeStyle = "#ffffff";
+              targetContext.strokeText(String(value), x, labelY);
+              targetContext.fillStyle = definition.color;
+              targetContext.fillText(String(value), x, labelY);
+            }
           });
-        }
+        });
       } else {
         const groupWidth = plotWidth / series.length;
-        const gap = Math.min(5, groupWidth * 0.08);
+        const gap = Math.min(4, groupWidth * 0.06);
         const totalBars = seriesDefinitions.length;
-        const barWidth = Math.max(2, Math.min(28, (groupWidth - gap * (totalBars + 1)) / totalBars));
+        const barWidth = Math.max(2, Math.min(totalBars > 2 ? 18 : 30, (groupWidth - gap * (totalBars + 1)) / totalBars));
         series.forEach((item, index) => {
           const center = xFor(index);
           const totalWidth = totalBars * barWidth + (totalBars - 1) * gap;
           seriesDefinitions.forEach((definition, seriesIndex) => {
             const value = Number(item[definition.key] || 0);
-            const height = (value / niceMax) * plotHeight;
+            const barHeight = (value / niceMax) * plotHeight;
             const x = center - totalWidth / 2 + seriesIndex * (barWidth + gap);
-            const y = top + plotHeight - height;
+            const y = top + plotHeight - barHeight;
             targetContext.fillStyle = definition.color;
-            if (height > 0) targetContext.fillRect(x, y, barWidth, height);
-            if (series.length <= 14 && value > 0) {
+            if (barHeight > 0) targetContext.fillRect(x, y, barWidth, barHeight);
+            if (series.length <= (totalBars > 2 ? 8 : 14) && value > 0) {
               targetContext.fillStyle = "#18384d";
-              targetContext.font = "10px Arial";
+              targetContext.font = "bold 10px Arial";
               targetContext.textAlign = "center";
+              targetContext.lineWidth = 3;
+              targetContext.strokeStyle = "#ffffff";
+              targetContext.strokeText(String(value), x + barWidth / 2, Math.max(top + 10, y - 5));
               targetContext.fillText(String(value), x + barWidth / 2, Math.max(top + 10, y - 5));
             }
           });
@@ -633,65 +671,190 @@ permalink: /analytics/
         const label = formatBucket(item.bucket, groupBy);
         const x = xFor(index);
         targetContext.save();
-        targetContext.translate(x, top + plotHeight + 17);
+        targetContext.translate(x, top + plotHeight + 18);
         if (series.length > 10) targetContext.rotate(-Math.PI / 4);
-        targetContext.fillStyle = "#607487";
-        targetContext.font = "10px Arial";
+        targetContext.fillStyle = "#40586c";
+        targetContext.font = "11px Arial";
         targetContext.textAlign = series.length > 10 ? "right" : "center";
         targetContext.fillText(label, 0, 0);
         targetContext.restore();
       });
     }
 
-    function drawChart(series, groupBy) {
-      drawCanvasChart(canvas, series, groupBy, [
-        { key: "clicks", color: "#005EB8" },
-        { key: "unique_devices", color: "#16834a" }
-      ], "No click records for this period");
+    function renderLegend(definitions) {
+      const legend = $("chart-legend");
+      legend.replaceChildren();
+      definitions.forEach(definition => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.backgroundColor = definition.color;
+        const label = document.createElement("span");
+        label.textContent = definition.label;
+        item.append(swatch, label);
+        legend.append(item);
+      });
     }
 
+    function drawCurrentChart() {
+      drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions,
+        activeMode === "booking" ? "No booking clicks for this period" : "No homepage visits for this period");
+    }
+
+    function makeCombinedSeries(bookingSeries, visitSeries) {
+      const points = new Map();
+      for (const item of bookingSeries || []) {
+        const point = points.get(item.bucket) || { bucket: item.bucket };
+        point.booking_total = Number(item.clicks || 0);
+        point.booking_unique = Number(item.unique_devices || 0);
+        points.set(item.bucket, point);
+      }
+      for (const item of visitSeries || []) {
+        const point = points.get(item.bucket) || { bucket: item.bucket };
+        point.visit_total = Number(item.views || 0);
+        point.visit_unique = Number(item.unique_views || 0);
+        points.set(item.bucket, point);
+      }
+      return [...points.values()].map(point => ({
+        bucket: point.bucket,
+        booking_total: point.booking_total || 0,
+        booking_unique: point.booking_unique || 0,
+        visit_total: point.visit_total || 0,
+        visit_unique: point.visit_unique || 0
+      })).sort((a, b) => a.bucket.localeCompare(b.bucket));
+    }
+
+    function showModeSections() {
+      const bookingActive = activeMode === "booking";
+      $("booking-tab").setAttribute("aria-pressed", String(bookingActive));
+      $("visits-tab").setAttribute("aria-pressed", String(!bookingActive));
+      $("booking-stats").hidden = !bookingActive;
+      $("visits-stats").hidden = bookingActive;
+      $("booking-records-panel").hidden = !bookingActive;
+      $("visits-records-panel").hidden = bookingActive;
+    }
+
+    function renderActiveData() {
+      showModeSections();
+      if (activeMode === "booking") {
+        const data = currentBookingData;
+        if (!data) return;
+        $("total-clicks").textContent = Number(data.summary.total_clicks || 0).toLocaleString("en-IN");
+        $("unique-devices").textContent = Number(data.summary.unique_devices || 0).toLocaleString("en-IN");
+        currentEvents = data.events || [];
+        renderRecords(currentEvents);
+        $("records-title").textContent = "Recent click records";
+        $("chart-title").textContent = chartScope === "all" ? "Booking and homepage visits comparison" : "Continue Booking activity";
+      } else {
+        const data = currentVisitData;
+        if (!data) return;
+        $("total-site-views").textContent = Number(data.summary.total_views || 0).toLocaleString("en-IN");
+        $("unique-site-views").textContent = Number(data.summary.unique_views || 0).toLocaleString("en-IN");
+        currentSiteEvents = data.events || [];
+        renderSiteRecords(currentSiteEvents);
+        $("site-records-title").textContent = "Recent homepage visit records";
+        $("chart-title").textContent = chartScope === "all" ? "Booking and homepage visits comparison" : "Homepage visits · drnitinmohan.com";
+      }
+    }
 
     function setChartType(type) {
       chartType = type;
       $("line-chart-button").setAttribute("aria-pressed", String(type === "line"));
       $("histogram-button").setAttribute("aria-pressed", String(type === "histogram"));
-      canvas.setAttribute("aria-label", type === "line"
-        ? "Line chart showing total Continue Booking clicks and unique browser identifiers"
-        : "Histogram showing total Continue Booking clicks and unique browser identifiers");
-      if (currentSummary) drawChart(currentSeries, currentGroupBy);
+      canvas.setAttribute("aria-label", type === "line" ? "Line chart showing selected analytics metrics" : "Histogram showing selected analytics metrics");
+      drawCurrentChart();
     }
 
-    async function loadDashboard() {
+    function selectChartData(payload) {
+      if (payload.booking) {
+        currentBookingData = {
+          summary: payload.booking,
+          events: payload.events || [],
+          series: payload.booking.series || []
+        };
+      }
+      if (payload.site) {
+        currentVisitData = {
+          summary: payload.site,
+          events: payload.site_events || [],
+          series: payload.site.series || []
+        };
+      }
+
+      if (chartScope === "all" && currentBookingData && currentVisitData) {
+        currentChartSeries = makeCombinedSeries(currentBookingData.series, currentVisitData.series);
+        currentChartDefinitions = [
+          { key: "booking_total", label: "Booking · Total clicks", color: "#005EB8" },
+          { key: "booking_unique", label: "Booking · Unique browsers", color: "#D97706" },
+          { key: "visit_total", label: "Homepage · Total views", color: "#15803D" },
+          { key: "visit_unique", label: "Homepage · Unique browsers", color: "#7C3AED" }
+        ];
+        $("chart-scope-note").textContent = "Comparison mode loads both booking and homepage datasets. Refresh updates both datasets while this comparison is selected.";
+      } else if (activeMode === "booking" && currentBookingData) {
+        currentChartSeries = currentBookingData.series;
+        currentChartDefinitions = [
+          { key: "clicks", label: "Total clicks", color: "#005EB8" },
+          { key: "unique_devices", label: "Unique browsers", color: "#D97706" }
+        ];
+        $("chart-scope-note").textContent = "Only booking data is loaded and refreshed in this view.";
+      } else if (activeMode === "visits" && currentVisitData) {
+        currentChartSeries = currentVisitData.series;
+        currentChartDefinitions = [
+          { key: "views", label: "Total homepage views", color: "#15803D" },
+          { key: "unique_views", label: "Unique homepage browsers", color: "#7C3AED" }
+        ];
+        $("chart-scope-note").textContent = "Only homepage-visit data is loaded and refreshed in this view.";
+      }
+      renderActiveData();
+      renderLegend(currentChartDefinitions);
+      drawCurrentChart();
+    }
+
+    async function loadDashboard(requestedMode = null) {
       if (!token) return;
+      const mode = requestedMode || (chartScope === "all" ? "all" : activeMode);
       const requestId = ++dashboardRequestId;
       const status = $("dashboard-status");
-      status.textContent = "Loading homepage and booking analytics…";
+      const modeLabel = mode === "booking" ? "booking" : mode === "visits" ? "homepage visits" : "booking and homepage comparison";
+      status.textContent = `Loading ${modeLabel}…`;
       try {
         const range = dateRangeMs();
         const groupBy = $("group-by").value;
-        const params = new URLSearchParams({ from: String(range.from), to: String(range.to), group_by: groupBy });
-        const dashboard = await fetchJson(`/api/v1/dashboard?${params.toString()}&limit=1000`);
+        const params = new URLSearchParams({
+          from: String(range.from), to: String(range.to), group_by: groupBy,
+          mode, limit: "1000"
+        });
+        const dashboard = await fetchJson(`/api/v1/dashboard?${params.toString()}`);
         if (!token || requestId !== dashboardRequestId) return;
-        const summary = dashboard.booking || {};
-        const siteTotals = dashboard.site || {};
-        currentSummary = summary;
-        currentSeries = summary.series || [];
-        currentEvents = dashboard.events || [];
-        currentSiteEvents = dashboard.site_events || [];
         currentGroupBy = groupBy;
-        $("total-clicks").textContent = Number(summary.total_clicks || 0).toLocaleString("en-IN");
-        $("unique-devices").textContent = Number(summary.unique_devices || 0).toLocaleString("en-IN");
-        $("total-site-views").textContent = Number(siteTotals.total_views || 0).toLocaleString("en-IN");
-        $("unique-site-views").textContent = Number(siteTotals.unique_views || 0).toLocaleString("en-IN");
-        renderRecords(currentEvents);
-        renderSiteRecords(currentSiteEvents);
-        $("chart-title").textContent = "Continue Booking activity";
+        selectChartData(dashboard);
+        status.textContent = mode === "booking"
+          ? `Showing ${(dashboard.events || []).length} recent booking clicks (maximum 1,000). Booking totals cover the full selected date range.`
+          : mode === "visits"
+            ? `Showing ${(dashboard.site_events || []).length} recent homepage visits (maximum 1,000). Homepage-view totals cover the full selected date range.`
+            : `Showing ${(dashboard.events || []).length} recent booking clicks and ${(dashboard.site_events || []).length} recent homepage visits (maximum 1,000 each). Totals cover the full selected date range.`;
         $("chart-subtitle").textContent = `${range.fromText} to ${range.toText} · IST`;
-        drawChart(currentSeries, currentGroupBy);
-        status.textContent = `Showing ${currentEvents.length} recent booking clicks and ${currentSiteEvents.length} recent homepage visits (maximum 1,000 each). Totals cover the full selected date range.`;
       } catch (error) {
         if (token && requestId === dashboardRequestId) status.textContent = error.message || "Unable to load analytics.";
       }
+    }
+
+    async function setActiveMode(mode) {
+      if (mode !== "booking" && mode !== "visits") return;
+      activeMode = mode;
+      chartScope = "active";
+      $("active-series-button").setAttribute("aria-pressed", "true");
+      $("all-series-button").setAttribute("aria-pressed", "false");
+      showModeSections();
+      await loadDashboard(mode);
+    }
+
+    async function setChartScope(scope) {
+      chartScope = scope === "all" ? "all" : "active";
+      $("active-series-button").setAttribute("aria-pressed", String(chartScope === "active"));
+      $("all-series-button").setAttribute("aria-pressed", String(chartScope === "all"));
+      await loadDashboard(chartScope === "all" ? "all" : activeMode);
     }
 
     function downloadCanvasJpeg(targetCanvas, filenamePrefix) {
@@ -708,7 +871,9 @@ permalink: /analytics/
     }
 
     function downloadJpeg() {
-      if (currentSummary) downloadCanvasJpeg(canvas, "kidsgastro-booking-analytics");
+      if (currentChartDefinitions.length) {
+        downloadCanvasJpeg(canvas, chartScope === "all" ? "kidsgastro-analytics-comparison" : `kidsgastro-${activeMode}-analytics`);
+      }
     }
 
 
@@ -765,7 +930,11 @@ permalink: /analytics/
       $("period-preset").value = "custom";
       loadDashboard();
     }));
-    $("group-by").addEventListener("change", loadDashboard);
+    $("group-by").addEventListener("change", () => loadDashboard());
+    $("booking-tab").addEventListener("click", () => setActiveMode("booking"));
+    $("visits-tab").addEventListener("click", () => setActiveMode("visits"));
+    $("active-series-button").addEventListener("click", () => setChartScope("active"));
+    $("all-series-button").addEventListener("click", () => setChartScope("all"));
     $("line-chart-button").addEventListener("click", () => setChartType("line"));
     $("histogram-button").addEventListener("click", () => setChartType("histogram"));
     $("refresh-button").addEventListener("click", async () => { await registerActivity(); await loadDashboard(); });
@@ -781,7 +950,7 @@ permalink: /analytics/
     });
 
     window.addEventListener("resize", () => {
-      if (token && currentSummary) drawChart(currentSeries, currentGroupBy);
+      if (token && currentChartDefinitions.length) drawCurrentChart();
     });
 
     async function restoreSession() {
@@ -802,6 +971,9 @@ permalink: /analytics/
     }
 
     setPreset("month");
+    showModeSections();
+    $("active-series-button").setAttribute("aria-pressed", "true");
+    $("all-series-button").setAttribute("aria-pressed", "false");
     restoreSession();
   })();
   </script>
