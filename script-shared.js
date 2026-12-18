@@ -4008,6 +4008,88 @@ const SITE_CONFIG = {
   }
   /* ===== END BLOCK: SERVICE_WORKER ===== */
 
+  /* ===== BLOCK: BOOKING ANALYTICS ===== */
+  function initBookingAnalyticsClickTracking() {
+    /* Replace this URL after deploying the dedicated analytics Worker. */
+    const endpoint = "https://REPLACE-WITH-YOUR-ANALYTICS-WORKER.workers.dev/api/v1/click";
+    const deviceStorageKey = "kg_booking_analytics_device_v1";
+    let tabDeviceId = "";
+
+    if (!endpoint.startsWith("https://") || endpoint.includes("REPLACE-WITH-YOUR-ANALYTICS-WORKER")) return;
+
+    function makeUuid() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      if (!window.crypto || typeof window.crypto.getRandomValues !== "function") throw new Error("Secure random generator unavailable");
+      const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0"));
+      return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
+    }
+
+    function getBrowserId() {
+      try {
+        let id = localStorage.getItem(deviceStorageKey);
+        if (!id) {
+          id = makeUuid();
+          localStorage.setItem(deviceStorageKey, id);
+        }
+        return id;
+      } catch (_) {
+        /* If persistent storage is unavailable, retain an ID for this tab only. */
+        try {
+          let id = sessionStorage.getItem(deviceStorageKey);
+          if (!id) {
+            id = makeUuid();
+            sessionStorage.setItem(deviceStorageKey, id);
+          }
+          return id;
+        } catch (_) {
+          if (!tabDeviceId) tabDeviceId = makeUuid();
+          return tabDeviceId;
+        }
+      }
+    }
+
+    function recordContinueBookingClick() {
+      let payload;
+      try {
+        payload = JSON.stringify({ event_id: makeUuid(), device_id: getBrowserId() });
+      } catch (_) {
+        return;
+      }
+      const body = new Blob([payload], { type: "text/plain;charset=UTF-8" });
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(endpoint, body)) return;
+      } catch (_) {
+        /* Use the non-blocking fetch fallback below. */
+      }
+      try {
+        fetch(endpoint, {
+          method: "POST",
+          mode: "cors",
+          credentials: "omit",
+          cache: "no-store",
+          keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body
+        }).catch(() => {});
+      } catch (_) {
+        /* Analytics must never interrupt the booking process. */
+      }
+    }
+
+    document.addEventListener("click", event => {
+      if (!event.isTrusted) return;
+      const button = event.target && event.target.closest
+        ? event.target.closest("#booking-submit")
+        : null;
+      if (!button || button.disabled) return;
+      recordContinueBookingClick();
+    }, true);
+  }
+  /* ===== END BLOCK: BOOKING ANALYTICS ===== */
+
   /* ===== BLOCK: BOOTSTRAP ===== */
   const runStartupStep = (name, callback) => {
     try {
@@ -4057,6 +4139,7 @@ const SITE_CONFIG = {
   runStartupStep("scroll progress", initScrollProgress);
   runStartupStep("motion", initMotion);
   runStartupStep("service worker", initServiceWorker);
+  runStartupStep("booking analytics click tracking", initBookingAnalyticsClickTracking);
   ensureGoogleAnalytics();
   /* Homepage scheduled rules await the early settings request above. */
   /* ===== END BLOCK: BOOTSTRAP ===== */

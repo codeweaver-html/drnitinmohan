@@ -1,0 +1,576 @@
+---
+layout: null
+permalink: /analytics/
+---
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#005EB8">
+  <title>Private Appointment Analytics | KidsGastro</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --blue: #005EB8;
+      --blue-dark: #004A96;
+      --ink: #18384d;
+      --muted: #607487;
+      --page: #f4f8fc;
+      --line: #dce7f0;
+      --white: #fff;
+      --red: #b42318;
+      --green: #16834a;
+      font-family: Poppins, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .page { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 52px; }
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 22px; }
+    .login-card { width: min(100%, 430px); padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: var(--white); box-shadow: 0 18px 48px rgba(9,52,91,.09); }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
+    .brand img { width: 48px; height: 48px; object-fit: contain; }
+    .brand-name { display: block; font-weight: 800; color: var(--blue-dark); }
+    .brand-sub { display: block; margin-top: 2px; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 9px; color: var(--blue-dark); font-size: clamp(1.65rem,4vw,2.15rem); line-height: 1.15; letter-spacing: -.04em; }
+    .intro { margin-bottom: 22px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+    .field { display: grid; gap: 7px; margin-top: 15px; }
+    .field label { font-size: .8rem; font-weight: 700; color: #294860; }
+    .field input, .control select, .control input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #cfdae5; border-radius: 9px; background: #fff; color: var(--ink); }
+    .field input:focus, .control select:focus, .control input:focus { outline: 3px solid rgba(0,94,184,.13); border-color: var(--blue); }
+    .primary, .secondary { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; }
+    .primary { background: var(--blue); color: #fff; }
+    .primary:hover { background: var(--blue-dark); }
+    .secondary { border-color: var(--line); background: #fff; color: var(--blue-dark); }
+    .login-submit { width: 100%; margin-top: 22px; }
+    .message { min-height: 1.4em; margin: 12px 0 0; color: var(--red); font-size: .8rem; }
+    .login-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid #edf1f5; color: var(--muted); font-size: .72rem; line-height: 1.55; text-align: center; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
+    .eyebrow { margin-bottom: 6px; color: var(--blue); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .topbar h1 { margin-bottom: 5px; }
+    .topbar p { margin-bottom: 0; color: var(--muted); font-size: .83rem; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 8px 24px rgba(9,52,91,.045); }
+    .stat-card { padding: 19px; }
+    .stat-label { margin-bottom: 8px; color: var(--muted); font-size: .76rem; font-weight: 700; }
+    .stat-value { color: var(--blue-dark); font-size: clamp(1.8rem,4vw,2.4rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat-foot { margin-top: 7px; color: var(--muted); font-size: .68rem; }
+    .panel { padding: 20px; margin-top: 15px; }
+    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel h2 { margin-bottom: 0; color: var(--blue-dark); font-size: 1.05rem; }
+    .filters { display: grid; grid-template-columns: repeat(5,minmax(130px,1fr)); gap: 11px; align-items: end; }
+    .control { display: grid; gap: 6px; }
+    .control label { color: #425d72; font-size: .72rem; font-weight: 700; }
+    .control select, .control input { min-height: 41px; font-size: .82rem; }
+    .filter-actions { display: flex; align-items: end; gap: 8px; margin-top: 12px; }
+    .chart-wrap { position: relative; width: 100%; min-height: 290px; }
+    #click-chart { display: block; width: 100%; height: 330px; }
+    .chart-note { margin: 8px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid #edf1f5; text-align: left; font-size: .78rem; white-space: nowrap; }
+    th { color: #425d72; background: #f7fafd; font-size: .7rem; letter-spacing: .03em; }
+    td { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .empty { padding: 30px 12px; color: var(--muted); text-align: center; font-size: .82rem; }
+    .status-line { min-height: 1.4em; margin: 11px 0 0; color: var(--muted); font-size: .72rem; }
+    .security-foot { margin: 20px 0 0; color: #718293; font-size: .7rem; text-align: center; }
+    @media (max-width: 850px) {
+      .filters { grid-template-columns: repeat(3,minmax(130px,1fr)); }
+      .cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width: 600px) {
+      .page { width: min(100% - 24px, 1180px); padding-top: 22px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .cards { grid-template-columns: 1fr; }
+      .stat-card { padding: 15px; }
+      .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .filter-actions { grid-column: 1 / -1; }
+      .login-card { padding: 23px; }
+      .panel { padding: 14px; }
+      #click-chart { height: 290px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; } }
+  </style>
+</head>
+<body>
+  <main id="login-screen" class="login-wrap">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand">
+        <img src="/assets/kidsgastro-logo.webp" alt="KidsGastro" width="48" height="48">
+        <div><span class="brand-name">KidsGastro</span><span class="brand-sub">Private analytics</span></div>
+      </div>
+      <h1 id="login-title">Appointment analytics</h1>
+      <p class="intro">This private dashboard contains appointment-button click statistics. Sign in using your separate Analytics credentials.</p>
+      <form id="login-form" autocomplete="on">
+        <div class="field"><label for="analytics-username">Analytics login ID</label><input id="analytics-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="field"><label for="analytics-password">Analytics password</label><input id="analytics-password" name="password" type="password" autocomplete="current-password" required></div>
+        <button id="login-button" class="primary login-submit" type="submit">Unlock analytics</button>
+        <p id="login-message" class="message" role="alert" aria-live="polite"></p>
+      </form>
+      <p class="login-note">Separate from the website Admin login. The dashboard locks after 10 minutes of inactivity. Your credentials are verified by the dedicated analytics Worker; they are not embedded in this public HTML file.</p>
+    </section>
+  </main>
+
+  <main id="dashboard-screen" class="page" hidden>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">KidsGastro · Private report</p>
+        <h1>Appointment click analytics</h1>
+        <p>Only the final Continue Booking button is counted · Times shown in Asia/Kolkata (IST).</p>
+      </div>
+      <div class="top-actions">
+        <button id="refresh-button" class="secondary" type="button">Refresh data</button>
+        <button id="logout-button" class="primary" type="button">Lock dashboard</button>
+      </div>
+    </header>
+
+    <section class="cards" aria-label="Selected period totals">
+      <article class="stat-card"><p class="stat-label">Total Continue Booking clicks</p><div id="total-clicks" class="stat-value">—</div><p class="stat-foot">Every recorded click, including repeated clicks.</p></article>
+      <article class="stat-card"><p class="stat-label">Unique browser identifiers</p><div id="unique-devices" class="stat-value">—</div><p class="stat-foot">Each persistent browser ID counted once in this date range.</p></article>
+      <article class="stat-card"><p class="stat-label">Recent records displayed</p><div id="records-count" class="stat-value">—</div><p class="stat-foot">Recent records shown below, newest first.</p></article>
+    </section>
+
+    <section class="panel" aria-labelledby="filters-title">
+      <div class="panel-head"><h2 id="filters-title">Choose reporting period</h2></div>
+      <div class="filters">
+        <div class="control"><label for="period-preset">Quick range</label><select id="period-preset"><option value="today">Today</option><option value="7days">Last 7 days</option><option value="month" selected>This month</option><option value="12months">Last 12 months</option><option value="custom">Custom dates</option></select></div>
+        <div class="control"><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
+        <div class="control"><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
+        <div class="control"><label for="group-by">Histogram interval</label><select id="group-by"><option value="hour">Hour</option><option value="day" selected>Day</option><option value="week">Week</option><option value="month">Month</option></select></div>
+        <div class="control"><label for="metric">Display</label><select id="metric"><option value="clicks">Total clicks</option><option value="unique_devices">Unique browser IDs</option></select></div>
+      </div>
+      <div class="filter-actions"><button id="apply-filters" class="primary" type="button">Apply filters</button><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
+      <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="panel-head"><h2 id="chart-title">Continue Booking activity</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
+      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Histogram of Continue Booking clicks"></canvas><div id="chart-empty" class="empty" hidden>No clicks were recorded in this date range.</div></div>
+      <p id="chart-note" class="chart-note">Unique browser counts are deduplicated within each histogram interval. A browser may appear in more than one interval, so the bars should not be added to calculate the unique total for the whole selected range.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="records-title">
+      <div class="panel-head"><h2 id="records-title">Recent click records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date (IST)</th><th>Time (IST)</th><th>Anonymous browser ID</th></tr></thead>
+          <tbody id="records-body"><tr><td colspan="3" class="empty">No records loaded.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="status-line">The displayed identifier is a shortened, one-way HMAC. The original browser UUID is not stored in D1.</p>
+    </section>
+    <p class="security-foot">Private KidsGastro analytics · Session automatically locks after 10 minutes of inactivity.</p>
+  </main>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* Replace this URL after deploying the dedicated analytics Worker. */
+    const API_BASE = "https://REPLACE-WITH-YOUR-ANALYTICS-WORKER.workers.dev";
+    const TOKEN_KEY = "kg_private_analytics_session";
+    const IDLE_MS = 10 * 60 * 1000;
+    const IST_OFFSET_MS = 330 * 60 * 1000;
+    const $ = id => document.getElementById(id);
+    const loginScreen = $("login-screen");
+    const dashboardScreen = $("dashboard-screen");
+    const loginForm = $("login-form");
+    const loginMessage = $("login-message");
+    const loginButton = $("login-button");
+    const canvas = $("click-chart");
+    const ctx = canvas.getContext("2d");
+
+    let token = "";
+    let lastActivity = 0;
+    let lastServerTouch = 0;
+    let idleTimer = null;
+    let currentEvents = [];
+    let currentSeries = [];
+    let currentSummary = null;
+    let lastChartTitle = "Continue Booking activity";
+
+    function apiConfigured() {
+      return API_BASE.startsWith("https://") && !API_BASE.includes("REPLACE-WITH-YOUR-ANALYTICS-WORKER");
+    }
+
+    function todayIstString(date = new Date()) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(date);
+      const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return `${value.year}-${value.month}-${value.day}`;
+    }
+
+    function shiftDate(isoDate, days) {
+      const [year, month, day] = isoDate.split("-").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day + days));
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+    }
+
+    function setPreset(value) {
+      const today = todayIstString();
+      const [year, month] = today.split("-").map(Number);
+      let from = today;
+      let to = today;
+      if (value === "7days") {
+        from = shiftDate(today, -6);
+        $("group-by").value = "day";
+      } else if (value === "month") {
+        from = `${year}-${String(month).padStart(2, "0")}-01`;
+        $("group-by").value = "day";
+      } else if (value === "12months") {
+        const start = new Date(Date.UTC(year, month - 12, 1));
+        from = `${start.getUTCFullYear()}-${String(start.getUTCMonth() + 1).padStart(2, "0")}-01`;
+        $("group-by").value = "month";
+      } else if (value === "today") {
+        $("group-by").value = "hour";
+      }
+      $("date-from").value = from;
+      $("date-to").value = to;
+    }
+
+    function dateRangeMs() {
+      const fromText = $("date-from").value;
+      const toText = $("date-to").value;
+      if (!fromText || !toText || fromText > toText) throw new Error("Choose a valid date range.");
+      const from = Date.parse(`${fromText}T00:00:00+05:30`);
+      const to = Date.parse(`${shiftDate(toText, 1)}T00:00:00+05:30`);
+      if (!Number.isFinite(from) || !Number.isFinite(to) || to - from > 5 * 366 * 24 * 60 * 60 * 1000) {
+        throw new Error("Choose a valid date range of five years or less.");
+      }
+      return { from, to, fromText, toText };
+    }
+
+    async function api(path, options = {}) {
+      if (!apiConfigured()) throw new Error("Set the analytics Worker URL in this page and script-shared.js before deployment.");
+      const headers = new Headers(options.headers || {});
+      if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+      if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(`${API_BASE.replace(/\/$/, "")}${path}`, {
+        ...options, headers, mode: "cors", credentials: "omit", cache: "no-store"
+      });
+      let payload = {};
+      try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
+      if (response.status === 401 && token) {
+        lockDashboard("Your 10-minute inactivity session has expired. Sign in again.");
+        throw new Error("Session expired.");
+      }
+      if (!response.ok) throw new Error(payload.error || `Analytics request failed (${response.status}).`);
+      return payload;
+    }
+
+    function startIdleTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => lockDashboard("Dashboard locked after 10 minutes of inactivity."), IDLE_MS);
+    }
+
+    async function registerActivity() {
+      if (!token) return;
+      const now = Date.now();
+      if (now - lastActivity >= IDLE_MS) {
+        lockDashboard("Dashboard locked after 10 minutes of inactivity.");
+        return;
+      }
+      lastActivity = now;
+      startIdleTimer();
+      if (now - lastServerTouch > 60_000) {
+        lastServerTouch = now;
+        try { await api("/api/v1/touch", { method: "POST", body: "{}" }); }
+        catch (_) { /* A failed touch is handled by the next protected request or timeout. */ }
+      }
+    }
+
+    function eraseDashboardData() {
+      ["total-clicks", "unique-devices", "records-count"].forEach(id => $(id).textContent = "—");
+      $("records-body").replaceChildren();
+      currentEvents = [];
+      currentSeries = [];
+      currentSummary = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      $("chart-empty").hidden = true;
+      $("dashboard-status").textContent = "";
+    }
+
+    function showLogin(message = "") {
+      loginScreen.hidden = false;
+      dashboardScreen.hidden = true;
+      loginMessage.textContent = message;
+    }
+
+    function lockDashboard(message = "Dashboard locked.") {
+      clearTimeout(idleTimer);
+      token = "";
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* Private mode may block storage. */ }
+      eraseDashboardData();
+      if ($( "analytics-password")) $("analytics-password").value = "";
+      showLogin(message);
+    }
+
+    function showDashboard() {
+      loginScreen.hidden = true;
+      dashboardScreen.hidden = false;
+      lastActivity = Date.now();
+      lastServerTouch = 0;
+      startIdleTimer();
+    }
+
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (loginButton.disabled) return;
+      loginMessage.textContent = "";
+      if (!apiConfigured()) {
+        loginMessage.textContent = "The analytics Worker URL has not been configured yet.";
+        return;
+      }
+      loginButton.disabled = true;
+      loginButton.textContent = "Verifying…";
+      try {
+        const payload = await api("/api/v1/login", {
+          method: "POST",
+          body: JSON.stringify({ username: $("analytics-username").value.trim(), password: $("analytics-password").value })
+        });
+        token = payload.token;
+        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* The current tab can still use its in-memory session. */ }
+        $("analytics-password").value = "";
+        showDashboard();
+        await loadDashboard();
+      } catch (error) {
+        loginMessage.textContent = error.message || "Unable to sign in.";
+        token = "";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Unlock analytics";
+      }
+    });
+
+    async function fetchJson(path) {
+      return api(path, { method: "GET" });
+    }
+
+    function istParts(iso) {
+      const date = new Date(iso);
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+      }).formatToParts(date);
+      return Object.fromEntries(parts.map(part => [part.type, part.value]));
+    }
+
+    function renderRecords(events) {
+      const body = $("records-body");
+      body.replaceChildren();
+      if (!events.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.className = "empty";
+        cell.textContent = "No clicks recorded in this date range.";
+        row.append(cell);
+        body.append(row);
+        return;
+      }
+      for (const event of events) {
+        const parts = istParts(event.clicked_at);
+        const row = document.createElement("tr");
+        for (const value of [`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        body.append(row);
+      }
+    }
+
+    function formatBucket(bucket, groupBy) {
+      if (groupBy === "hour") return bucket.slice(11, 16) + " · " + bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
+      if (groupBy === "day") return bucket.slice(8, 10) + "/" + bucket.slice(5, 7);
+      if (groupBy === "month") return bucket.slice(5, 7) + "/" + bucket.slice(0, 4);
+      return bucket;
+    }
+
+    function drawChart(series, groupBy, metric, titleText) {
+      const widthCss = Math.max(320, canvas.clientWidth || 900);
+      const heightCss = window.matchMedia("(max-width: 600px)").matches ? 290 : 330;
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+      canvas.width = Math.round(widthCss * dpr);
+      canvas.height = Math.round(heightCss * dpr);
+      canvas.style.height = `${heightCss}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, widthCss, heightCss);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, widthCss, heightCss);
+
+      const valueKey = metric === "clicks" ? "clicks" : "unique_devices";
+      const values = series.map(item => Number(item[valueKey] || 0));
+      const maxValue = Math.max(1, ...values);
+      const niceMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
+      const left = 48, right = 18, top = 34, bottom = 64;
+      const plotWidth = widthCss - left - right;
+      const plotHeight = heightCss - top - bottom;
+      const barStep = series.length ? plotWidth / series.length : plotWidth;
+      const barWidth = Math.max(2, Math.min(34, barStep * .64));
+
+      ctx.fillStyle = "#18384d";
+      ctx.font = "600 12px Arial";
+      ctx.textAlign = "left";
+      ctx.fillText(titleText, left, 18);
+      ctx.strokeStyle = "#e6edf3";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#64798b";
+      ctx.font = "11px Arial";
+      ctx.textAlign = "right";
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const value = niceMax * tick / 4;
+        const y = top + plotHeight - plotHeight * tick / 4;
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(widthCss - right, y); ctx.stroke();
+        ctx.fillText(String(Math.round(value)), left - 9, y + 4);
+      }
+
+      series.forEach((item, index) => {
+        const value = Number(item[valueKey] || 0);
+        const height = value / niceMax * plotHeight;
+        const x = left + index * barStep + (barStep - barWidth) / 2;
+        const y = top + plotHeight - height;
+        ctx.fillStyle = "#005EB8";
+        if (height > 0) ctx.fillRect(x, y, barWidth, height);
+        if (series.length <= 16 && value > 0) {
+          ctx.fillStyle = "#18384d";
+          ctx.font = "10px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(String(value), x + barWidth / 2, Math.max(top + 11, y - 5));
+        }
+        const shouldLabel = series.length <= 12 || index % Math.ceil(series.length / 12) === 0 || index === series.length - 1;
+        if (shouldLabel) {
+          const label = formatBucket(item.bucket, groupBy);
+          ctx.save();
+          ctx.translate(x + barWidth / 2, top + plotHeight + 15);
+          ctx.rotate(series.length > 10 ? -Math.PI / 4 : 0);
+          ctx.fillStyle = "#607487";
+          ctx.font = "10px Arial";
+          ctx.textAlign = series.length > 10 ? "right" : "center";
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }
+      });
+      if (!series.length) {
+        ctx.fillStyle = "#718293";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("No click records for this period", widthCss / 2, top + plotHeight / 2);
+      }
+    }
+
+    async function loadDashboard() {
+      if (!token) return;
+      const status = $("dashboard-status");
+      status.textContent = "Loading click records…";
+      try {
+        const range = dateRangeMs();
+        const groupBy = $("group-by").value;
+        const metric = $("metric").value;
+        const params = new URLSearchParams({ from: String(range.from), to: String(range.to), group_by: groupBy });
+        const [summary, records] = await Promise.all([
+          fetchJson(`/api/v1/summary?${params.toString()}`),
+          fetchJson(`/api/v1/events?${params.toString()}&limit=1000`)
+        ]);
+        if (!token) return;
+        currentSummary = summary;
+        currentSeries = summary.series || [];
+        currentEvents = records.events || [];
+        $("total-clicks").textContent = Number(summary.total_clicks || 0).toLocaleString("en-IN");
+        $("unique-devices").textContent = Number(summary.unique_devices || 0).toLocaleString("en-IN");
+        $("records-count").textContent = currentEvents.length.toLocaleString("en-IN");
+        renderRecords(currentEvents);
+        const metricTitle = metric === "clicks" ? "Continue Booking clicks" : "Unique browser IDs per interval";
+        lastChartTitle = metricTitle;
+        $("chart-title").textContent = metric === "clicks" ? "Continue Booking clicks" : "Unique browser IDs by interval";
+        $("chart-subtitle").textContent = `${range.fromText} to ${range.toText} · IST`;
+        $("chart-empty").hidden = currentSeries.length > 0;
+        drawChart(currentSeries, groupBy, metric, metricTitle);
+        status.textContent = `Showing ${currentEvents.length} recent records (maximum 1,000) for the selected range. All totals include the full selected range.`;
+      } catch (error) {
+        if (token) status.textContent = error.message || "Unable to load analytics.";
+      }
+    }
+
+    function downloadJpeg() {
+      if (!currentSummary) return;
+      const link = document.createElement("a");
+      const from = $("date-from").value;
+      const to = $("date-to").value;
+      const metric = $("metric").value;
+      link.download = `kidsgastro-${metric}-${from}-to-${to}.jpg`;
+      try {
+        link.href = canvas.toDataURL("image/jpeg", .94);
+        link.click();
+      } catch (_) {
+        $("dashboard-status").textContent = "This browser could not export the chart. Try another browser or take a screenshot.";
+      }
+    }
+
+    function downloadCsv() {
+      if (!currentEvents.length) {
+        $("dashboard-status").textContent = "There are no click records to export for this date range.";
+        return;
+      }
+      const rows = [["Clicked date (IST)", "Clicked time (IST)", "Anonymous browser ID", "Clicked at (UTC)"]];
+      for (const event of currentEvents) {
+        const parts = istParts(event.clicked_at);
+        rows.push([`${parts.day}/${parts.month}/${parts.year}`, `${parts.hour}:${parts.minute}:${parts.second}`, event.browser_id, event.clicked_at]);
+      }
+      const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `kidsgastro-booking-clicks-${$("date-from").value}-to-${$("date-to").value}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("period-preset").addEventListener("change", event => {
+      if (event.target.value !== "custom") setPreset(event.target.value);
+      else { $("date-from").focus(); }
+    });
+    ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { $("period-preset").value = "custom"; }));
+    $("apply-filters").addEventListener("click", loadDashboard);
+    $("refresh-button").addEventListener("click", async () => { await registerActivity(); await loadDashboard(); });
+    $("download-jpeg").addEventListener("click", downloadJpeg);
+    $("download-csv").addEventListener("click", downloadCsv);
+    $("logout-button").addEventListener("click", async () => {
+      try { if (token) await api("/api/v1/logout", { method: "POST", body: "{}" }); } catch (_) { /* Lock locally regardless. */ }
+      lockDashboard("You have securely locked the analytics dashboard.");
+    });
+    ["group-by", "metric"].forEach(id => $(id).addEventListener("change", loadDashboard));
+
+    ["pointerdown", "keydown", "scroll"].forEach(type => {
+      document.addEventListener(type, () => { registerActivity(); }, { passive: true });
+    });
+
+    window.addEventListener("resize", () => {
+      if (token && currentSummary) drawChart(currentSeries, $("group-by").value, $("metric").value, lastChartTitle);
+    });
+
+    async function restoreSession() {
+      try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
+      if (!token) return;
+      showDashboard();
+      await loadDashboard();
+      if (!token) return;
+    }
+
+    setPreset("month");
+    if (!apiConfigured()) {
+      loginMessage.textContent = "Setup required: deploy the analytics Worker, then replace its URL in this page and script-shared.js.";
+    }
+    restoreSession();
+  })();
+  </script>
+</body>
+</html>

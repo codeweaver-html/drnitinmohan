@@ -166,6 +166,25 @@ permalink: /admin/
       text-decoration:none;
     }
     .admin-home:hover { text-decoration:underline; text-underline-offset:3px; }
+    .analytics-link-wrap { margin:14px 0 0; }
+    .analytics-link {
+      display:flex;
+      min-height:46px;
+      align-items:center;
+      justify-content:center;
+      gap:9px;
+      padding:10px 16px;
+      border:1px solid var(--kg-admin-blue);
+      border-radius:9px;
+      background:#fff;
+      color:var(--kg-admin-blue);
+      font-size:.84rem;
+      font-weight:700;
+      text-decoration:none;
+      transition:background .18s,color .18s,transform .18s;
+    }
+    .analytics-link:hover { background:#edf5fc; transform:translateY(-1px); }
+    .analytics-link:focus-visible { outline:3px solid rgba(7,89,168,.2); outline-offset:3px; }
     @keyframes kg-shake {
       0%,100% { transform:translateX(0); }
       25% { transform:translateX(-4px); }
@@ -212,6 +231,7 @@ permalink: /admin/
       </div>
       
     </section>
+    <p class="analytics-link-wrap"><a class="analytics-link" href="/analytics/">Open appointment analytics <span aria-hidden="true">→</span></a></p>
     <p class="admin-home-wrap"><a class="admin-home" href="/">← Return to KidsGastro website</a></p>
   </main>
   <script>
