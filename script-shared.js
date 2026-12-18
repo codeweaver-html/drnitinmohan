@@ -793,7 +793,7 @@ const SITE_CONFIG = {
         loadingWindow.setTimeout(() => {
           try { loadingWindow.location.replace(destination.href); }
           catch (_) { loadingWindow.location.href = destination.href; }
-        }, 800);
+        }, 2200);
         /* Prevent the destination site from being able to navigate the opener. */
         try { loadingWindow.opener = null; } catch (_) {}
       } catch (_) {
