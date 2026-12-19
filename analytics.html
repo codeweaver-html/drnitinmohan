@@ -12,248 +12,197 @@ permalink: /analytics/
   <meta name="theme-color" content="#005EB8">
   <title>KidsGastro Admin | Analytics</title>
   <style>
-    :root {
-      color-scheme: light;
-      --blue: #005EB8;
-      --blue-dark: #004A96;
-      --ink: #18384d;
-      --muted: #607487;
-      --page: #f4f8fc;
-      --line: #dce7f0;
-      --white: #fff;
-      --red: #b42318;
-      --green: #16834a;
-      font-family: Poppins, Arial, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    [hidden] { display: none; }
-    body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); }
-    button, input, select { font: inherit; }
-    button { cursor: pointer; }
-    .page { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 52px; }
-    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 22px; }
-    .login-wrap[hidden] { display: none; }
-    .login-stack { width: min(100%, 430px); }
-    .portal-nav { display: grid; gap: 10px; margin-top: 14px; }
-    .portal-link {
-      display: flex;
-      width: 100%;
-      min-height: 46px;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-      padding: 10px 16px;
-      border: 1px solid var(--blue);
-      border-radius: 9px;
-      background: #fff;
-      color: var(--blue);
-      font: inherit;
-      font-size: .84rem;
-      font-weight: 700;
-      text-align: center;
-      text-decoration: none;
-      transition: background .18s, transform .18s;
-    }
-    .portal-link:hover { background: #edf5fc; transform: translateY(-1px); }
-    .portal-link:focus-visible { outline: 3px solid rgba(0,94,184,.2); outline-offset: 3px; }
-    .portal-link--compact { display: inline-flex; width: auto; min-height: 43px; padding: 10px 14px; font-size: .8rem; }
-    .login-card { width: 100%; padding: 30px; border: 1px solid var(--line); border-radius: 19px; background: var(--white); box-shadow: 0 18px 48px rgba(9,52,91,.09); }
-    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
-    .brand img { width: 48px; height: 48px; object-fit: contain; }
-    .brand-name { display: block; font-weight: 800; color: #000; }
-    .brand-sub { display: block; margin-top: 2px; color: var(--blue); font-size: .68rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-    h1, h2, p { margin-top: 0; }
-    h1 { margin-bottom: 9px; color: var(--blue-dark); font-size: clamp(1.65rem,4vw,2.15rem); line-height: 1.15; letter-spacing: -.04em; }
-    .field { display: grid; gap: 7px; margin-top: 15px; }
-    .field label { font-size: .8rem; font-weight: 700; color: #294860; }
-    .field input, .control select, .control input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #cfdae5; border-radius: 9px; background: #fff; color: var(--ink); }
-    .field input:focus, .control select:focus, .control input:focus { outline: 3px solid rgba(0,94,184,.13); border-color: var(--blue); }
-    .password-input-wrap { position: relative; width: 100%; }
-    #analytics-password { padding-right: 48px; }
-    .password-visibility-toggle { position: absolute; top: 50%; right: 7px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; transform: translateY(-50%); border: 0; border-radius: 7px; background: transparent; color: var(--blue); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-    .password-visibility-toggle:hover { background: #edf5fc; }
-    .password-visibility-toggle:focus-visible { outline: 3px solid rgba(0,94,184,.22); outline-offset: 1px; }
-    .password-visibility-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-    .primary, .secondary { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; padding: 10px 16px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; }
-    .primary { background: var(--blue); color: #fff; }
-    .primary:hover { background: var(--blue-dark); }
-    .secondary { border-color: var(--line); background: #fff; color: var(--blue-dark); }
-    .login-submit { width: 100%; margin-top: 22px; }
-    .message { min-height: 1.4em; margin: 12px 0 0; color: var(--red); font-size: .8rem; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
-    .eyebrow { margin-bottom: 6px; color: var(--blue); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-    .topbar h1 { margin-bottom: 2px; color: #000; font-size: clamp(1.7rem,4vw,2.15rem); }
-    .topbar .admin-subtitle { margin: 0; color: var(--blue); font-size: 1rem; font-weight: 700; }
-    .top-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 12px; }
-    .analytics-tabs { display: flex; gap: 9px; margin: 0 0 16px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    .analytics-tab { flex: 1; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; background: #fff; color: var(--blue-dark); font-size: .86rem; font-weight: 800; }
-    .analytics-tab[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
-    .cards--traffic .chart-note { grid-column: 1 / -1; }
-    .chart-control-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 18px 24px; }
-    .series-selector-section { margin: 0 0 16px; }
-    .series-selector-heading { margin: 0 0 8px; color: #425d72; font-size: .74rem; font-weight: 800; }
-    .series-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: 13px; }
-    .series-card { display: flex; min-width: 0; min-height: 112px; flex-direction: column; justify-content: space-between; gap: 13px; padding: 15px 16px; color: #fff; cursor: pointer; transition: opacity .16s, filter .16s; }
-    .series-card[hidden] { display: none; }
-    .series-card--booking-total { background: #005EB8; }
-    .series-card--booking-unique { background: #B45309; }
-    .series-card--visit-total { background: #15803D; }
-    .series-card--visit-unique { background: #7C3AED; }
-    .series-card-top { display: flex; min-width: 0; align-items: flex-start; gap: 8px; }
-    .series-card input[type="checkbox"] { width: 18px; height: 18px; flex: 0 0 18px; margin: 1px 0 0; accent-color: #fff; cursor: pointer; }
-    .series-card-label { min-width: 0; font-size: .77rem; font-weight: 750; line-height: 1.3; }
-    .series-card-value { display: block; overflow: hidden; font-size: clamp(1.55rem, 3.2vw, 2.15rem); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
-    .series-card:not(.is-selected) { opacity: .58; filter: saturate(.48); }
-    .series-card.is-unavailable { opacity: .42; cursor: not-allowed; filter: saturate(.45); }
-    .series-card:focus-within { outline: 3px solid rgba(0,94,184,.28); outline-offset: -3px; }
-    #chart-legend { display: none; }
-    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 8px; color: var(--muted); font-size: .76rem; }
-    .legend-swatch { width: 20px; height: 4px; border-radius: 2px; }
-    .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 16px; }
-    .cards[hidden] { display: none; }
-    .cards--traffic { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 8px 24px rgba(9,52,91,.045); }
-    .stat-card { padding: 19px; border-left: 4px solid var(--metric-accent, var(--line)); background: linear-gradient(135deg, #fff 0%, var(--metric-tint, #fff) 100%); }
-    .stat-card--booking-total { --metric-accent: #005EB8; --metric-tint: #eff6ff; }
-    .stat-card--booking-unique { --metric-accent: #B45309; --metric-tint: #fff7ed; }
-    .stat-card--visit-total { --metric-accent: #15803D; --metric-tint: #f0fdf4; }
-    .stat-card--visit-unique { --metric-accent: #7C3AED; --metric-tint: #f5f3ff; }
-    .stat-card .stat-label { color: var(--metric-accent, var(--muted)); }
-    .stat-card .stat-value { color: var(--metric-accent, var(--blue-dark)); }
-    .metric-refresh, .panel-refresh { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--blue-dark); font-size: .68rem; font-weight: 700; }
-    .panel-refresh { margin: 0 0 0 8px; vertical-align: middle; }
-    .refresh-spinner { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border: 2px solid rgba(0,94,184,.22); border-top-color: var(--blue); border-radius: 50%; animation: kg-analytics-spin .72s linear infinite; }
-    .metric-refresh[hidden], .panel-refresh[hidden] { display: none; }
-    .refresh-actions { display: inline-flex; align-items: center; gap: 7px; }
-    .refresh-current-button { min-height: 43px; padding: 10px 15px; }
-    .refresh-both-button { min-height: 35px; padding: 7px 10px; font-size: .72rem; }
-    .refresh-spinner--button { display: none; width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: currentColor; border-radius: 50%; animation: kg-analytics-spin .72s linear infinite; }
-    #refresh-current-button.is-refreshing .refresh-spinner--button,
-    #refresh-both-button.is-refreshing .refresh-spinner--button { display: inline-block; }
-    #refresh-both-button .refresh-spinner--button { border-color: rgba(0,74,150,.2); border-top-color: currentColor; }
-    .refresh-current-button.is-refreshing,
-    .refresh-both-button.is-refreshing { gap: 8px; }
-    .refresh-current-button:disabled,
-    .refresh-both-button:disabled { cursor: progress; opacity: .82; }
-    .stat-value.is-refreshing { animation: kg-analytics-value-pulse 1.15s ease-in-out infinite; }
-    .is-refreshing-surface { box-shadow: 0 0 0 2px rgba(0,94,184,.12), 0 8px 24px rgba(9,52,91,.045); }
-    @keyframes kg-analytics-spin { to { transform: rotate(360deg); } }
-    @keyframes kg-analytics-value-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .48; } }
-    .stat-label { margin-bottom: 8px; color: var(--muted); font-size: .76rem; font-weight: 700; }
-    .stat-value { color: var(--blue-dark); font-size: clamp(1.8rem,4vw,2.4rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .stat-foot { margin-top: 7px; color: var(--muted); font-size: .68rem; }
-    .panel { padding: 20px; margin-top: 15px; }
-    .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-    .panel h2 { margin-bottom: 0; color: var(--blue-dark); font-size: 1.05rem; }
-    .filters { display: grid; grid-template-columns: repeat(4,minmax(130px,1fr)); gap: 11px; align-items: end; }
-    .lifetime-toggle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; margin: 0 0 14px; padding: 11px 13px; border: 1px solid #cbdceb; border-radius: 10px; background: #f7fbff; }
-    .lifetime-toggle-label { display: inline-flex; align-items: center; gap: 9px; color: #18384d; font-size: .82rem; font-weight: 800; cursor: pointer; }
-    .lifetime-toggle-label input { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
-    .lifetime-toggle-note { color: var(--muted); font-size: .7rem; line-height: 1.45; }
-    .control.is-disabled { opacity: .55; }
-    .control :disabled { cursor: not-allowed; background: #f2f5f8; color: #758696; }
-    .control { display: grid; gap: 6px; }
-    .control label { color: #425d72; font-size: .72rem; font-weight: 700; }
-    .control select, .control input { min-height: 41px; font-size: .82rem; }
-    .chart-wrap { position: relative; width: 100%; min-height: 300px; }
-    #click-chart { display: block; width: 100%; height: 360px; }
-    .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #f7fafd; }
-    .chart-mode { min-height: 34px; padding: 7px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--blue-dark); font-size: .75rem; font-weight: 750; white-space: nowrap; }
-    .chart-mode:hover { background: #edf4fa; }
-    .chart-mode[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
-    .chart-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; color: var(--muted); font-size: .76rem; }
-    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
-    .legend-swatch { width: 18px; height: 3px; border-radius: 2px; }
-    .chart-actions { display: flex; justify-content: flex-end; margin-top: 13px; }
-    .chart-note { margin: 8px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
-    .table-wrap { width: 100%; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 520px; }
-    th, td { padding: 11px 12px; border-bottom: 1px solid #edf1f5; text-align: left; font-size: .78rem; white-space: nowrap; }
-    th { color: #425d72; background: #f7fafd; font-size: .7rem; letter-spacing: .03em; }
-    td { color: var(--ink); font-variant-numeric: tabular-nums; }
-    .empty { padding: 30px 12px; color: var(--muted); text-align: center; font-size: .82rem; }
-    .status-line { min-height: 1.4em; margin: 11px 0 0; color: var(--muted); font-size: .72rem; }
-    .security-foot { margin: 20px 0 0; color: #718293; font-size: .7rem; text-align: center; }
-    @media (max-width: 850px) {
-      .filters { grid-template-columns: repeat(2,minmax(130px,1fr)); }
-      .series-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (max-width: 600px) {
-      .page { width: min(100% - 24px, 1180px); padding-top: 22px; }
-      .topbar { align-items: flex-start; flex-direction: column; }
-      .analytics-tabs { position: static; }
-      .analytics-tab { min-height: 42px; padding: 9px 10px; font-size: .8rem; }
-      .cards { grid-template-columns: 1fr; }
-      .stat-card { padding: 15px; }
-      .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      .login-card { padding: 23px; }
-      .panel { padding: 14px; }
-      #click-chart { height: 310px; }
-    }
+:root {
+  color-scheme: light;
+  --blue: #005EB8;
+  --blue-dark: #004A96;
+  --blue-soft: #EAF3FB;
+  --ink: #18384d;
+  --muted: #607487;
+  --page: #F3F7FB;
+  --line: #DCE6EF;
+  --white: #FFFFFF;
+  --red: #A62A22;
+  --green: #16834A;
+  --shadow: 0 8px 24px rgba(17, 55, 86, .055);
+  font-family: Poppins, Inter, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
 
-    #show-more[hidden] { display:none; }
-    .action-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px 13px; }
-    .action-caption { color:var(--muted); font-size:.7rem; line-height:1.45; }
-    .button-with-note { display:inline-grid; justify-items:center; align-content:start; gap:4px; min-width:118px; }
-    .cost-warning { margin:0; color:#a3261d; font-size:.62rem; font-weight:650; line-height:1.3; max-width:170px; text-align:center; }
-    .maintenance-details { margin-top:11px; }
-    .maintenance-details summary { color:#52697b; cursor:pointer; font-size:.74rem; font-weight:750; }
-    .maintenance-intro { margin:9px 0 0; color:#52697b; font-size:.73rem; line-height:1.45; }
-    .maintenance-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px 18px; margin-top:10px; }
-    .maintenance-option { display:grid; justify-items:start; align-content:start; gap:5px; min-width:0; }
-    .maintenance-button { min-height:36px; padding:7px 12px; font-size:.73rem; }
-    .maintenance-note { margin:0; color:#607487; font-size:.66rem; line-height:1.4; max-width:320px; }
-    .maintenance-warning { text-align:left; max-width:320px; }
-    .privacy-details { margin-top:12px; padding-top:10px; border-top:1px solid #edf1f5; }
-    .privacy-details summary { width:fit-content; color:#607487; cursor:pointer; font-size:.7rem; font-weight:700; }
-    .privacy-details > p { margin:8px 0; }
-    .local-note { margin:12px 0 0; padding:9px 11px; border-radius:9px; background:#f1f7fc; color:#38566d; font-size:.68rem; line-height:1.4; }
-    .auto-interval-note { margin:10px 0 0; color:var(--muted); font-size:.72rem; }
-    .diagnostic-copy-status { color:var(--green); font-size:.7rem; }
-    .series-card:nth-child(2) { border-right:0; }
-    .series-card:nth-child(3), .series-card:nth-child(4) { border-top:1px solid rgba(255,255,255,.16); }
-    .series-card:nth-child(4) { border-right:0; }
-    @media (max-width:850px) { .series-card:nth-child(odd) { border-right:1px solid rgba(255,255,255,.16); } }
-    @media (max-width:600px) { .action-row { align-items:flex-start; } .top-actions { width:100%; justify-content:flex-start; align-items:flex-start; } .button-with-note { justify-items:start; } .cost-warning { text-align:left; } }
-
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; } }
-  
-    .control[hidden] { display: none; }
-    .filters { grid-template-columns: repeat(3, minmax(130px, 1fr)); }
-    .series-card { position: relative; user-select: none; }
-    .series-card input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .series-card .series-card-label::before { content: "○ "; font-weight: 800; }
-    .series-card.is-selected .series-card-label::before { content: "✓ "; }
-    .conversion-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 14px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-    .conversion-line strong { color: var(--blue-dark); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-    .conversion-line span { color: var(--muted); font-size: .74rem; }
-    .sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; color: var(--muted); font-size: .74rem; }
-    .linkbtn { padding: 2px 0; border: 0; background: none; color: var(--blue); font-size: .74rem; font-weight: 700; text-decoration: underline; }
-    .linkbtn:hover { color: var(--blue-dark); }
-    .records-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-bottom: 14px; }
-    .records-controls .control { min-width: 190px; }
-    .inline-check { display: inline-flex; align-items: center; gap: 8px; min-height: 41px; font-size: .8rem; font-weight: 700; color: #294860; cursor: pointer; }
-    .inline-check input { width: 17px; height: 17px; accent-color: var(--blue); }
-    .advanced-controls { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1f5; }
-    .advanced-controls summary { width: fit-content; color: var(--blue); font-size: .74rem; font-weight: 800; cursor: pointer; }
-    .advanced-controls .control { width: min(100%, 260px); margin-top: 10px; }
-    .records-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; color: var(--muted); font-size: .74rem; }
-    .row-action { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--blue-dark); font-size: .68rem; font-weight: 700; }
-    .row-action:hover { background: #edf5fc; }
-    #click-chart { cursor: crosshair; touch-action: pan-y; }
-    .chart-interaction-hint { margin: 4px 0 0; color: var(--muted); font-size: .68rem; }
-    .coverage-indicator { display:flex; align-items:flex-start; gap:10px; margin:10px 0 2px; padding:10px 12px; border:1px solid #cfe8d6; border-radius:10px; background:#f1faf3; color:#185c32; }
-    .coverage-indicator[data-state="warning"] { border-color:#f1d7a5; background:#fff9ed; color:#81520c; }
-    .coverage-indicator[data-state="checking"] { border-color:#c9def2; background:#f2f8fe; color:#174f80; }
-    .coverage-indicator[data-state="empty"] { border-color:var(--line); background:#f8fafc; color:var(--muted); }
-    .coverage-indicator-dot { width:9px; height:9px; flex:0 0 9px; margin-top:4px; border-radius:50%; background:#16834a; }
-    .coverage-indicator[data-state="warning"] .coverage-indicator-dot { background:#c27a12; }
-    .coverage-indicator[data-state="checking"] .coverage-indicator-dot { background:#2476b9; animation:kg-analytics-value-pulse 1.15s ease-in-out infinite; }
-    .coverage-indicator[data-state="empty"] .coverage-indicator-dot { background:#94a3b8; }
-    .coverage-indicator-copy { display:grid; gap:2px; min-width:0; }
-    .coverage-indicator-title { font-size:.78rem; font-weight:800; line-height:1.35; }
-    .coverage-indicator-detail { font-size:.7rem; line-height:1.45; overflow-wrap:anywhere; }
-    @media (max-width: 850px) { .filters { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
+html { background: var(--page); }
+body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid rgba(0, 94, 184, .2);
+  outline-offset: 2px;
+}
+.page { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 30px 0 48px; }
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-wrap[hidden] { display: none; }
+.login-stack { width: min(100%, 430px); }
+.login-card { width: 100%; padding: 32px; border: 1px solid var(--line); border-radius: 20px; background: var(--white); box-shadow: 0 18px 48px rgba(9, 52, 91, .09); }
+.brand { display: flex; align-items: center; gap: 13px; margin-bottom: 26px; }
+.brand img { width: 50px; height: 50px; object-fit: contain; }
+.brand-name { display: block; color: #102E43; font-weight: 800; letter-spacing: -.02em; }
+.brand-sub { display: block; margin-top: 3px; color: var(--blue); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 2.2rem); line-height: 1.12; letter-spacing: -.045em; }
+.field { display: grid; gap: 7px; margin-top: 16px; }
+.field label { color: #294860; font-size: .8rem; font-weight: 750; }
+.field input, .control select, .control input { width: 100%; min-height: 45px; padding: 10px 13px; border: 1px solid #CBD8E4; border-radius: 10px; background: #fff; color: var(--ink); font-size: .84rem; transition: border-color .16s, box-shadow .16s; }
+.field input:focus, .control select:focus, .control input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px rgba(0, 94, 184, .11); }
+.password-input-wrap { position: relative; width: 100%; }
+#analytics-password { padding-right: 48px; }
+.password-visibility-toggle { position: absolute; top: 50%; right: 7px; display: grid; width: 34px; height: 34px; place-items: center; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: var(--blue); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.password-visibility-toggle:hover { background: var(--blue-soft); }
+.password-visibility-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.primary, .secondary { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; font-size: .82rem; font-weight: 750; line-height: 1.15; text-decoration: none; white-space: nowrap; transition: background .16s, border-color .16s, box-shadow .16s, transform .16s; }
+.primary { background: var(--blue); color: #fff; box-shadow: 0 3px 8px rgba(0, 94, 184, .13); }
+.primary:hover { background: var(--blue-dark); box-shadow: 0 5px 13px rgba(0, 74, 150, .18); transform: translateY(-1px); }
+.secondary { border-color: #CBD9E6; background: #fff; color: var(--blue-dark); }
+.secondary:hover { border-color: #9EBBD4; background: #F5F9FD; }
+.primary:disabled, .secondary:disabled { cursor: progress; opacity: .72; transform: none; }
+.login-submit { width: 100%; margin-top: 22px; }
+.message { min-height: 1.4em; margin: 12px 0 0; color: var(--red); font-size: .8rem; }
+.portal-nav { display: grid; gap: 10px; margin-top: 14px; }
+.portal-link { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: 1px solid #B8CEE1; border-radius: 10px; background: #fff; color: var(--blue); font-size: .8rem; font-weight: 750; text-align: center; text-decoration: none; transition: background .16s, border-color .16s; }
+.portal-link:hover { border-color: #8DB1D0; background: var(--blue-soft); }
+.portal-link--compact { min-height: 43px; padding: 10px 14px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: var(--shadow); }
+.admin-heading { min-width: 160px; }
+.eyebrow { margin-bottom: 5px; color: var(--blue); font-size: .68rem; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+.topbar h1 { margin: 0 0 3px; color: #102E43; font-size: clamp(1.45rem, 3.4vw, 1.95rem); }
+.topbar .admin-subtitle { margin: 0; color: var(--blue); font-size: .94rem; font-weight: 750; }
+.top-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 10px; }
+.button-with-note { display: inline-grid; justify-items: center; align-content: start; gap: 5px; min-width: 150px; }
+.refresh-current-button { min-height: 43px; padding: 10px 17px; }
+.cost-warning { max-width: 190px; margin: 0; color: #A3261D; font-size: .64rem; font-weight: 650; line-height: 1.35; text-align: center; }
+.refresh-spinner { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border: 2px solid rgba(0, 94, 184, .2); border-top-color: var(--blue); border-radius: 50%; animation: kg-analytics-spin .72s linear infinite; }
+.refresh-spinner--button { display: none; width: 14px; height: 14px; flex: 0 0 14px; border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+#refresh-button.is-refreshing .refresh-spinner--button { display: inline-block; }
+#refresh-button.is-refreshing { gap: 8px; }
+@keyframes kg-analytics-spin { to { transform: rotate(360deg); } }
+.panel { margin-top: 16px; padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: var(--shadow); }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+.panel h2 { margin: 0; color: #143B59; font-size: 1.05rem; font-weight: 800; letter-spacing: -.015em; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 13px; align-items: end; }
+.control { display: grid; gap: 7px; min-width: 0; }
+.control label { color: #526B7E; font-size: .72rem; font-weight: 800; }
+.control select, .control input { min-height: 44px; font-size: .82rem; }
+.control[hidden] { display: none; }
+.sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin: 13px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.45; }
+.coverage-indicator { display: flex; align-items: flex-start; gap: 10px; margin: 13px 0 2px; padding: 12px 14px; border: 1px solid #CDE7D4; border-radius: 12px; background: #F2FAF4; color: #185C32; }
+.coverage-indicator[data-state="warning"] { border-color: #EED9AE; background: #FFFAF0; color: #81520C; }
+.coverage-indicator[data-state="checking"] { border-color: #C9DEF2; background: #F2F8FE; color: #174F80; }
+.coverage-indicator[data-state="empty"] { border-color: var(--line); background: #F7F9FB; color: var(--muted); }
+.coverage-indicator-dot { width: 9px; height: 9px; flex: 0 0 9px; margin-top: 4px; border-radius: 50%; background: #16834A; }
+.coverage-indicator[data-state="warning"] .coverage-indicator-dot { background: #C27A12; }
+.coverage-indicator[data-state="checking"] .coverage-indicator-dot { background: #2476B9; animation: kg-analytics-pulse 1.15s ease-in-out infinite; }
+.coverage-indicator[data-state="empty"] .coverage-indicator-dot { background: #94A3B8; }
+@keyframes kg-analytics-pulse { 50% { opacity: .42; } }
+.coverage-indicator-copy { display: grid; gap: 3px; min-width: 0; }
+.coverage-indicator-title { font-size: .79rem; font-weight: 800; line-height: 1.35; }
+.coverage-indicator-detail { font-size: .71rem; line-height: 1.45; overflow-wrap: anywhere; }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; margin-top: 9px; }
+.linkbtn { padding: 3px 0; border: 0; background: transparent; color: var(--blue); font-size: .73rem; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
+.linkbtn:hover { color: var(--blue-dark); }
+.diagnostic-copy-status { color: var(--green); font-size: .7rem; }
+.status-line { min-height: 1.35em; margin: 10px 0 0; color: var(--muted); font-size: .71rem; line-height: 1.45; }
+.maintenance-details { margin-top: 12px; padding-top: 11px; border-top: 1px solid #EDF1F5; }
+.maintenance-details summary, .privacy-details summary, .advanced-controls summary { width: fit-content; color: #496579; cursor: pointer; font-size: .74rem; font-weight: 800; }
+.maintenance-intro { margin: 9px 0 0; color: #52697B; font-size: .73rem; line-height: 1.45; }
+.maintenance-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 11px; }
+.maintenance-option { display: grid; justify-items: start; align-content: start; gap: 6px; min-width: 0; }
+.maintenance-button { min-height: 37px; padding: 8px 13px; font-size: .74rem; }
+.maintenance-warning { max-width: 320px; text-align: left; }
+.maintenance-note { max-width: 320px; margin: 0; color: var(--muted); font-size: .68rem; line-height: 1.45; }
+.privacy-details { margin-top: 12px; padding-top: 10px; border-top: 1px solid #EDF1F5; }
+.privacy-details > p { margin: 8px 0; }
+.local-note { margin: 11px 0 0; padding: 9px 11px; border-radius: 9px; background: #F2F7FB; color: #38566D; font-size: .68rem; line-height: 1.45; }
+.chart-panel, #chart-panel { overflow: hidden; }
+.series-selector-section { margin: 0 0 17px; }
+.series-selector-heading { margin: 0 0 10px; color: #526B7E; font-size: .73rem; font-weight: 700; line-height: 1.45; }
+.series-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+.series-card { position: relative; display: flex; min-width: 0; min-height: 108px; flex-direction: column; justify-content: space-between; gap: 13px; padding: 15px 17px; color: #fff; cursor: pointer; user-select: none; transition: filter .16s, opacity .16s; }
+.series-card[hidden] { display: none; }
+.series-card--booking-unique { background: #B45309; }
+.series-card--visit-unique { background: #6D39C8; }
+.series-card--booking-total { background: #005EB8; }
+.series-card--visit-total { background: #15803D; }
+.series-card-top { display: flex; min-width: 0; align-items: flex-start; gap: 8px; }
+.series-card input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.series-card-label { min-width: 0; font-size: .77rem; font-weight: 750; line-height: 1.35; }
+.series-card .series-card-label::before { content: "○ "; font-weight: 850; }
+.series-card.is-selected .series-card-label::before { content: "✓ "; }
+.series-card-value { display: block; overflow: hidden; font-size: clamp(1.65rem, 3.3vw, 2.2rem); font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+.series-card:not(.is-selected) { opacity: .56; filter: saturate(.5); }
+.series-card.is-unavailable { opacity: .38; cursor: not-allowed; filter: saturate(.4); }
+.series-card:focus-within { outline: 3px solid rgba(0, 94, 184, .28); outline-offset: -3px; }
+.conversion-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 15px; padding: 13px 15px; border: 1px solid #D8E7F3; border-radius: 12px; background: #F4F9FD; }
+.conversion-line span:first-child { color: #294F6B; font-size: .76rem; font-weight: 800; }
+.conversion-line strong { color: var(--blue-dark); font-size: 1.42rem; font-variant-numeric: tabular-nums; }
+.conversion-line span:last-child { color: var(--muted); font-size: .71rem; }
+.chart-wrap { position: relative; width: 100%; min-height: 300px; padding: 8px 4px 0; border: 1px solid #EEF2F6; border-radius: 12px; background: #fff; }
+#click-chart { display: block; width: 100%; height: 360px; cursor: crosshair; touch-action: pan-y; }
+#chart-legend { display: none; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 10px; color: var(--muted); font-size: .74rem; }
+.chart-legend .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.legend-swatch { width: 19px; height: 3px; border-radius: 3px; }
+.chart-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.chart-note, .chart-interaction-hint { margin: 7px 0 0; color: var(--muted); font-size: .68rem; line-height: 1.45; }
+.advanced-controls { margin-top: 11px; padding-top: 9px; border-top: 1px solid #EDF1F5; }
+.advanced-controls .control { width: min(100%, 260px); margin-top: 10px; }
+.records-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 17px; margin-bottom: 14px; }
+.records-controls .control { min-width: 185px; }
+.inline-check { display: inline-flex; align-items: center; gap: 8px; min-height: 43px; color: #294860; font-size: .78rem; font-weight: 750; cursor: pointer; }
+.inline-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+.table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E8EEF4; border-radius: 11px; }
+table { width: 100%; border-collapse: collapse; min-width: 540px; }
+th, td { padding: 12px 13px; border-bottom: 1px solid #EDF1F5; text-align: left; font-size: .76rem; white-space: nowrap; }
+th { position: sticky; top: 0; z-index: 1; color: #405C72; background: #F4F8FB; font-size: .69rem; font-weight: 850; letter-spacing: .025em; }
+td { color: var(--ink); font-variant-numeric: tabular-nums; }
+tbody tr:hover td { background: #F8FBFE; }
+tbody tr:last-child td { border-bottom: 0; }
+.empty { padding: 30px 12px; color: var(--muted); text-align: center; font-size: .82rem; }
+.records-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 15px; margin-top: 12px; color: var(--muted); font-size: .72rem; }
+.row-action { padding: 5px 9px; border: 1px solid #D5E1EB; border-radius: 7px; background: #fff; color: var(--blue-dark); font-size: .67rem; font-weight: 750; }
+.row-action:hover { border-color: #AFC7DA; background: #F1F7FC; }
+.security-foot { margin: 18px 0 0; color: #718293; font-size: .68rem; text-align: center; }
+@media (max-width: 850px) {
+  .page { width: min(100% - 30px, 1160px); }
+  .topbar { align-items: flex-start; }
+  .top-actions { gap: 8px; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .series-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .page { width: calc(100% - 22px); padding: 14px 0 30px; }
+  .login-wrap { padding: 16px; }
+  .login-card { padding: 23px; border-radius: 17px; }
+  .topbar { flex-direction: column; gap: 13px; margin-bottom: 14px; padding: 16px; }
+  .top-actions { width: 100%; justify-content: flex-start; align-items: flex-start; }
+  .top-actions > .portal-link { order: 3; }
+  .button-with-note { justify-items: start; min-width: 0; }
+  .cost-warning { max-width: 165px; text-align: left; }
+  .panel { margin-top: 12px; padding: 15px; border-radius: 14px; }
+  .panel-head { margin-bottom: 13px; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .series-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .series-card { min-height: 100px; padding: 12px; }
+  .series-card-label { font-size: .7rem; }
+  .series-card-value { font-size: 1.65rem; }
+  .conversion-line { gap: 5px 9px; padding: 11px 12px; }
+  #click-chart { height: 315px; }
+  .records-controls { align-items: stretch; gap: 9px; }
+  .records-controls .control { flex: 1 1 145px; min-width: 0; }
+  .records-controls .inline-check { flex: 1 1 100%; }
+  .panel-head > .secondary, .chart-actions > .secondary { min-height: 39px; padding: 9px 11px; font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; }
+}
+  [hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -312,20 +261,20 @@ permalink: /analytics/
       </div>
       <details class="maintenance-details">
         <summary>Saved data help</summary>
-        <p class="maintenance-intro">Keep saved data. Press <strong>Refresh</strong> for the selected date range. Date and chart changes are free.</p>
+        <p class="maintenance-intro"><strong>Normal use:</strong> Keep saved data. Press <strong>Refresh</strong> for new activity. Date, chart and metric changes are free.</p>
         <div class="maintenance-actions">
           <div class="maintenance-option">
             <button id="full-rescan" class="secondary maintenance-button" type="button" title="Downloads all retained history and safely replaces the saved copy after success">Download all history again</button>
-            <p class="cost-warning maintenance-warning">Full download · more D1 reads. Use only if records look incomplete.</p>
+            <p class="cost-warning maintenance-warning">Full download · more D1 reads. Use only if data looks incomplete.</p>
           </div>
         </div>
         <details class="privacy-details">
-          <summary>Erase saved data from this device</summary>
-          <p class="maintenance-note">Erases this device’s copy only. Cloudflare records stay safe.</p>
-          <button id="clear-cache" class="linkbtn" type="button" title="Erases only the local copy; server records remain untouched">Erase local copy</button>
-          <p class="maintenance-note">The next Refresh downloads only the date range you choose.</p>
+          <summary>Delete saved data on this device</summary>
+          <p class="maintenance-note">Deletes this device’s copy only. Cloudflare records stay safe.</p>
+          <button id="clear-cache" class="linkbtn" type="button" title="Deletes only the local copy; Cloudflare records remain untouched">Delete saved data</button>
+          <p class="maintenance-note">Next Refresh downloads only the date range you choose.</p>
         </details>
-        <p class="local-note">Saved data stays after logout. It may disappear if you clear browser data or use a private window.</p>
+        <p class="local-note">Saved data stays after logout and inactivity lock. It may disappear if browser data is cleared or private browsing is used.</p>
       </details>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
@@ -385,10 +334,11 @@ permalink: /analytics/
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
     const VIEW_STATE_KEY = "kg_analytics_view_state_v2";
-    const SERIES_VISIBILITY_KEY = "kg_analytics_series_visibility_v1";
+    const SERIES_VISIBILITY_KEY = "kg_analytics_series_visibility_v2";
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
     const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
+    const DIAGNOSTIC_BUILD = "selective-range-sync-v1 | diagnostic-v2";
     const SYNC_FAILED_KEY = "kg_analytics_last_sync_failed_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
@@ -503,14 +453,27 @@ permalink: /analytics/
       const headers = new Headers(options.headers || {});
       if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
       if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
-      const response = await fetch(`${API_BASE.replace(/\/$/, "")}${path}`, {
-        ...options, headers, mode: "cors", credentials: "omit", cache: "no-store"
-      });
+      let response;
+      try {
+        response = await fetch(`${API_BASE.replace(/\/$/, "")}${path}`, {
+          ...options, headers, mode: "cors", credentials: "omit", cache: "no-store"
+        });
+      } catch (fetchError) {
+        const networkError = fetchError instanceof Error ? fetchError : new Error("Network request failed.");
+        networkError.endpoint = path.split("?")[0];
+        networkError.phase = "network";
+        throw networkError;
+      }
       let payload = {};
       try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
       if (response.status === 401 && token) {
         lockDashboard("Your admin session has expired. Your Cloudflare records are safe. Sign in again; then press Refresh to load any history not saved on this device.");
-        throw new Error("Session expired.");
+        const sessionError = new Error("Session expired.");
+        sessionError.httpStatus = 401;
+        sessionError.errorCode = payload.error_code || "SESSION_EXPIRED";
+        sessionError.endpoint = path.split("?")[0];
+        sessionError.phase = "authentication";
+        throw sessionError;
       }
       if (!response.ok) {
         const baseMessage = payload.error || `Analytics request failed (${response.status}).`;
@@ -523,6 +486,8 @@ permalink: /analytics/
         apiError.httpStatus = response.status;
         apiError.errorCode = payload.error_code || null;
         apiError.debugError = payload.debug_error || null;
+        apiError.endpoint = path.split("?")[0];
+        apiError.phase = response.status === 401 ? "authentication" : "worker-response";
         throw apiError;
       }
       if (token && payload.session_token) {
@@ -783,8 +748,11 @@ permalink: /analytics/
           if (full) { ev.clear(); meta.delete("cursor_b"); meta.delete("cursor_v"); }
           for (const row of rows) ev.put(row);
           meta.put(CACHE_VERSION, "cache_version");
-          meta.put(now, "last_sync");
-          meta.put(now, "coverage_checked_at");
+          // A local cache hit must not pretend a Cloudflare sync happened.
+          if (pagesSucceeded > 0) {
+            meta.put(now, "last_sync");
+            meta.put(now, "coverage_checked_at");
+          }
           meta.put(mergedCoverage, "coverage_intervals");
           meta.put(completeNow, "history_complete");
           await done(tx);
@@ -798,7 +766,7 @@ permalink: /analytics/
           coverageComplete: !gaps(mergedCoverage, target.from, target.to).length
         };
       }
-      return { sync, loadEvents, status, clearCache, gaps, mergeIntervals };
+      return { sync, loadEvents, status, clearCache, gaps, mergeIntervals, cacheVersion: CACHE_VERSION, pageSize: PAGE, overlapMs: OVERLAP_MS };
     })();
 
     /* ============================================================
@@ -1343,24 +1311,34 @@ permalink: /analytics/
     function updateRangeFetchNotice() {
       const note = $("refresh-cost-note");
       if (!note) return;
-      if (syncing) { note.textContent = "Downloading only the missing part of this date range."; return; }
+      if (syncing) { note.textContent = "Downloading only the missing dates."; return; }
       const { range, gaps } = selectedRangeGaps();
-      if (!range) { note.textContent = "Choose a valid date range."; return; }
-      const cached = (coverageState.intervals || []).length > 0 || allEvents.length > 0;
+      if (!range) { note.textContent = "Choose valid dates."; return; }
+      const intervals = coverageState.intervals || [];
+      const cached = intervals.length > 0 || allEvents.length > 0;
+
+      // A first Lifetime download is an intentional full-history choice: do not show an extra warning.
       if (!cached && preset === "lifetime") { note.textContent = ""; return; }
-      if (!cached) { note.textContent = `First download: only this selected period will be retrieved (Cloudflare D1 reads).`; return; }
-      if (!gaps.length) { note.textContent = "This period is already saved. Refresh checks only the newest edge for late or new events."; return; }
-      const historical = gaps.filter(g => {
-        const tinyTail = g.to === range.to && (g.to - g.from) <= 2 * 60 * 1000 && (coverageState.intervals || []).some(x => x.to === g.from);
-        return !tinyTail;
-      });
-      const missingMs = historical.reduce((sum, g) => sum + g.to - g.from, 0);
-      if (missingMs >= 24 * 3600000) {
-        note.textContent = `More history is not saved (${formatMissingSpan(missingMs)}). Refresh downloads only this missing period and uses additional D1 reads.`;
-      } else if (missingMs > 0) {
-        note.textContent = `About ${formatMissingSpan(missingMs)} is not saved. Refresh fills only this gap.`;
+      if (!cached) {
+        note.textContent = `First download: only ${selectedCoverageLabel().toLowerCase()} will be loaded · Cloudflare D1 reads.`;
+        return;
+      }
+      if (!gaps.length) {
+        note.textContent = "Already saved. Refresh checks for newer activity only.";
+        return;
+      }
+
+      // Exclude the latest adjacent gap: it is routine new activity since the last check.
+      // Earlier gaps are historic data not yet cached and should trigger a clear cost warning.
+      const lastGap = gaps[gaps.length - 1];
+      const hasAdjacentTrailingGap = lastGap && lastGap.to === range.to &&
+        intervals.some(interval => interval.to === lastGap.from);
+      const historicalGaps = hasAdjacentTrailingGap ? gaps.slice(0, -1) : gaps;
+      const missingMs = historicalGaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
+      if (missingMs > 0) {
+        note.textContent = `More history needed: about ${formatMissingSpan(missingMs)}. Refresh downloads only this gap · extra D1 reads.`;
       } else {
-        note.textContent = "Checks only for new activity since the last refresh.";
+        note.textContent = "Refresh checks for newer activity · Cloudflare D1 reads.";
       }
     }
     function coverageTimeLabel(ms) {
@@ -1489,7 +1467,7 @@ permalink: /analytics/
       const attempt = {
         kind: full ? "full_rescan" : "range_refresh", initial,
         selectedRange: preset, rangeFrom: range.from, rangeTo: range.to,
-        status: "running", startedAt, endedAt: null,
+        status: "running", phase: "starting", endpoint: null, startedAt, endedAt: null,
         pagesAttempted: 0, pagesSucceeded: 0,
         bookingFetched: 0, visitFetched: 0, fetched: 0, rowsRead: 0
       };
@@ -1500,8 +1478,18 @@ permalink: /analytics/
           ? "Downloading only the selected date range."
           : "Checking the selected date range and downloading only missing records…";
       try {
+        attempt.phase = "authentication/session-check";
+        saveCurrentDiagnostic(attempt);
         await registerActivity();
-        if (!token) return;
+        if (!token) {
+          const expired = new Error("Session expired before the analytics sync request. No event-data query was sent.");
+          expired.httpStatus = 401; expired.errorCode = "SESSION_EXPIRED";
+          expired.endpoint = "/api/v1/touch"; expired.phase = "authentication";
+          throw expired;
+        }
+        attempt.phase = "event-data-sync";
+        attempt.endpoint = "/api/v1/sync-range";
+        saveCurrentDiagnostic(attempt);
         const result = await KGSync.sync({
           full, range,
           fetchJson: path => api(path, { method: "GET" }),
@@ -1526,6 +1514,8 @@ permalink: /analytics/
         attempt.status = "failed"; attempt.endedAt = Date.now(); attempt.durationMs = attempt.endedAt - startedAt;
         attempt.httpStatus = Number(error.httpStatus || 0) || null;
         attempt.errorCode = diagnosticSafeText(error.errorCode || "", 120) || null;
+        attempt.phase = diagnosticSafeText(error.phase || attempt.phase || "unknown", 80);
+        attempt.endpoint = diagnosticSafeText(error.endpoint || attempt.endpoint || "unknown", 100);
         attempt.error = diagnosticSafeText(error.message || "Unknown sync error");
         const match = attempt.error.match(/HTTP\s+(\d{3})/i);
         if (!attempt.httpStatus && match) attempt.httpStatus = Number(match[1]);
@@ -1553,20 +1543,44 @@ permalink: /analytics/
         if (newest === null || event.t > newest) newest = event.t;
       }
 
-      let rangeLabel = preset;
+      let range = null, rangeLabel = selectedCoverageLabel();
       try {
-        const r = computeRange();
-        rangeLabel = `${preset} (${diagnosticTime(r.from)} to ${diagnosticTime(r.to)})`;
+        range = computeRange();
+        rangeLabel += ` (${diagnosticTime(range.from)} to ${diagnosticTime(Math.max(range.from, range.to - 1))})`;
       } catch (error) {
         rangeLabel += `; invalid: ${diagnosticSafeText(error.message, 100)}`;
       }
 
-      let currentAttempt = null;
-      try {
-        const raw = localStorage.getItem(DIAGNOSTIC_CURRENT_KEY);
-        currentAttempt = raw ? JSON.parse(raw) : null;
-      } catch (_) {}
+      const intervals = Array.isArray(status.coverageIntervals) ? status.coverageIntervals : [];
+      const gaps = range ? KGSync.gaps(intervals, range.from, range.to) : [];
+      const lastGap = gaps[gaps.length - 1] || null;
+      const trailingGap = lastGap && lastGap.to >= range.to - 1 &&
+        intervals.some(interval => Number(interval.to) === Number(lastGap.from)) ? lastGap : null;
+      const historicalGaps = trailingGap ? gaps.slice(0, -1) : gaps;
+      const historicalMissingMs = historicalGaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
+      const trailingPendingMs = trailingGap ? trailingGap.to - trailingGap.from : 0;
+      const intervalText = intervals.length
+        ? intervals.slice(0, 5).map(x => `${Number(x.from) <= 0 ? "start of history" : diagnosticTime(x.from)} → ${diagnosticTime(x.to)}`).join("; ") + (intervals.length > 5 ? `; +${intervals.length - 5} more` : "")
+        : "none";
+      let coverageSummary = "not checked";
+      if (!range || !intervals.length) {
+        coverageSummary = "no verified coverage for this range";
+      } else if (historicalMissingMs > 0) {
+        coverageSummary = `PARTIAL · ${formatMissingSpan(historicalMissingMs)} of earlier/middle history missing`;
+        if (trailingPendingMs > 0) coverageSummary += ` · latest ${formatMissingSpan(trailingPendingMs)} awaits Refresh`;
+      } else if (trailingPendingMs > 0) {
+        coverageSummary = `saved through ${diagnosticTime(trailingGap.from)} · latest ${formatMissingSpan(trailingPendingMs)} awaits Refresh`;
+      } else {
+        coverageSummary = `COMPLETE through ${diagnosticTime(range.to - 1)}`;
+      }
 
+      const selectedRecords = view && Array.isArray(view.records) ? view.records : [];
+      const selectedCounts = { booking: 0, visits: 0 };
+      for (const event of selectedRecords) {
+        if (event.k === "b") selectedCounts.booking++;
+        else if (event.k === "v") selectedCounts.visits++;
+      }
+      const selectedMetrics = DEFS.filter(def => seriesVisibility[def.key]).map(def => def.label);
       const history = readDiagnosticHistory();
       const syncAttempts = history
         .filter(item => item.kind === "full_rescan" || item.kind === "incremental_refresh" || item.kind === "range_refresh")
@@ -1578,41 +1592,69 @@ permalink: /analytics/
       const attemptLine = (item, index) => {
         const returned = Number(item.fetched ?? ((item.bookingFetched || 0) + (item.visitFetched || 0)));
         const reads = Number(item.rowsRead ?? item.reads ?? 0);
-        const added = item.newEventsAdded == null ? "not yet tracked" : String(item.newEventsAdded);
-        const replayed = item.alreadyCached == null ? "not yet tracked" : String(item.alreadyCached);
-        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${item.selectedRange || "range"})` : item.initial ? "Initial download" : "Refresh"}: ${String(item.status || "unknown").toUpperCase()} | ${reads} D1 rows read | ${returned} returned (booking ${item.bookingFetched || 0}, visits ${item.visitFetched || 0}) | ${added} new, ${replayed} overlap/replayed | ${item.pagesSucceeded || 0}/${item.pagesAttempted || 0} pages | ${duration(item.durationMs)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`;
+        const added = item.newEventsAdded == null ? "not tracked" : String(item.newEventsAdded);
+        const replayed = item.alreadyCached == null ? "not tracked" : String(item.alreadyCached);
+        const pagesOk = Number(item.pagesSucceeded || 0), pagesTried = Number(item.pagesAttempted || 0);
+        const statementsConfirmed = pagesOk * 2; // Each successful /sync-range page batches two D1 SELECT statements.
+        const rangeSpan = item.rangeFrom != null && item.rangeTo != null
+          ? ` | range ${diagnosticTime(item.rangeFrom)} → ${diagnosticTime(Math.max(item.rangeFrom, item.rangeTo - 1))}` : "";
+        const noNetwork = pagesTried === 0 && reads === 0;
+        const failedPages = Math.max(0, pagesTried - pagesOk);
+        const rejectedBeforeD1 = [400, 401, 403].includes(Number(item.httpStatus));
+        const failedPageDetail = !failedPages ? "" : rejectedBeforeD1
+          ? ` · ${failedPages} page(s) rejected before D1`
+          : ` · ${failedPages} failed page(s): D1 usage unconfirmed`;
+        const d1Detail = noNetwork
+          ? "0 D1 statements (local cache hit)"
+          : `${statementsConfirmed} D1 SELECTs confirmed · ${reads} rows read${failedPageDetail}`;
+        const extra = item.status === "failed"
+          ? ` | phase ${diagnosticSafeText(item.phase || "unknown", 60)} | ${diagnosticSafeText(item.endpoint || "endpoint unknown", 80)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`
+          : "";
+        const segments = Number(item.segmentsFetched ?? item.segmentsTotal ?? 0);
+        const duplicateWithin = Number(item.duplicateWithinSync || 0);
+        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${item.selectedRange || "range"})` : "Refresh"}: ${String(item.status || "unknown").toUpperCase()}${rangeSpan} | ${segments} date gap(s) | ${returned} returned (booking ${item.bookingFetched || 0}, Home visits ${item.visitFetched || 0}) | ${added} new, ${replayed} already cached${duplicateWithin ? `, ${duplicateWithin} duplicates within download` : ""} | ${pagesOk}/${pagesTried} API pages | ${d1Detail} | ${duration(item.durationMs)}${extra}`;
       };
 
+      const latestSyncAge = status.lastSync ? agoLabel(Math.max(0, now - status.lastSync)) : "never";
       const lines = [
         "KIDSGASTRO ANALYTICS — DIAGNOSTIC",
         `Generated: ${diagnosticTime(now)}`,
-        `Build: selective-range-sync-v1 | cache v2 | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
-        `View: ${rangeLabel} | interval automatic (${currentGroupBy}) | chart line | metrics ${Object.keys(seriesVisibility).filter(key => seriesVisibility[key]).join(",") || "none"}`,
-        `Cache: ${allEvents.length} events (booking ${counts.booking}, Home visits ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, Home visitors ${visitBrowsers.size}`,
-        `Newest cached event: ${diagnosticTime(newest)} | oldest: ${diagnosticTime(oldest)}`,
-        `Last successful sync: ${diagnosticTime(status.lastSync)} | D1 rows read today (this browser): ${status.readsToday}`,
-        `Coverage: ${status.coverageIntervals && status.coverageIntervals.length ? JSON.stringify(status.coverageIntervals.map(x => [x.from, x.to])) : "none"} | checked through ${diagnosticTime(status.coverageCheckedAt)} | selected period ${selectedCoverageLabel()} | ${view ? view.records.length : 0} events visible after local exclusions`,
+        `Build: ${DIAGNOSTIC_BUILD} | cache v${KGSync.cacheVersion} | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
+        `View: ${rangeLabel} | interval ${currentGroupBy} | chart ${chartType} | metrics ${selectedMetrics.length ? selectedMetrics.join(", ") : "none selected"}`,
+        `Cache: ${allEvents.length} events (booking ${counts.booking}, Home visits ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, Home visitors ${visitBrowsers.size} | locally hidden browsers ${excluded.size}`,
+        `Cache event-time span: ${diagnosticTime(oldest)} → ${diagnosticTime(newest)}`,
+        `Selected-range coverage: ${coverageSummary}`,
+        `Verified cache intervals: ${intervalText}`,
+        `Last successful data sync: ${diagnosticTime(status.lastSync)} (${latestSyncAge} ago) | last coverage check: ${diagnosticTime(status.coverageCheckedAt)}`,
+        `Selected-range events after local exclusions: ${selectedRecords.length} (booking ${selectedCounts.booking}, Home visits ${selectedCounts.visits})`,
+        `D1 rows read today (this browser): ${status.readsToday} | sync page size ${KGSync.pageSize} | overlap ${KGSync.overlapMs / 1000}s | 2 D1 SELECTs per successful API page`,
         "Recent syncs (latest first):",
-        ...(syncAttempts.length ? syncAttempts.reverse().map(attemptLine) : ["None recorded in this browser yet."])
+        ...(syncAttempts.length ? syncAttempts.slice().reverse().map(attemptLine) : ["None recorded in this browser yet."])
       ];
 
+      let currentAttempt = null;
+      try {
+        const raw = localStorage.getItem(DIAGNOSTIC_CURRENT_KEY);
+        currentAttempt = raw ? JSON.parse(raw) : null;
+      } catch (_) {}
       if (currentAttempt && currentAttempt.status === "running") {
-        lines.push(`Current sync: RUNNING ${currentAttempt.kind} | ${currentAttempt.pagesSucceeded || 0}/${currentAttempt.pagesAttempted || 0} pages | ${currentAttempt.rowsRead || 0} D1 rows read so far`);
+        lines.push(`Current operation: RUNNING ${currentAttempt.kind} | phase ${currentAttempt.phase || "unknown"} | ${currentAttempt.pagesSucceeded || 0}/${currentAttempt.pagesAttempted || 0} pages | ${currentAttempt.rowsRead || 0} rows read so far`);
       }
       if (recentErrors.length) {
         lines.push("Recent errors:");
-        for (const item of recentErrors) {
+        for (const item of recentErrors.slice().reverse()) {
           const when = diagnosticTime(item.endedAt || item.startedAt);
-          const source = item.source ? ` | ${diagnosticSafeText(item.source, 100)}:${item.line || 0}` : "";
-          lines.push(`- ${when}: ${diagnosticSafeText(item.error || item.errorCode || item.kind, 220)}${source}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}`);
+          const source = item.source ? ` | ${diagnosticSafeText(item.source, 100)}:${item.line || 0}${item.column ? `:${item.column}` : ""}` : "";
+          lines.push(`- ${when}: ${diagnosticSafeText(item.error || item.errorCode || item.kind, 220)}${item.phase ? ` | ${diagnosticSafeText(item.phase, 60)}` : ""}${item.endpoint ? ` | ${diagnosticSafeText(item.endpoint, 80)}` : ""}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${source}`);
         }
       } else {
         lines.push("Recent errors: none recorded.");
       }
       lines.push(
-        `Dashboard message: ${diagnosticSafeText($("dashboard-status").textContent || "none", 220)}`,
-        "Interpretation: refresh downloads only uncovered parts of the selected time range. A 60-second overlap is applied only at a previously covered trailing edge; cached duplicates are discarded.",
-        "D1 rows read is the sum of D1 meta.rows_read for this browser's syncs. It is not total account usage. Range, chart, metric and table controls are local; verify by checking that this counter stays unchanged while using them.",
+        `Dashboard message: ${diagnosticSafeText($("dashboard-status").textContent || "none", 180)}`,
+        "Fetch model: only uncovered parts of the selected date range are downloaded; the 60-second overlap is applied at an adjacent newest edge and duplicates are discarded.",
+        "D1 accounting: rows_read comes from D1 response metadata. Each successful sync page executes two batched SELECTs (booking + Home visits). Failed pages without a response may not return rows_read metadata.",
+        "Local controls: date range, metric cards, chart interaction/style, record sorting/filtering and CSV/JPEG export use the browser cache and should add 0 D1 reads.",
         "Privacy: no password, session token, event ID, browser ID/hash, or raw event record is included."
       );
       return lines.join("\n");
@@ -1913,6 +1955,7 @@ permalink: /analytics/
         saveDiagnosticHistory({
           kind: "frontend_error", status: "captured", startedAt: Date.now(), endedAt: Date.now(),
           error: diagnosticSafeText(event.message || "JavaScript error", 400),
+          phase: "frontend",
           source: diagnosticSafeText(String(event.filename || "").split("?")[0].split("/").slice(-2).join("/"), 160),
           line: Number(event.lineno || 0), column: Number(event.colno || 0)
         });
@@ -1923,7 +1966,8 @@ permalink: /analytics/
         saveDiagnosticHistory({
           kind: "unhandled_promise_rejection", status: "captured",
           startedAt: Date.now(), endedAt: Date.now(),
-          error: diagnosticSafeText(event.reason && event.reason.message ? event.reason.message : event.reason, 400)
+          error: diagnosticSafeText(event.reason && event.reason.message ? event.reason.message : event.reason, 400),
+          phase: "unhandled-promise"
         });
       } catch (_) {}
     });
