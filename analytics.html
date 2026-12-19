@@ -84,7 +84,7 @@ permalink: /analytics/
     .eyebrow { margin-bottom: 6px; color: var(--blue); font-size: .72rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
     .topbar h1 { margin-bottom: 2px; color: #000; font-size: clamp(1.7rem,4vw,2.15rem); }
     .topbar .admin-subtitle { margin: 0; color: var(--blue); font-size: 1rem; font-weight: 700; }
-    .top-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 12px; }
     .analytics-tabs { display: flex; gap: 9px; margin: 0 0 16px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
     .analytics-tab { flex: 1; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 8px; background: #fff; color: var(--blue-dark); font-size: .86rem; font-weight: 800; }
     .analytics-tab[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
@@ -194,24 +194,27 @@ permalink: /analytics/
     #show-more[hidden] { display:none; }
     .action-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px 13px; }
     .action-caption { color:var(--muted); font-size:.7rem; line-height:1.45; }
-    .button-with-note { display:inline-grid; justify-items:start; gap:4px; }
-    .cost-warning { margin:0; color:#a3261d; font-size:.64rem; font-weight:650; line-height:1.35; max-width:250px; }
+    .button-with-note { display:inline-grid; justify-items:center; align-content:start; gap:4px; min-width:118px; }
+    .cost-warning { margin:0; color:#a3261d; font-size:.62rem; font-weight:650; line-height:1.3; max-width:170px; text-align:center; }
     .maintenance-details { margin-top:11px; }
     .maintenance-details summary { color:#52697b; cursor:pointer; font-size:.74rem; font-weight:750; }
+    .maintenance-intro { margin:9px 0 0; color:#52697b; font-size:.73rem; line-height:1.45; }
     .maintenance-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px 18px; margin-top:10px; }
     .maintenance-option { display:grid; justify-items:start; align-content:start; gap:5px; min-width:0; }
-    .maintenance-note { margin:0; color:#607487; font-size:.66rem; line-height:1.4; max-width:280px; }
-    .help-content { display:grid; gap:8px; margin-top:12px; color:#52697b; font-size:.74rem; line-height:1.55; }
-    .help-content p { margin:0; }
-    .help-content strong { color:#294860; }
-    .local-note { padding:10px 12px; border-radius:9px; background:#f1f7fc; color:#38566d; }
+    .maintenance-button { min-height:36px; padding:7px 12px; font-size:.73rem; }
+    .maintenance-note { margin:0; color:#607487; font-size:.66rem; line-height:1.4; max-width:320px; }
+    .maintenance-warning { text-align:left; max-width:320px; }
+    .privacy-details { margin-top:12px; padding-top:10px; border-top:1px solid #edf1f5; }
+    .privacy-details summary { width:fit-content; color:#607487; cursor:pointer; font-size:.7rem; font-weight:700; }
+    .privacy-details > p { margin:8px 0; }
+    .local-note { margin:12px 0 0; padding:9px 11px; border-radius:9px; background:#f1f7fc; color:#38566d; font-size:.68rem; line-height:1.4; }
     .auto-interval-note { margin:10px 0 0; color:var(--muted); font-size:.72rem; }
     .diagnostic-copy-status { color:var(--green); font-size:.7rem; }
     .series-card:nth-child(2) { border-right:0; }
     .series-card:nth-child(3), .series-card:nth-child(4) { border-top:1px solid rgba(255,255,255,.16); }
     .series-card:nth-child(4) { border-right:0; }
     @media (max-width:850px) { .series-card:nth-child(odd) { border-right:1px solid rgba(255,255,255,.16); } }
-    @media (max-width:600px) { .action-row { align-items:flex-start; } }
+    @media (max-width:600px) { .action-row { align-items:flex-start; } .top-actions { width:100%; justify-content:flex-start; align-items:flex-start; } .button-with-note { justify-items:start; } .cost-warning { text-align:left; } }
 
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; } }
   
@@ -239,6 +242,17 @@ permalink: /analytics/
     .row-action:hover { background: #edf5fc; }
     #click-chart { cursor: crosshair; touch-action: pan-y; }
     .chart-interaction-hint { margin: 4px 0 0; color: var(--muted); font-size: .68rem; }
+    .coverage-indicator { display:flex; align-items:flex-start; gap:10px; margin:10px 0 2px; padding:10px 12px; border:1px solid #cfe8d6; border-radius:10px; background:#f1faf3; color:#185c32; }
+    .coverage-indicator[data-state="warning"] { border-color:#f1d7a5; background:#fff9ed; color:#81520c; }
+    .coverage-indicator[data-state="checking"] { border-color:#c9def2; background:#f2f8fe; color:#174f80; }
+    .coverage-indicator[data-state="empty"] { border-color:var(--line); background:#f8fafc; color:var(--muted); }
+    .coverage-indicator-dot { width:9px; height:9px; flex:0 0 9px; margin-top:4px; border-radius:50%; background:#16834a; }
+    .coverage-indicator[data-state="warning"] .coverage-indicator-dot { background:#c27a12; }
+    .coverage-indicator[data-state="checking"] .coverage-indicator-dot { background:#2476b9; animation:kg-analytics-value-pulse 1.15s ease-in-out infinite; }
+    .coverage-indicator[data-state="empty"] .coverage-indicator-dot { background:#94a3b8; }
+    .coverage-indicator-copy { display:grid; gap:2px; min-width:0; }
+    .coverage-indicator-title { font-size:.78rem; font-weight:800; line-height:1.35; }
+    .coverage-indicator-detail { font-size:.7rem; line-height:1.45; overflow-wrap:anywhere; }
     @media (max-width: 850px) { .filters { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
   </style>
 </head>
@@ -270,48 +284,48 @@ permalink: /analytics/
         <p class="admin-subtitle">Analytics</p>
       </div>
       <div class="top-actions">
-        <a class="portal-link portal-link--compact" href="/">← Back to KidsGastro</a>
+        <a class="portal-link portal-link--compact" href="/" aria-label="Back to KidsGastro homepage">← Back to KidsGastro</a>
         <div class="button-with-note">
           <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Connects to Cloudflare and retrieves events newer than the saved cursor"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh now</span></button>
-          <p class="cost-warning">Uses Cloudflare D1 reads to check for new activity.</p>
+          <p id="refresh-cost-note" class="cost-warning">Refresh contacts Cloudflare and reads only the selected period's missing records.</p>
         </div>
         <button id="logout-button" class="primary" type="button">Log out</button>
       </div>
     </header>
 
     <section class="panel" aria-labelledby="filters-title">
-      <div class="panel-head"><h2 id="filters-title">Choose what to view</h2></div>
+      <div class="panel-head"><h2 id="filters-title">Reporting period</h2></div>
       <div class="filters">
-        <div class="control"><label for="period-preset">Date range</label><select id="period-preset"><option value="today">Today</option><option value="7days">Past 7 days</option><option value="30days">Past 30 days</option><option value="lifetime">All saved history</option><option value="custom">Choose dates</option></select></div>
+        <div class="control"><label for="period-preset">Date range</label><select id="period-preset"><option value="today">Midnight to now (IST)</option><option value="24hours">Past 24 hours</option><option value="7days">Past 7 days</option><option value="30days">Past 30 days</option><option value="lifetime">Lifetime</option><option value="custom">Choose dates</option></select></div>
         <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
         <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
       </div>
-      <p class="auto-interval-note">Chart spacing adjusts automatically. Changing dates uses saved data only—no Cloudflare request.</p>
       <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
       <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
+      <div id="coverage-indicator" class="coverage-indicator" data-state="empty" role="status" aria-live="polite">
+        <span class="coverage-indicator-dot" aria-hidden="true"></span>
+        <span class="coverage-indicator-copy"><strong id="coverage-title" class="coverage-indicator-title">Data coverage not checked</strong><span id="coverage-detail" class="coverage-indicator-detail">Press Refresh to download and verify the available history.</span></span>
+      </div>
       <div class="action-row" style="margin-top:9px">
-        <span class="action-caption">Press Refresh to get the latest activity.</span>
         <button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copies a short technical report from this browser. No Cloudflare request is made.">Copy diagnostic report</button>
         <span id="diagnostic-copy-status" class="diagnostic-copy-status" role="status" aria-live="polite"></span>
       </div>
       <details class="maintenance-details">
         <summary>Saved data help</summary>
+        <p class="maintenance-intro">Keep saved data. Press <strong>Refresh</strong> for the selected date range. Date and chart changes are free.</p>
         <div class="maintenance-actions">
           <div class="maintenance-option">
-            <button id="full-rescan" class="linkbtn" type="button" title="Downloads all saved history again from Cloudflare and replaces this device's saved copy">Download all history again</button>
-            <p class="cost-warning">Full download; uses more D1 reads. Use only if data looks incomplete.</p>
-          </div>
-          <div class="maintenance-option">
-            <button id="clear-cache" class="linkbtn" type="button" title="Deletes the saved copy from this device only; Cloudflare records remain untouched">Delete saved data on this device</button>
-            <p class="maintenance-note">Deletes this device’s copy only. Cloudflare records stay safe.</p>
+            <button id="full-rescan" class="secondary maintenance-button" type="button" title="Downloads all retained history and safely replaces the saved copy after success">Download all history again</button>
+            <p class="cost-warning maintenance-warning">Full download · more D1 reads. Use only if records look incomplete.</p>
           </div>
         </div>
-        <div class="help-content">
-          <p><strong>Normal use:</strong> Keep saved data. Press <strong>Refresh</strong> for new activity. Changing dates, cards or filters is free.</p>
-          <p><strong>Data looks incomplete?</strong> Choose <strong>Download all history again</strong>. It replaces the saved copy after a successful download and uses more D1 reads.</p>
-          <p><strong>Want to erase this device’s copy?</strong> Choose <strong>Delete saved data on this device</strong>. Cloudflare records remain. The next Refresh downloads all history again.</p>
-          <p class="local-note">Saved data stays after logout and inactivity lock. It can disappear if you clear browser data, use private browsing, or the browser removes stored data.</p>
-        </div>
+        <details class="privacy-details">
+          <summary>Erase saved data from this device</summary>
+          <p class="maintenance-note">Erases this device’s copy only. Cloudflare records stay safe.</p>
+          <button id="clear-cache" class="linkbtn" type="button" title="Erases only the local copy; server records remain untouched">Erase local copy</button>
+          <p class="maintenance-note">The next Refresh downloads only the date range you choose.</p>
+        </details>
+        <p class="local-note">Saved data stays after logout. It may disappear if you clear browser data or use a private window.</p>
       </details>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
@@ -319,32 +333,30 @@ permalink: /analytics/
     <section id="chart-panel" class="panel" aria-labelledby="chart-title">
       <div class="panel-head">
         <div><h2 id="chart-title">Booking and Home visits</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
-        <span class="action-caption">Line chart · updates automatically when you change the date range or selected metrics.</span>
       </div>
       <div class="series-selector-section">
         <p class="series-selector-heading">Tap any card to add or remove that metric from the line chart. These choices are saved on this device and do not contact Cloudflare.</p>
         <div id="series-selector" class="series-selector" role="group" aria-label="Show or hide chart metrics">
-          <label class="series-card series-card--booking-unique is-selected" data-series-card="booking_unique">
-            <span class="series-card-top"><input type="checkbox" data-series-key="booking_unique" aria-label="Show unique booking browsers" checked><span class="series-card-label">Unique booking browsers</span></span>
+          <label class="series-card series-card--booking-unique" data-series-card="booking_unique">
+            <span class="series-card-top"><input type="checkbox" data-series-key="booking_unique" aria-label="Show unique booking browsers"><span class="series-card-label">Unique booking browsers</span></span>
             <strong id="series-value-booking-unique" class="series-card-value">—</strong>
           </label>
-          <label class="series-card series-card--visit-unique is-selected" data-series-card="visit_unique">
-            <span class="series-card-top"><input type="checkbox" data-series-key="visit_unique" aria-label="Show unique Home visitors" checked><span class="series-card-label">Unique Home visitors</span></span>
+          <label class="series-card series-card--visit-unique" data-series-card="visit_unique">
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_unique" aria-label="Show unique Home visitors"><span class="series-card-label">Unique Home visitors</span></span>
             <strong id="series-value-visit-unique" class="series-card-value">—</strong>
           </label>
-          <label class="series-card series-card--booking-total is-selected" data-series-card="booking_total">
-            <span class="series-card-top"><input type="checkbox" data-series-key="booking_total" aria-label="Show total Continue Booking clicks" checked><span class="series-card-label">Total Continue Booking clicks</span></span>
+          <label class="series-card series-card--booking-total" data-series-card="booking_total">
+            <span class="series-card-top"><input type="checkbox" data-series-key="booking_total" aria-label="Show total Continue Booking clicks"><span class="series-card-label">Total Continue Booking clicks</span></span>
             <strong id="series-value-booking-total" class="series-card-value">—</strong>
           </label>
-          <label class="series-card series-card--visit-total is-selected" data-series-card="visit_total">
-            <span class="series-card-top"><input type="checkbox" data-series-key="visit_total" aria-label="Show total Home visits" checked><span class="series-card-label">Total Home visits</span></span>
+          <label class="series-card series-card--visit-total" data-series-card="visit_total">
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_total" aria-label="Show total Home visits"><span class="series-card-label">Total Home visits</span></span>
             <strong id="series-value-visit-total" class="series-card-value">—</strong>
           </label>
         </div>
       </div>
       <div class="conversion-line"><span>Booking conversion</span><strong id="conversion-value">—</strong><span id="conversion-detail">Share of unique Home visitors who also clicked Continue Booking.</span></div>
-      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Interactive line chart. Hover, click or tap a time point to inspect its values."></canvas></div>
-      <p class="chart-interaction-hint">Hover, click or tap a point to inspect its exact values. Tap the same point again to hide the detail.</p>
+      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Interactive analytics line chart"></canvas></div>
       <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
       <div class="chart-actions"><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
     </section>
@@ -353,7 +365,7 @@ permalink: /analytics/
       <div class="panel-head"><h2 id="records-title">Event records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
       <div class="records-controls">
         <div class="control"><label for="record-filter">Event type</label><select id="record-filter"><option value="all">All activity</option><option value="b">Booking clicks</option><option value="v">Home visits</option></select></div>
-        <div class="control"><label for="record-sort">Arrange records</label><select id="record-sort"><option value="newest">Newest activity first</option><option value="oldest">Oldest activity first</option><option value="active">Most active browsers first</option><option value="browser">Browser ID (A–Z)</option></select></div>
+        <div class="control"><label for="record-sort">Arrange records</label><select id="record-sort"><option value="newest">Newest activity first</option><option value="oldest">Oldest activity first</option><option value="active">Most active browsers first</option></select></div>
         <label class="inline-check"><input id="group-toggle" type="checkbox"><span>Combine activity by browser</span></label>
       </div>
       <div class="table-wrap"><table><thead id="records-head"></thead><tbody id="records-body"></tbody></table></div>
@@ -373,9 +385,11 @@ permalink: /analytics/
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
     const VIEW_STATE_KEY = "kg_analytics_view_state_v2";
+    const SERIES_VISIBILITY_KEY = "kg_analytics_series_visibility_v1";
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
     const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
+    const SYNC_FAILED_KEY = "kg_analytics_last_sync_failed_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
     // false = the local cache survives logout/idle-lock (saves Cloudflare reads on next login).
@@ -410,7 +424,8 @@ permalink: /analytics/
     let recordLimit = RECORD_PAGE;
     let excluded = new Set();
     let cacheClearPromise = Promise.resolve();
-    const seriesVisibility = { booking_total: true, booking_unique: true, visit_total: true, visit_unique: true };
+    let coverageState = { intervals: [], checkedAt: 0 };
+    const seriesVisibility = { booking_total: false, booking_unique: false, visit_total: false, visit_unique: false };
 
     const DEFS = [
       { key: "booking_unique", label: "Unique booking browsers", color: "#B45309" },
@@ -494,7 +509,7 @@ permalink: /analytics/
       let payload = {};
       try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
       if (response.status === 401 && token) {
-        lockDashboard("Your 20-minute inactivity session has expired. Sign in again.");
+        lockDashboard("Your admin session has expired. Your Cloudflare records are safe. Sign in again; then press Refresh to load any history not saved on this device.");
         throw new Error("Session expired.");
       }
       if (!response.ok) {
@@ -561,58 +576,113 @@ permalink: /analytics/
      * ============================================================ */
     const KGSync = (() => {
       const DB_NAME = "kg-analytics";
-      const CACHE_VERSION = 2;        // IndexedDB version; changing it clears the incompatible old cache
-      const OVERLAP_MS = 60 * 1000;   // applied ONLY to the first page of an incremental sync
+      const CACHE_VERSION = 2;       // No schema change: preserve the existing event cache.
+      const OVERLAP_MS = 60 * 1000;  // Recheck one minute at a previously covered range edge.
       const PAGE = 2000;
       const READS_KEY_PREFIX = "kg_analytics_d1_rows_read_v1_";
       const istDay = ms => new Date(ms + IST_MS).toISOString().slice(0, 10);
       const readsKeyToday = () => READS_KEY_PREFIX + istDay(Date.now());
       function readsToday() {
-        try {
-          const value = Number(localStorage.getItem(readsKeyToday()) || 0);
-          return Number.isSafeInteger(value) && value >= 0 ? value : 0;
-        } catch (_) { return 0; }
+        try { const n = Number(localStorage.getItem(readsKeyToday()) || 0); return Number.isSafeInteger(n) && n >= 0 ? n : 0; }
+        catch (_) { return 0; }
       }
       function addRowsRead(value) {
-        const amount = Number(value || 0);
-        if (!Number.isSafeInteger(amount) || amount <= 0) return;
-        try { localStorage.setItem(readsKeyToday(), String(readsToday() + amount)); } catch (_) { /* Cost counter is best-effort if browser storage is blocked. */ }
+        const n = Number(value || 0);
+        if (!Number.isSafeInteger(n) || n <= 0) return;
+        try { localStorage.setItem(readsKeyToday(), String(readsToday() + n)); } catch (_) {}
       }
-
       function open() {
-        return new Promise((res, rej) => {
-          if (!window.indexedDB) { rej(new Error("This browser does not support IndexedDB, which is required for the local analytics cache.")); return; }
-          const r = indexedDB.open(DB_NAME, CACHE_VERSION);
-          r.onupgradeneeded = event => {
-            const db = r.result;
-            const tx = r.transaction;
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(new Error("IndexedDB is unavailable in this browser.")); return; }
+          const reqOpen = indexedDB.open(DB_NAME, CACHE_VERSION);
+          reqOpen.onupgradeneeded = event => {
+            const db = reqOpen.result, tx = reqOpen.transaction;
             if (!db.objectStoreNames.contains("events")) db.createObjectStore("events", { keyPath: "id" });
             else if (event.oldVersion > 0) tx.objectStore("events").clear();
             if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
             else if (event.oldVersion > 0) tx.objectStore("meta").clear();
             tx.objectStore("meta").put(CACHE_VERSION, "cache_version");
           };
-          r.onsuccess = () => res(r.result);
-          r.onerror = () => rej(r.error);
+          reqOpen.onsuccess = () => resolve(reqOpen.result);
+          reqOpen.onerror = () => reject(reqOpen.error);
         });
       }
-      const done = tx => new Promise((res, rej) => {
-        tx.oncomplete = () => res();
-        tx.onerror = tx.onabort = () => rej(tx.error || new Error("Local cache write failed."));
+      const done = tx => new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error || new Error("Local cache write failed."));
       });
-      const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const req = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
       async function getMeta(key) {
         const db = await open();
-        try { return await req(db.transaction("meta").objectStore("meta").get(key)); } finally { db.close(); }
+        try { return await req(db.transaction("meta").objectStore("meta").get(key)); }
+        finally { db.close(); }
       }
       async function loadEvents() {
         const db = await open();
-        try { return await req(db.transaction("events").objectStore("events").getAll()); } finally { db.close(); }
+        try { return await req(db.transaction("events").objectStore("events").getAll()); }
+        finally { db.close(); }
+      }
+      function normalizeIntervals(value) {
+        if (!Array.isArray(value)) return [];
+        return value.map(x => ({ from: Number(x && x.from), to: Number(x && x.to) }))
+          .filter(x => Number.isSafeInteger(x.from) && Number.isSafeInteger(x.to) && x.from >= 0 && x.to > x.from)
+          .sort((a,b) => a.from - b.from);
+      }
+      function mergeIntervals(intervals, added) {
+        const all = normalizeIntervals([...(intervals || []), added]).sort((a,b) => a.from - b.from);
+        const merged = [];
+        for (const item of all) {
+          const last = merged[merged.length - 1];
+          if (!last || item.from > last.to) merged.push({ ...item });
+          else last.to = Math.max(last.to, item.to);
+        }
+        return merged;
+      }
+      function gaps(intervals, from, to) {
+        const start = Math.max(0, Number(from)), end = Number(to);
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) return [];
+        const covered = normalizeIntervals(intervals).filter(x => x.to > start && x.from < end);
+        const out = [];
+        let cursor = start;
+        for (const interval of covered) {
+          const a = Math.max(start, interval.from), b = Math.min(end, interval.to);
+          if (a > cursor) out.push({ from: cursor, to: a });
+          cursor = Math.max(cursor, b);
+          if (cursor >= end) break;
+        }
+        if (cursor < end) out.push({ from: cursor, to: end });
+        return out;
       }
       async function status() {
+        const db = await open();
+        let lastSync, completeValue, checkedAt, coverageValue;
+        try {
+          const store = db.transaction("meta", "readonly").objectStore("meta");
+          [lastSync, completeValue, checkedAt, coverageValue] = await Promise.all([
+            req(store.get("last_sync")), req(store.get("history_complete")),
+            req(store.get("coverage_checked_at")), req(store.get("coverage_intervals"))
+          ]);
+        } finally { db.close(); }
+        // Upgrade old complete caches to an explicit [beginning, last checked] interval.
+        let intervals = normalizeIntervals(coverageValue);
+        const legacyComplete = completeValue === true || completeValue === 1 || (completeValue == null && Boolean(lastSync));
+        if (!coverageValue && legacyComplete && lastSync) {
+          intervals = [{ from: 0, to: Number(lastSync) + 1 }];
+          const writeDb = await open();
+          try {
+            const tx = writeDb.transaction("meta", "readwrite"), meta = tx.objectStore("meta");
+            meta.put(intervals, "coverage_intervals");
+            meta.put(true, "history_complete");
+            if (!checkedAt) meta.put(Number(lastSync), "coverage_checked_at");
+            await done(tx);
+          } finally { writeDb.close(); }
+        }
         return {
-          lastSync: (await getMeta("last_sync")) || null,
-          readsToday: readsToday()
+          lastSync: Number(lastSync || 0) || null,
+          readsToday: readsToday(),
+          historyComplete: legacyComplete,
+          coverageCheckedAt: Number(checkedAt || lastSync || 0) || null,
+          coverageIntervals: intervals
         };
       }
       async function clearCache() {
@@ -627,78 +697,72 @@ permalink: /analytics/
         } finally { db.close(); }
       }
 
-      // full=false: new rows since the stored cursor (60 s overlap on page 1 only).
-      // full=true : download everything into memory, then replace the cache in ONE
-      //             transaction. If any page fails nothing is written.
-      async function sync({ full = false, fetchJson, onProgress = () => {} }) {
-        const syncStartedAt = Date.now();
-        let pagesAttempted = 0, pagesSucceeded = 0, bookingFetched = 0, visitFetched = 0;
-        const cur = { b: full ? null : await getMeta("cursor_b"), v: full ? null : await getMeta("cursor_v") };
-        const pos = {
-          b: cur.b ? { t: Math.max(0, cur.b.t - OVERLAP_MS), id: "" } : { t: 0, id: "" },
-          v: cur.v ? { t: Math.max(0, cur.v.t - OVERLAP_MS), id: "" } : { t: 0, id: "" }
-        };
-        const last = { b: cur.b || null, v: cur.v || null };
-        const rows = [];
-        let reads = 0, moreB = true, moreV = true;
+      // Sync only the uncovered pieces of the selected [from,to) range.
+      // Rebuild is a deliberate full-history replacement. Every page is date-bounded
+      // and uses the timestamp+event_id covering indexes through /sync-range.
+      async function sync({ full = false, range, fetchJson, onProgress = () => {} }) {
+        const started = Date.now();
+        const target = full ? { from: 0, to: Date.now() + 1 } : { from: Number(range && range.from), to: Number(range && range.to) };
+        if (!Number.isSafeInteger(target.from) || !Number.isSafeInteger(target.to) || target.from < 0 || target.to <= target.from) {
+          throw new Error("The selected date range is invalid.");
+        }
+        const oldStatus = await status();
+        const oldIntervals = full ? [] : oldStatus.coverageIntervals;
+        const missing = full ? [{ from: 0, to: target.to }] : gaps(oldIntervals, target.from, target.to);
+        const segments = missing.map(gap => {
+          // Apply the one-minute safety overlap only at a trailing edge adjacent
+          // to already-covered data. Leading historical gaps are fetched exactly.
+          const adjacent = !full && gap.to === target.to && oldIntervals.some(x => x.to === gap.from);
+          return { from: adjacent ? Math.max(target.from, gap.from - OVERLAP_MS) : gap.from, to: gap.to };
+        });
 
-        // Continue until both tables are exhausted. Progress checks below prevent
-        // a malformed continuation flag from causing an infinite loop.
-        while (moreB || moreV) {
-          const q = new URLSearchParams({
-            limit: String(PAGE), b_t: String(pos.b.t), b_id: pos.b.id, v_t: String(pos.v.t), v_id: pos.v.id
-          });
-          pagesAttempted += 1;
-          onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads });
-          const r = await fetchJson("/api/v1/sync?" + q);
-          if (!r || r.ok !== true || !Array.isArray(r.bookings) || !Array.isArray(r.visits)) {
-            throw new Error((r && r.error) || "Cloudflare returned an incomplete sync response.");
-          }
-          pagesSucceeded += 1;
-          bookingFetched += r.bookings.length;
-          visitFetched += r.visits.length;
-          const pageRowsValid = list => list.every(e => e &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(e.id || "")) &&
-            /^[0-9a-f]{12}$/i.test(String(e.b || "")) && Number.isSafeInteger(Number(e.t)) && Number(e.t) >= 0);
-          if (!pageRowsValid(r.bookings) || !pageRowsValid(r.visits)) {
-            throw new Error("Cloudflare returned an invalid event record. The previous cache has been preserved.");
-          }
-          const pageReads = Number(r.rows_read || 0);
-          if (!Number.isSafeInteger(pageReads) || pageReads < 0) throw new Error("Cloudflare returned an invalid D1 read count.");
-          reads += pageReads;
-          addRowsRead(pageReads); // retain cost accounting even if a later page fails
-          onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads });
-          for (const e of r.bookings) rows.push({ id: `b:${e.id}`, event_id: e.id, k: "b", b: e.b.toLowerCase(), t: Number(e.t) });
-          for (const e of r.visits) rows.push({ id: `v:${e.id}`, event_id: e.id, k: "v", b: e.b.toLowerCase(), t: Number(e.t) });
-          const previousB = { ...pos.b }, previousV = { ...pos.v };
-          if (r.bookings.length) {
-            const x = r.bookings[r.bookings.length - 1];
-            pos.b = { t: Number(x.t), id: String(x.id) };
-            if (!last.b || pos.b.t > last.b.t || (pos.b.t === last.b.t && pos.b.id > last.b.id)) last.b = { ...pos.b };
-          }
-          if (r.visits.length) {
-            const x = r.visits[r.visits.length - 1];
-            pos.v = { t: Number(x.t), id: String(x.id) };
-            if (!last.v || pos.v.t > last.v.t || (pos.v.t === last.v.t && pos.v.id > last.v.id)) last.v = { ...pos.v };
-          }
-          moreB = Boolean(r.more_bookings);
-          moreV = Boolean(r.more_visits);
-          if (moreB && (!r.bookings.length || (pos.b.t === previousB.t && pos.b.id === previousB.id))) {
-            throw new Error("Booking sync pagination did not advance. The previous cache has been preserved.");
-          }
-          if (moreV && (!r.visits.length || (pos.v.t === previousV.t && pos.v.id === previousV.id))) {
-            throw new Error("Home visit sync pagination did not advance. The previous cache has been preserved.");
+        let pagesAttempted = 0, pagesSucceeded = 0, bookingFetched = 0, visitFetched = 0, reads = 0;
+        const rows = [];
+        for (const segment of segments) {
+          let pos = {
+            b: { t: segment.from, id: "" },
+            v: { t: segment.from, id: "" }
+          };
+          let moreB = true, moreV = true;
+          while (moreB || moreV) {
+            const q = new URLSearchParams({
+              from: String(segment.from), to: String(segment.to), limit: String(PAGE),
+              b_t: String(pos.b.t), b_id: pos.b.id, v_t: String(pos.v.t), v_id: pos.v.id
+            });
+            pagesAttempted++;
+            onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads, segmentsTotal: segments.length, segmentsCompleted: segments.indexOf(segment) });
+            const r = await fetchJson("/api/v1/sync-range?" + q);
+            if (!r || r.ok !== true || !Array.isArray(r.bookings) || !Array.isArray(r.visits)) {
+              throw new Error((r && r.error) || "Cloudflare returned an incomplete range-sync response.");
+            }
+            pagesSucceeded++;
+            bookingFetched += r.bookings.length;
+            visitFetched += r.visits.length;
+            const valid = list => list.every(e => e &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(e.id || "")) &&
+              /^[0-9a-f]{12}$/i.test(String(e.b || "")) && Number.isSafeInteger(Number(e.t)) &&
+              Number(e.t) >= segment.from && Number(e.t) < segment.to);
+            if (!valid(r.bookings) || !valid(r.visits)) throw new Error("Cloudflare returned an invalid event or an event outside the requested date range. The saved copy has been preserved.");
+            const pageReads = Number(r.rows_read || 0);
+            if (!Number.isSafeInteger(pageReads) || pageReads < 0) throw new Error("Cloudflare returned an invalid D1 read count.");
+            reads += pageReads;
+            addRowsRead(pageReads);
+            onProgress({ pagesAttempted, pagesSucceeded, bookingFetched, visitFetched, rowsRead: reads, segmentsTotal: segments.length, segmentsCompleted: segments.indexOf(segment) });
+            for (const e of r.bookings) rows.push({ id: `b:${e.id}`, event_id: e.id, k: "b", b: e.b.toLowerCase(), t: Number(e.t) });
+            for (const e of r.visits) rows.push({ id: `v:${e.id}`, event_id: e.id, k: "v", b: e.b.toLowerCase(), t: Number(e.t) });
+            const prevB = { ...pos.b }, prevV = { ...pos.v };
+            if (r.bookings.length) { const x = r.bookings[r.bookings.length - 1]; pos.b = { t: Number(x.t), id: String(x.id).toLowerCase() }; }
+            if (r.visits.length) { const x = r.visits[r.visits.length - 1]; pos.v = { t: Number(x.t), id: String(x.id).toLowerCase() }; }
+            moreB = Boolean(r.more_bookings);
+            moreV = Boolean(r.more_visits);
+            if (moreB && (!r.bookings.length || (pos.b.t === prevB.t && pos.b.id === prevB.id))) throw new Error("Booking range pagination did not advance. Saved data was preserved.");
+            if (moreV && (!r.visits.length || (pos.v.t === prevV.t && pos.v.id === prevV.id))) throw new Error("Home visit range pagination did not advance. Saved data was preserved.");
           }
         }
 
-        // Track overlap replays locally, separately from new events. This reads
-        // IndexedDB only; it does not add Cloudflare/D1 requests.
         const incomingSeen = new Set();
         let duplicateWithinSync = 0;
-        for (const row of rows) {
-          if (incomingSeen.has(row.id)) duplicateWithinSync++;
-          else incomingSeen.add(row.id);
-        }
+        for (const row of rows) { if (incomingSeen.has(row.id)) duplicateWithinSync++; else incomingSeen.add(row.id); }
         let alreadyCached = 0;
         if (!full && incomingSeen.size) {
           const readDb = await open();
@@ -709,33 +773,32 @@ permalink: /analytics/
           } finally { readDb.close(); }
         }
         const newEventsAdded = full ? incomingSeen.size : Math.max(0, incomingSeen.size - alreadyCached);
-
         const now = Date.now();
+        const mergedCoverage = full ? [{ from: 0, to: target.to }] : mergeIntervals(oldIntervals, { from: target.from, to: target.to });
+        const completeNow = mergedCoverage.some(x => x.from <= 0 && x.to >= target.to);
         const db = await open();
         try {
           const tx = db.transaction(["events", "meta"], "readwrite");
           const ev = tx.objectStore("events"), meta = tx.objectStore("meta");
-          if (full) {
-            ev.clear();
-            // A successful full rescan must replace stale cursors too, including
-            // the case where one of the two tables is now empty.
-            meta.delete("cursor_b");
-            meta.delete("cursor_v");
-          }
-          for (const row of rows) ev.put(row);   // composite local key = table + event ID
-          if (last.b) meta.put(last.b, "cursor_b");
-          if (last.v) meta.put(last.v, "cursor_v");
+          if (full) { ev.clear(); meta.delete("cursor_b"); meta.delete("cursor_v"); }
+          for (const row of rows) ev.put(row);
           meta.put(CACHE_VERSION, "cache_version");
           meta.put(now, "last_sync");
+          meta.put(now, "coverage_checked_at");
+          meta.put(mergedCoverage, "coverage_intervals");
+          meta.put(completeNow, "history_complete");
           await done(tx);
         } finally { db.close(); }
         return {
           fetched: rows.length, reads, pagesAttempted, pagesSucceeded,
           bookingFetched, visitFetched, alreadyCached, newEventsAdded,
-          duplicateWithinSync, durationMs: Date.now() - syncStartedAt
+          duplicateWithinSync, durationMs: Date.now() - started,
+          segmentsFetched: segments.length, requestedFrom: target.from, requestedTo: target.to,
+          missingMs: missing.reduce((sum,x) => sum + x.to - x.from, 0),
+          coverageComplete: !gaps(mergedCoverage, target.from, target.to).length
         };
       }
-      return { sync, loadEvents, status, clearCache };
+      return { sync, loadEvents, status, clearCache, gaps, mergeIntervals };
     })();
 
     /* ============================================================
@@ -782,6 +845,7 @@ permalink: /analytics/
       const dayStart = text => Date.parse(`${text}T00:00:00+05:30`);
       let from = 0, to = now + 1;
       if (preset === "today") from = dayStart(today);
+      else if (preset === "24hours") from = now - 24 * 60 * 60 * 1000;
       else if (preset === "7days") from = dayStart(shiftDate(today, -6));
       else if (preset === "30days") from = dayStart(shiftDate(today, -29));
       else if (preset === "custom") {
@@ -1096,7 +1160,7 @@ permalink: /analytics/
     function drawCurrentChart() {
       let emptyMessage = "No activity was recorded in this reporting period.";
       if (!Object.values(seriesVisibility).some(Boolean)) emptyMessage = "Select at least one metric above to display it.";
-      else if (!allEvents.length) emptyMessage = "No saved activity yet. Press Refresh to download the existing records from Cloudflare.";
+      else if (!allEvents.length) emptyMessage = "No saved activity on this device. Press Refresh to download your records.";
       const focusIndex = chartHoverIndex !== null ? chartHoverIndex : chartPinnedIndex;
       drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions, emptyMessage, focusIndex);
     }
@@ -1106,7 +1170,8 @@ permalink: /analytics/
 
     function rangeLabel(range, start) {
       if (preset === "today") return "Today · 12:00 AM to now · IST";
-      if (preset === "lifetime") return `All saved history · through ${istDateTimeLabel(new Date(range.to - 1))} IST`;
+      if (preset === "24hours") return `Past 24 hours · ${istDateTimeLabel(new Date(range.from))} to now · IST`;
+      if (preset === "lifetime") return `Lifetime · through ${istDateTimeLabel(new Date(range.to - 1))} IST`;
       const f = new Date(range.from), t = new Date(range.to - 1);
       const d = date => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(date);
       return `${d(f)} to ${d(t)} · IST`;
@@ -1138,6 +1203,7 @@ permalink: /analytics/
       const choice = $("group-by").value;
       const interval = choice === "auto" ? autoInterval(range.to - start) : choice;
       view = aggregate(allEvents, { from: range.from, to: range.to, start, interval });
+      renderCoverageIndicator();
       currentGroupBy = interval;
       currentChartSeries = view.series;
       currentChartDefinitions = DEFS.filter(def => seriesVisibility[def.key]);
@@ -1183,7 +1249,6 @@ permalink: /analytics/
       return [...rows].sort((a, b) => {
         if (mode === "oldest") return a.t - b.t || a.b.localeCompare(b.b);
         if (mode === "active") return (browserCounts.get(b.b) || 0) - (browserCounts.get(a.b) || 0) || b.t - a.t;
-        if (mode === "browser") return a.b.localeCompare(b.b) || b.t - a.t;
         return b.t - a.t || a.b.localeCompare(b.b);
       });
     }
@@ -1207,7 +1272,6 @@ permalink: /analytics/
         const groups = [...m.values()].sort((a, b) => {
           if (sortMode === "oldest") return a.first - b.first || a.b.localeCompare(b.b);
           if (sortMode === "active") return (b.v + b.c) - (a.v + a.c) || b.last - a.last;
-          if (sortMode === "browser") return a.b.localeCompare(b.b);
           return b.last - a.last || a.b.localeCompare(b.b);
         });
         total = groups.length;
@@ -1225,7 +1289,7 @@ permalink: /analytics/
       if (!total) {
         const row = document.createElement("tr"), cell = document.createElement("td");
         cell.colSpan = 6; cell.className = "empty";
-        cell.textContent = allEvents.length ? "No records match this period and filter." : "No saved activity yet. Press Refresh to download the existing records.";
+        cell.textContent = allEvents.length ? "No records match this period and filter." : "No saved activity on this device. Press Refresh to download your records.";
         row.append(cell); body.append(row);
       }
       $("show-more").hidden = total <= recordLimit;
@@ -1242,25 +1306,153 @@ permalink: /analytics/
       if (h < 24) return `${h} h ago`;
       return `${Math.floor(h / 24)} days ago`;
     }
+    function fullIstDateTime(ms) {
+      if (!ms) return "unknown";
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h12"
+      }).format(new Date(ms)) + " IST";
+    }
+
+    function selectedCoverageLabel() {
+      if (preset === "today") return "Today";
+      if (preset === "24hours") return "Past 24 hours";
+      if (preset === "7days") return "Past 7 days";
+      if (preset === "30days") return "Past 30 days";
+      if (preset === "lifetime") return "Lifetime";
+      if (preset === "custom") {
+        const from = $("date-from").value, to = $("date-to").value;
+        return from && to ? `${from} to ${to}` : "Custom dates";
+      }
+      return "Selected period";
+    }
+
+    function selectedRangeGaps() {
+      try {
+        const range = computeRange();
+        return { range, gaps: KGSync.gaps(coverageState.intervals || [], range.from, range.to) };
+      } catch (_) { return { range: null, gaps: [] }; }
+    }
+    function formatMissingSpan(ms) {
+      const minutes = Math.max(1, Math.round(ms / 60000));
+      if (minutes < 60) return `${minutes} min`;
+      const hours = Math.round(ms / 3600000 * 10) / 10;
+      if (hours < 48) return `${hours} hours`;
+      return `${Math.round(ms / 86400000 * 10) / 10} days`;
+    }
+    function updateRangeFetchNotice() {
+      const note = $("refresh-cost-note");
+      if (!note) return;
+      if (syncing) { note.textContent = "Downloading only the missing part of this date range."; return; }
+      const { range, gaps } = selectedRangeGaps();
+      if (!range) { note.textContent = "Choose a valid date range."; return; }
+      const cached = (coverageState.intervals || []).length > 0 || allEvents.length > 0;
+      if (!cached && preset === "lifetime") { note.textContent = ""; return; }
+      if (!cached) { note.textContent = `First download: only this selected period will be retrieved (Cloudflare D1 reads).`; return; }
+      if (!gaps.length) { note.textContent = "This period is already saved. Refresh checks only the newest edge for late or new events."; return; }
+      const historical = gaps.filter(g => {
+        const tinyTail = g.to === range.to && (g.to - g.from) <= 2 * 60 * 1000 && (coverageState.intervals || []).some(x => x.to === g.from);
+        return !tinyTail;
+      });
+      const missingMs = historical.reduce((sum, g) => sum + g.to - g.from, 0);
+      if (missingMs >= 24 * 3600000) {
+        note.textContent = `More history is not saved (${formatMissingSpan(missingMs)}). Refresh downloads only this missing period and uses additional D1 reads.`;
+      } else if (missingMs > 0) {
+        note.textContent = `About ${formatMissingSpan(missingMs)} is not saved. Refresh fills only this gap.`;
+      } else {
+        note.textContent = "Checks only for new activity since the last refresh.";
+      }
+    }
+    function coverageTimeLabel(ms) {
+      if (!ms) return "unknown time";
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata", day: "2-digit", month: "short",
+        hour: "numeric", minute: "2-digit", hourCycle: "h12"
+      }).format(new Date(ms)) + " IST";
+    }
+
+    function renderCoverageIndicator() {
+      const box = $("coverage-indicator");
+      if (!box) return;
+      const title = $("coverage-title"), detail = $("coverage-detail");
+      const failed = (() => { try { return localStorage.getItem(SYNC_FAILED_KEY) === "1"; } catch (_) { return false; } })();
+      const checkedAt = Number(coverageState.checkedAt || 0);
+      const rangeText = selectedCoverageLabel();
+      if (syncing) {
+        box.dataset.state = "checking";
+        title.textContent = `Loading ${rangeText.toLowerCase()}…`;
+        detail.textContent = "Saved data remains available.";
+        return;
+      }
+      const { range, gaps } = selectedRangeGaps();
+      const visibleCount = view && Array.isArray(view.records) ? view.records.length : 0;
+      if (!range || !(coverageState.intervals || []).length) {
+        box.dataset.state = allEvents.length ? "warning" : "empty";
+        title.textContent = allEvents.length ? `${rangeText} not fully loaded` : `No ${rangeText.toLowerCase()} data saved`;
+        detail.textContent = allEvents.length ? "Refresh to download the missing dates." : "Press Refresh to load this date range.";
+        return;
+      }
+      const meaningfulGaps = gaps.filter(g => {
+        const tinyTrailingEdge = g.to === range.to && (g.to - g.from) <= 60000 && (coverageState.intervals || []).some(x => x.to === g.from);
+        return !tinyTrailingEdge;
+      });
+      if (meaningfulGaps.length) {
+        const missingMs = meaningfulGaps.reduce((sum, g) => sum + g.to - g.from, 0);
+        box.dataset.state = "warning";
+        title.textContent = `${rangeText} partly loaded`;
+        detail.textContent = `${formatMissingSpan(missingMs)} missing · Refresh to fill the gap.`;
+        return;
+      }
+      if (failed) {
+        box.dataset.state = "warning";
+        title.textContent = "Last refresh failed · saved data shown";
+        detail.textContent = `${fmt(visibleCount)} events · Last successful update ${checkedAt ? coverageTimeLabel(checkedAt) : "unknown"}.`;
+        return;
+      }
+      box.dataset.state = "complete";
+      if (preset === "lifetime") {
+        title.textContent = "Lifetime data complete";
+        detail.textContent = `${fmt(visibleCount)} events · Updated ${coverageTimeLabel(checkedAt)}.`;
+      } else if (preset === "custom") {
+        title.textContent = "Selected dates fully loaded";
+        detail.textContent = `${rangeText} · ${fmt(visibleCount)} events · Checked ${coverageTimeLabel(checkedAt)}.`;
+      } else {
+        title.textContent = `${rangeText} data loaded up to ${coverageTimeLabel(checkedAt)}`;
+        detail.textContent = `${fmt(visibleCount)} events visible.`;
+      }
+    }
+
     async function updateMeta() {
       if (!token) return;
       try {
         const s = await KGSync.status();
+        coverageState = { intervals: s.coverageIntervals || [], checkedAt: Number(s.coverageCheckedAt || s.lastSync || 0) };
+        const hasSavedHistory = Boolean(s.lastSync || allEvents.length);
         $("sync-meta-text").textContent =
-          `Last updated ${s.lastSync ? agoLabel(Date.now() - s.lastSync) : "never"} · ${fmt(s.readsToday)} D1 rows read today on this device · ${fmt(allEvents.length)} events saved here`;
+          `${s.lastSync ? `Last updated ${agoLabel(Date.now() - s.lastSync)}` : "No saved history yet"} · ${fmt(s.readsToday)} D1 rows read today on this device · ${fmt(allEvents.length)} events saved here`;
+        if (!syncing) {
+          $("refresh-label").textContent = hasSavedHistory ? "Refresh now" : "Load selected period";
+          $("refresh-button").title = "Downloads only missing records within the selected date range, plus a small safety overlap at the newest edge.";
+        }
+        updateRangeFetchNotice();
+        renderCoverageIndicator();
       } catch (_) { $("sync-meta-text").textContent = "Local cache unavailable in this browser."; }
     }
 
-    /* ---------- sync (the ONLY thing that contacts Cloudflare for analytics) ---------- */
-    function setSyncing(on, full) {
+    /* ---------- sync: fetch only missing data in the selected period ---------- */
+    function setSyncing(on, full, initial = false) {
       syncing = on;
       const button = $("refresh-button");
-      // Keep the control enabled; runSync() safely ignores duplicate clicks while active.
+      renderCoverageIndicator();
       button.classList.toggle("is-refreshing", on);
       button.setAttribute("aria-busy", String(on));
-      $("refresh-label").textContent = on ? (full ? "Rebuilding…" : "Refreshing…") : "Refresh now";
+      $("refresh-label").textContent = on ? (full ? "Rebuilding…" : initial ? "Loading selected period…" : "Refreshing…") : "Refresh now";
       $("full-rescan").disabled = on;
       $("clear-cache").disabled = on;
+      if (on) $("refresh-cost-note").textContent = full
+        ? "Downloading all retained history · higher D1 reads."
+        : "Retrieving only missing records in the selected date range.";
+      else updateRangeFetchNotice();
     }
 
     function diagnosticSafeText(value, max = 700) {
@@ -1274,45 +1466,46 @@ permalink: /analytics/
     }
 
     function readDiagnosticHistory() {
-      try {
-        const data = JSON.parse(localStorage.getItem(DIAGNOSTIC_HISTORY_KEY) || "[]");
-        return Array.isArray(data) ? data.slice(-10) : [];
-      } catch (_) { return []; }
+      try { const data = JSON.parse(localStorage.getItem(DIAGNOSTIC_HISTORY_KEY) || "[]"); return Array.isArray(data) ? data.slice(-10) : []; }
+      catch (_) { return []; }
     }
     function saveDiagnosticHistory(entry) {
-      try {
-        const history = readDiagnosticHistory();
-        history.push(entry);
-        localStorage.setItem(DIAGNOSTIC_HISTORY_KEY, JSON.stringify(history.slice(-10)));
-        localStorage.removeItem(DIAGNOSTIC_CURRENT_KEY);
-      } catch (_) { /* Diagnostics are best-effort and must never break analytics. */ }
+      try { const history = readDiagnosticHistory(); history.push(entry); localStorage.setItem(DIAGNOSTIC_HISTORY_KEY, JSON.stringify(history.slice(-10))); localStorage.removeItem(DIAGNOSTIC_CURRENT_KEY); }
+      catch (_) {}
     }
-    function saveCurrentDiagnostic(entry) {
-      try { localStorage.setItem(DIAGNOSTIC_CURRENT_KEY, JSON.stringify(entry)); } catch (_) {}
-    }
+    function saveCurrentDiagnostic(entry) { try { localStorage.setItem(DIAGNOSTIC_CURRENT_KEY, JSON.stringify(entry)); } catch (_) {} }
 
     async function runSync({ full = false } = {}) {
       if (!token || syncing) return;
-      setSyncing(true, full);
+      let initial = false, range;
+      try {
+        const before = await KGSync.status();
+        initial = !before.lastSync && allEvents.length === 0;
+      } catch (_) { initial = allEvents.length === 0; }
+      try { range = full ? { from: 0, to: Date.now() + 1 } : computeRange(); }
+      catch (error) { $("dashboard-status").textContent = error.message || "Choose a valid date range."; return; }
+      setSyncing(true, full, initial);
       const startedAt = Date.now();
       const attempt = {
-        kind: full ? "full_rescan" : "incremental_refresh",
+        kind: full ? "full_rescan" : "range_refresh", initial,
+        selectedRange: preset, rangeFrom: range.from, rangeTo: range.to,
         status: "running", startedAt, endedAt: null,
         pagesAttempted: 0, pagesSucceeded: 0,
         bookingFetched: 0, visitFetched: 0, fetched: 0, rowsRead: 0
       };
       saveCurrentDiagnostic(attempt);
-      $("dashboard-status").textContent = full ? "Downloading the full history… your current data stays until it finishes." : "Fetching new events…";
+      $("dashboard-status").textContent = full
+        ? "Rebuilding all saved history. Your current copy stays available until the download succeeds."
+        : initial
+          ? "Downloading only the selected date range."
+          : "Checking the selected date range and downloading only missing records…";
       try {
-        await registerActivity({ renewServer: false });
+        await registerActivity();
         if (!token) return;
         const result = await KGSync.sync({
-          full,
+          full, range,
           fetchJson: path => api(path, { method: "GET" }),
-          onProgress: progress => {
-            Object.assign(attempt, progress);
-            saveCurrentDiagnostic(attempt);
-          }
+          onProgress: progress => { Object.assign(attempt, progress); saveCurrentDiagnostic(attempt); }
         });
         allEvents = await KGSync.loadEvents();
         Object.assign(attempt, result, {
@@ -1321,23 +1514,27 @@ permalink: /analytics/
           fetched: result.fetched, rowsRead: result.reads
         });
         saveDiagnosticHistory(attempt);
-        $("dashboard-status").textContent = full
-          ? `Saved data rebuilt: ${fmt(result.fetched)} events checked · ${fmt(result.newEventsAdded || 0)} new events saved · ${fmt(result.reads)} D1 rows read.`
-          : `Refresh complete: ${fmt(result.newEventsAdded || 0)} new events saved; ${fmt(result.alreadyCached || 0)} already-saved events checked · ${fmt(result.reads)} D1 rows read.`;
+        try { localStorage.removeItem(SYNC_FAILED_KEY); } catch (_) {}
+        if (full) {
+          $("dashboard-status").textContent = `All history downloaded: ${fmt(result.fetched)} events downloaded · ${fmt(result.reads)} D1 rows read.`;
+        } else if (result.missingMs === 0 && result.reads === 0) {
+          $("dashboard-status").textContent = "This selected period was already saved. No event rows needed to be downloaded.";
+        } else {
+          $("dashboard-status").textContent = `Refresh complete: ${fmt(result.newEventsAdded || 0)} new events saved · ${fmt(result.alreadyCached || 0)} already saved · ${fmt(result.reads)} D1 rows read.`;
+        }
       } catch (error) {
-        attempt.status = "failed";
-        attempt.endedAt = Date.now();
-        attempt.durationMs = attempt.endedAt - startedAt;
+        attempt.status = "failed"; attempt.endedAt = Date.now(); attempt.durationMs = attempt.endedAt - startedAt;
         attempt.httpStatus = Number(error.httpStatus || 0) || null;
         attempt.errorCode = diagnosticSafeText(error.errorCode || "", 120) || null;
         attempt.error = diagnosticSafeText(error.message || "Unknown sync error");
         const match = attempt.error.match(/HTTP\s+(\d{3})/i);
         if (!attempt.httpStatus && match) attempt.httpStatus = Number(match[1]);
         saveDiagnosticHistory(attempt);
-        if (token) $("dashboard-status").textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."} Showing your last saved data; nothing was lost.`;
+        try { localStorage.setItem(SYNC_FAILED_KEY, "1"); } catch (_) {}
+        if (token) $("dashboard-status").textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."} Your previously saved data is unchanged.`;
       } finally {
-        setSyncing(false, full);
-        if (token) { render(); updateMeta(); }
+        setSyncing(false, full, initial);
+        if (token) { render(); await updateMeta(); }
       }
     }
 
@@ -1372,7 +1569,7 @@ permalink: /analytics/
 
       const history = readDiagnosticHistory();
       const syncAttempts = history
-        .filter(item => item.kind === "full_rescan" || item.kind === "incremental_refresh")
+        .filter(item => item.kind === "full_rescan" || item.kind === "incremental_refresh" || item.kind === "range_refresh")
         .slice(-5);
       const recentErrors = history
         .filter(item => item.status === "failed" || item.kind === "frontend_error" || item.kind === "unhandled_promise_rejection")
@@ -1383,17 +1580,18 @@ permalink: /analytics/
         const reads = Number(item.rowsRead ?? item.reads ?? 0);
         const added = item.newEventsAdded == null ? "not yet tracked" : String(item.newEventsAdded);
         const replayed = item.alreadyCached == null ? "not yet tracked" : String(item.alreadyCached);
-        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rescan" : "Refresh"}: ${String(item.status || "unknown").toUpperCase()} | ${reads} D1 rows read | ${returned} returned (booking ${item.bookingFetched || 0}, visits ${item.visitFetched || 0}) | ${added} new, ${replayed} overlap/replayed | ${item.pagesSucceeded || 0}/${item.pagesAttempted || 0} pages | ${duration(item.durationMs)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`;
+        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${item.selectedRange || "range"})` : item.initial ? "Initial download" : "Refresh"}: ${String(item.status || "unknown").toUpperCase()} | ${reads} D1 rows read | ${returned} returned (booking ${item.bookingFetched || 0}, visits ${item.visitFetched || 0}) | ${added} new, ${replayed} overlap/replayed | ${item.pagesSucceeded || 0}/${item.pagesAttempted || 0} pages | ${duration(item.durationMs)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`;
       };
 
       const lines = [
         "KIDSGASTRO ANALYTICS — DIAGNOSTIC",
         `Generated: ${diagnosticTime(now)}`,
-        `Build: incremental-v2 | cache v2 | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
+        `Build: selective-range-sync-v1 | cache v2 | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
         `View: ${rangeLabel} | interval automatic (${currentGroupBy}) | chart line | metrics ${Object.keys(seriesVisibility).filter(key => seriesVisibility[key]).join(",") || "none"}`,
         `Cache: ${allEvents.length} events (booking ${counts.booking}, Home visits ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, Home visitors ${visitBrowsers.size}`,
         `Newest cached event: ${diagnosticTime(newest)} | oldest: ${diagnosticTime(oldest)}`,
         `Last successful sync: ${diagnosticTime(status.lastSync)} | D1 rows read today (this browser): ${status.readsToday}`,
+        `Coverage: ${status.coverageIntervals && status.coverageIntervals.length ? JSON.stringify(status.coverageIntervals.map(x => [x.from, x.to])) : "none"} | checked through ${diagnosticTime(status.coverageCheckedAt)} | selected period ${selectedCoverageLabel()} | ${view ? view.records.length : 0} events visible after local exclusions`,
         "Recent syncs (latest first):",
         ...(syncAttempts.length ? syncAttempts.reverse().map(attemptLine) : ["None recorded in this browser yet."])
       ];
@@ -1413,7 +1611,7 @@ permalink: /analytics/
       }
       lines.push(
         `Dashboard message: ${diagnosticSafeText($("dashboard-status").textContent || "none", 220)}`,
-        "Interpretation: events returned can include the 60-second overlap; 'already cached' identifies replays. The overlap starts 60 seconds before the saved cursor timestamp, not before the current time.",
+        "Interpretation: refresh downloads only uncovered parts of the selected time range. A 60-second overlap is applied only at a previously covered trailing edge; cached duplicates are discarded.",
         "D1 rows read is the sum of D1 meta.rows_read for this browser's syncs. It is not total account usage. Range, chart, metric and table controls are local; verify by checking that this counter stays unchanged while using them.",
         "Privacy: no password, session token, event ID, browser ID/hash, or raw event record is included."
       );
@@ -1442,7 +1640,7 @@ permalink: /analytics/
           textarea.remove();
           if (!copied) throw new Error("Clipboard access was blocked by this browser. Use HTTPS and allow clipboard access.");
         }
-        statusEl.textContent = "Diagnostic report copied. Paste it into ChatGPT.";
+        statusEl.textContent = "Diagnostic report copied.";
       } catch (error) {
         statusEl.textContent = diagnosticSafeText(error.message || "Could not copy report.", 180);
       } finally {
@@ -1499,9 +1697,9 @@ permalink: /analytics/
       }
       await updateMeta();
       if (!allEvents.length) {
-        $("dashboard-status").textContent = "No saved activity on this device yet. Press Refresh to download the existing records from Cloudflare.";
+        $("dashboard-status").textContent = "No saved data for this period. Press Refresh to download only the selected date range.";
       } else {
-        $("dashboard-status").textContent = "Showing saved data. Press Refresh for new activity.";
+        $("dashboard-status").textContent = "";
       }
     }
 
@@ -1547,7 +1745,7 @@ permalink: /analytics/
     function saveViewState() {
       try {
         sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
-          chartType, preset, seriesVisibility, interval: $("group-by").value,
+          chartType, preset, interval: $("group-by").value,
           recordFilter: $("record-filter").value, recordSort: $("record-sort").value, grouped: $("group-toggle").checked
         }));
       } catch (_) { /* optional */ }
@@ -1556,20 +1754,30 @@ permalink: /analytics/
       try {
         const s = JSON.parse(sessionStorage.getItem(VIEW_STATE_KEY) || "{}");
         chartType = "line";
-        if (["today", "7days", "30days", "lifetime", "custom"].includes(s.preset) && s.preset !== "custom") preset = s.preset;
+        if (["today", "24hours", "7days", "30days", "lifetime", "custom"].includes(s.preset) && s.preset !== "custom") preset = s.preset;
         $("group-by").value = "auto";
         if (["all", "b", "v"].includes(s.recordFilter)) $("record-filter").value = s.recordFilter;
-        if (["newest", "oldest", "active", "browser"].includes(s.recordSort)) $("record-sort").value = s.recordSort;
+        if (["newest", "oldest", "active"].includes(s.recordSort)) $("record-sort").value = s.recordSort;
         if (typeof s.grouped === "boolean") $("group-toggle").checked = s.grouped;
-        if (s.seriesVisibility && typeof s.seriesVisibility === "object") {
-          Object.keys(seriesVisibility).forEach(key => { if (typeof s.seriesVisibility[key] === "boolean") seriesVisibility[key] = s.seriesVisibility[key]; });
-        }
       } catch (_) { /* defaults */ }
+    }
+
+    function restoreSeriesVisibility() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SERIES_VISIBILITY_KEY) || "null");
+        if (saved && typeof saved === "object") {
+          Object.keys(seriesVisibility).forEach(key => { seriesVisibility[key] = saved[key] === true; });
+        }
+      } catch (_) { /* No previous selection: start with nothing selected. */ }
+    }
+    function saveSeriesVisibility() {
+      try { localStorage.setItem(SERIES_VISIBILITY_KEY, JSON.stringify(seriesVisibility)); } catch (_) {}
     }
 
     /* ---------- exports ---------- */
     function exportSlug() {
       if (preset === "lifetime") return "lifetime";
+      if (preset === "24hours") return "past-24-hours";
       if (preset === "custom") return `${$("date-from").value || "date"}-to-${$("date-to").value || "date"}`;
       return preset;
     }
@@ -1605,14 +1813,14 @@ permalink: /analytics/
     $("period-preset").addEventListener("change", event => {
       preset = event.target.value;
       if (preset === "custom" && !$("date-from").value) { $("date-from").value = $("date-to").value = todayIstString(); }
-      applyPresetUi(); saveViewState(); render();
+      applyPresetUi(); saveViewState(); render(); updateRangeFetchNotice();
     });
-    ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { render(); }));
+    ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { render(); updateRangeFetchNotice(); }));
     $("series-selector").addEventListener("change", event => {
       const input = event.target.closest("input[data-series-key]");
       if (!input || !Object.prototype.hasOwnProperty.call(seriesVisibility, input.dataset.seriesKey)) return;
       seriesVisibility[input.dataset.seriesKey] = input.checked;
-      saveViewState(); render();
+      saveSeriesVisibility(); saveViewState(); render();
     });
     function chartIndexAtPointer(event) {
       if (!currentChartSeries.length) return null;
@@ -1668,20 +1876,35 @@ permalink: /analytics/
     $("refresh-button").addEventListener("click", () => runSync());
     $("copy-diagnostic-report").addEventListener("click", copyDiagnosticReport);
     $("full-rescan").addEventListener("click", () => {
-      if (window.confirm("Download all saved history again from Cloudflare? This uses more D1 reads than Refresh. Your current saved data will stay in place unless the download finishes successfully.")) runSync({ full: true });
+      if (window.confirm("Download all retained history again? This uses more D1 reads. Your current saved copy stays available unless the full download succeeds.")) runSync({ full: true });
     });
     $("clear-cache").addEventListener("click", async () => {
-      if (!window.confirm("Delete the saved booking and Home visit history from this computer? Cloudflare records will NOT be deleted. The next Refresh will download all history again and use more D1 reads.")) return;
-      try { await KGSync.clearCache(); } catch (_) {}
-      allEvents = []; render(); updateMeta();
-      $("dashboard-status").textContent = "Saved data deleted from this computer. Press Refresh to download all history again from Cloudflare.";
+      if (!window.confirm("Erase the saved visitor history from this device? Your sign-in stays active and Cloudflare records are NOT deleted. Use Rebuild saved data instead if your analytics look incomplete. The next Refresh downloads only the selected date range.")) return;
+      try {
+        await KGSync.clearCache();
+        try { localStorage.removeItem(SYNC_FAILED_KEY); } catch (_) {}
+        coverageState = { intervals: [], checkedAt: 0 };
+        allEvents = [];
+        render();
+        await updateMeta();
+        $("dashboard-status").textContent = "Local copy erased. You are still signed in. Press Refresh to download only the selected date range again.";
+      } catch (error) {
+        $("dashboard-status").textContent = `Could not erase the local copy: ${diagnosticSafeText(error.message || "browser storage error", 160)}`;
+      }
     });
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
     $("logout-button").addEventListener("click", () => lockDashboard("You have securely logged out."));
 
     ["pointerdown", "keydown", "scroll"].forEach(type => {
-      document.addEventListener(type, () => { registerActivity(); }, { passive: true });
+      document.addEventListener(type, event => {
+        // Deleting the local cache is a browser-only action. Do not start a
+        // background Cloudflare /touch request from that interaction. The next
+        // explicit Refresh performs session renewal before syncing.
+        const target = event.target;
+        const cacheDeleteAction = target && target.closest && target.closest("#clear-cache");
+        registerActivity({ renewServer: !cacheDeleteAction });
+      }, { passive: true });
     });
     window.addEventListener("resize", () => { if (token && currentChartDefinitions.length) drawCurrentChart(); });
     setInterval(() => { if (token && !document.hidden) updateMeta(); }, 30000); // local only
@@ -1714,10 +1937,12 @@ permalink: /analytics/
 
     loadExcluded();
     restoreViewState();
+    restoreSeriesVisibility();
     applyPresetUi();
     chartType = "line";
     $("group-toggle").checked = $("group-toggle").checked;
     render();
+    updateRangeFetchNotice();
     restoreSession();
   })();
   </script>
