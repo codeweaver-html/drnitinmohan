@@ -177,7 +177,7 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .series-card .series-card-label::before { content: "○ "; font-weight: 850; }
 .series-card.is-selected .series-card-label::before { content: "✓ "; }
 .series-card-value { display: block; overflow: hidden; font-size: clamp(1.65rem, 3.3vw, 2.2rem); font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
-.series-card:not(.is-selected) { border-color: #DCE3E9; background: #E9EDF1; color: #5C6874; opacity: 1; filter: grayscale(1); }
+.series-card:not(.is-selected) { min-height: 0; border-color: #DCE3E9; background: #E9EDF1; color: #5C6874; opacity: 1; filter: grayscale(1); }
 .series-card:not(.is-selected) .series-card-label::before { color: #77838E; }
 .series-card:not(.is-selected) .series-card-value { color: #596672; }
 .series-card.is-unavailable { opacity: .48; cursor: not-allowed; filter: grayscale(1); }
@@ -264,12 +264,13 @@ tbody tr:last-child td { border-bottom: 0; }
       <form id="login-form" autocomplete="off">
         <div class="field"><label for="analytics-username">Login ID</label><input id="analytics-username" name="analytics-login-id" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
         <div class="field"><label for="analytics-password">Password</label><div class="password-input-wrap"><input id="analytics-password" name="analytics-access-code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required><button id="toggle-analytics-password" class="password-visibility-toggle" type="button" aria-label="Press and hold to show password" aria-pressed="false" title="Press and hold to show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-        <button id="login-button" class="primary login-submit" type="submit">Sign in</button>
+        <button id="login-button" class="primary login-submit" type="submit">Proceed</button>
         <p id="login-message" class="message" role="alert" aria-live="polite"></p>
       </form>
     </section>
     <nav class="portal-nav" aria-label="Portal navigation">
       <a class="portal-link" href="/">← Back to KidsGastro</a>
+      <a class="portal-link" href="https://drnitinmohan.com/admin/">← Back to Updates</a>
     </nav>
     </div>
   </main>
@@ -1397,7 +1398,9 @@ tbody tr:last-child td { border-bottom: 0; }
         const on = Boolean(seriesVisibility[def.key]);
         input.checked = on;
         card.classList.toggle("is-selected", on);
-        card.querySelector(".series-card-value").textContent = view ? fmt(view.totals[def.key]) : "—";
+        const value = card.querySelector(".series-card-value");
+        value.hidden = !on;
+        value.textContent = view ? fmt(view.totals[def.key]) : "—";
       }
     }
 
@@ -2190,7 +2193,7 @@ tbody tr:last-child td { border-bottom: 0; }
         token = "";
       } finally {
         loginButton.disabled = false;
-        loginButton.textContent = "Sign in";
+        loginButton.textContent = "Proceed";
       }
     });
 
