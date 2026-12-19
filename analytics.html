@@ -399,15 +399,18 @@ tbody tr:last-child td { border-bottom: 0; }
     /* Replace this URL after deploying the dedicated analytics Worker. */
     const API_BASE = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev";
     const TOKEN_KEY = "kg_private_analytics_session";
+    const SESSION_EXPIRY_KEY = "kg_private_analytics_session_expires_at_v1";
+    const LAST_ACTIVITY_KEY = "kg_private_analytics_last_activity_v1";
     const VIEW_STATE_KEY = "kg_analytics_view_state_v2";
     const SERIES_VISIBILITY_KEY = "kg_analytics_series_visibility_v2";
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
     const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
-    const DIAGNOSTIC_BUILD = "selective-range-sync-v2 | resumable-pages | selective-tables | diagnostic-v5";
+    const DIAGNOSTIC_BUILD = "selective-range-sync-v2 | resumable-pages | selective-tables | browser-idle-v1 | absolute-session-8h-v3 | diagnostic-v7";
     const SYNC_FAILED_KEY = "kg_analytics_last_sync_failed_v1";
+    // The browser alone enforces the 20-minute inactivity lock. No Cloudflare
+    // request is made to measure, reset, or decide this timer.
     const IDLE_MS = 20 * 60 * 1000;
-    const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
     // false = the local cache survives logout/idle-lock (saves Cloudflare reads on next login).
     // true  = the cache is wiped on every logout (more private, but each login re-downloads everything).
     const CLEAR_CACHE_ON_LOGOUT = false;
@@ -425,7 +428,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
     let token = "";
     let lastActivity = 0;
-    let lastServerTouch = 0;
+    let sessionExpiresAt = 0;
     let idleTimer = null;
     let allEvents = [];            // local cache contents: {id:table+eventId, event_id, k:"b"|"v", b:12-hex, t:ms}
     let view = null;               // last aggregate for the current filters
@@ -516,9 +519,10 @@ tbody tr:last-child td { border-bottom: 0; }
     /* ---------- authenticated API + idle/session handling (unchanged) ---------- */
     async function api(path, options = {}) {
       if (!apiConfigured()) throw new Error("Analytics service is temporarily unavailable. Please try again later.");
+      const requestToken = token;
       const headers = new Headers(options.headers || {});
       if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-      if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
+      if (requestToken && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${requestToken}`);
       let response;
       try {
         response = await fetch(`${API_BASE.replace(/\/$/, "")}${path}`, {
@@ -532,7 +536,7 @@ tbody tr:last-child td { border-bottom: 0; }
       }
       let payload = {};
       try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
-      if (response.status === 401 && token) {
+      if (response.status === 401 && requestToken && token === requestToken) {
         lockDashboard("Your admin session has expired. Your Cloudflare records are safe.");
         const sessionError = new Error("Session expired.");
         sessionError.httpStatus = 401;
@@ -540,6 +544,12 @@ tbody tr:last-child td { border-bottom: 0; }
         sessionError.endpoint = path.split("?")[0];
         sessionError.phase = "authentication";
         throw sessionError;
+      }
+      if (requestToken && token !== requestToken) {
+        const endedError = new Error("The local admin session ended before this request completed. No further data will be saved.");
+        endedError.phase = "authentication";
+        endedError.endpoint = path.split("?")[0];
+        throw endedError;
       }
       if (!response.ok) {
         const baseMessage = payload.error || `Analytics request failed (${response.status}).`;
@@ -556,46 +566,56 @@ tbody tr:last-child td { border-bottom: 0; }
         apiError.phase = response.status === 401 ? "authentication" : "worker-response";
         throw apiError;
       }
-      if (token && payload.session_token) {
-        token = payload.session_token;
-        lastServerTouch = Date.now();
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* Current tab continues in memory. */ }
-      }
       return payload;
     }
 
     function startIdleTimer() {
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => lockDashboard("Dashboard locked after 20 minutes of inactivity."), IDLE_MS);
+      if (!token || !lastActivity || !sessionExpiresAt) return;
+      const now = Date.now();
+      const absoluteRemaining = sessionExpiresAt - now;
+      const idleRemaining = IDLE_MS - (now - lastActivity);
+      if (absoluteRemaining <= 0) {
+        lockDashboard("Your admin session reached its 8-hour limit. Sign in again to continue.");
+        return;
+      }
+      if (idleRemaining <= 0) {
+        lockDashboard("Your admin session expired after 20 minutes of inactivity.");
+        return;
+      }
+      // Browser-owned timer: whichever limit arrives first locks the dashboard.
+      idleTimer = setTimeout(enforceIdleTimeout, Math.min(idleRemaining, absoluteRemaining));
     }
 
-    let serverRenewalPromise = null;
-
-    async function registerActivity(options = {}) {
+    function enforceIdleTimeout() {
       if (!token) return;
       const now = Date.now();
-      if (now - lastActivity >= IDLE_MS) {
-        lockDashboard("Dashboard locked after 20 minutes of inactivity.");
+      if (sessionExpiresAt && now >= sessionExpiresAt) {
+        lockDashboard("Your admin session reached its 8-hour limit. Sign in again to continue.");
+        return;
+      }
+      if (!lastActivity || now - lastActivity >= IDLE_MS) {
+        lockDashboard("Your admin session expired after 20 minutes of inactivity.");
+        return;
+      }
+      startIdleTimer();
+    }
+
+    function registerActivity() {
+      if (!token || dashboardScreen.hidden) return;
+      const now = Date.now();
+      if (sessionExpiresAt && now >= sessionExpiresAt) {
+        lockDashboard("Your admin session reached its 8-hour limit. Sign in again to continue.");
+        return;
+      }
+      if (!lastActivity || now - lastActivity >= IDLE_MS) {
+        lockDashboard("Your admin session expired after 20 minutes of inactivity.");
         return;
       }
       lastActivity = now;
+      // Persist locally so a page reload cannot reset the inactivity window.
+      try { sessionStorage.setItem(LAST_ACTIVITY_KEY, String(now)); } catch (_) { /* Memory timer still works in this tab. */ }
       startIdleTimer();
-      if (options.renewServer !== false && now - lastServerTouch >= SERVER_RENEW_INTERVAL_MS) {
-        if (!serverRenewalPromise) {
-          serverRenewalPromise = api("/api/v1/touch", { method: "POST", body: "{}" })
-            .then(payload => {
-              if (!payload.session_token) throw new Error("Session renewal response was incomplete.");
-              lastServerTouch = Date.now();
-            })
-            .catch(() => {
-              // Back off for five minutes if Cloudflare is temporarily unavailable;
-              // avoid retrying /touch on every pointer or scroll event.
-              lastServerTouch = Date.now() - SERVER_RENEW_INTERVAL_MS + 5 * 60 * 1000;
-            })
-            .finally(() => { serverRenewalPromise = null; });
-        }
-        await serverRenewalPromise;
-      }
     }
 
     
@@ -603,7 +623,7 @@ tbody tr:last-child td { border-bottom: 0; }
     /* ============================================================
      * Local cache + incremental sync (IndexedDB)
      * Only Refresh and Rebuild saved data read analytics event rows from Cloudflare.
-     * Login and stateless session renewal are auth-only requests with zero D1 reads.
+     * Login validates credentials; the 20-minute inactivity timer is browser-only.
      * ============================================================ */
     const KGSync = (() => {
       const DB_NAME = "kg-analytics";
@@ -1855,11 +1875,11 @@ tbody tr:last-child td { border-bottom: 0; }
       try {
         attempt.phase = "authentication/session-check";
         saveCurrentDiagnostic(attempt);
-        await registerActivity();
+        registerActivity();
         if (!token) {
           const expired = new Error("Session expired before the analytics sync request. No event-data query was sent.");
           expired.httpStatus = 401; expired.errorCode = "SESSION_EXPIRED";
-          expired.endpoint = "/api/v1/touch"; expired.phase = "authentication";
+          expired.endpoint = "local-idle-check"; expired.phase = "authentication";
           throw expired;
         }
         attempt.phase = "event-data-sync";
@@ -2079,7 +2099,13 @@ tbody tr:last-child td { border-bottom: 0; }
     function lockDashboard(message = "Dashboard locked.") {
       clearTimeout(idleTimer);
       token = "";
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* Private mode may block storage. */ }
+      lastActivity = 0;
+      sessionExpiresAt = 0;
+      try {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(SESSION_EXPIRY_KEY);
+        sessionStorage.removeItem(LAST_ACTIVITY_KEY);
+      } catch (_) { /* Private mode may block storage. */ }
       eraseDashboardData();
       if (CLEAR_CACHE_ON_LOGOUT) cacheClearPromise = KGSync.clearCache().catch(() => {});
       if (analyticsPassword) analyticsPassword.value = "";
@@ -2087,12 +2113,26 @@ tbody tr:last-child td { border-bottom: 0; }
       showLogin(message);
     }
 
-    function showDashboard() {
+    function showDashboard(activityAt = Date.now(), expiresAt = sessionExpiresAt) {
+      const now = Date.now();
+      if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) {
+        lockDashboard("Your admin session reached its 8-hour limit. Sign in again to continue.");
+        return false;
+      }
+      if (!Number.isSafeInteger(activityAt) || activityAt <= 0 || activityAt > now + 30000 || now - activityAt >= IDLE_MS) {
+        lockDashboard("Your admin session expired after 20 minutes of inactivity.");
+        return false;
+      }
       loginScreen.hidden = true;
       dashboardScreen.hidden = false;
-      lastActivity = Date.now();
-      lastServerTouch = Date.now();
+      lastActivity = activityAt;
+      sessionExpiresAt = expiresAt;
+      try {
+        sessionStorage.setItem(LAST_ACTIVITY_KEY, String(activityAt));
+        sessionStorage.setItem(SESSION_EXPIRY_KEY, String(expiresAt));
+      } catch (_) { /* In-memory timers still work in this tab. */ }
       startIdleTimer();
+      return true;
     }
 
     async function loadCacheAndRender() {
@@ -2131,10 +2171,19 @@ tbody tr:last-child td { border-bottom: 0; }
           body: JSON.stringify({ username: $("analytics-username").value.trim(), password: $("analytics-password").value })
         });
         token = payload.token;
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* The current tab can still use its in-memory session. */ }
+        sessionExpiresAt = Number(payload.expires_at);
+        if (!Number.isSafeInteger(sessionExpiresAt) || sessionExpiresAt <= Date.now()) {
+          token = "";
+          sessionExpiresAt = 0;
+          throw new Error("The sign-in response did not contain a valid session expiry. Please try again.");
+        }
+        try {
+          sessionStorage.setItem(TOKEN_KEY, token);
+          sessionStorage.setItem(SESSION_EXPIRY_KEY, String(sessionExpiresAt));
+        } catch (_) { /* The current tab can still use its in-memory session. */ }
         analyticsPassword.value = "";
         hideAnalyticsPassword();
-        showDashboard();
+        if (!showDashboard(Date.now(), sessionExpiresAt)) return;
         await loadCacheAndRender();   // local only; no analytics-table reads until Refresh
       } catch (error) {
         loginMessage.textContent = error.message || "Unable to sign in.";
@@ -2308,16 +2357,19 @@ tbody tr:last-child td { border-bottom: 0; }
     $("download-csv").addEventListener("click", downloadCsv);
     $("logout-button").addEventListener("click", () => lockDashboard("You have securely logged out."));
 
-    ["pointerdown", "keydown", "scroll"].forEach(type => {
+    ["pointerdown", "keydown", "wheel", "scroll", "touchstart"].forEach(type => {
       document.addEventListener(type, event => {
-        // Deleting the local cache is a browser-only action. Do not start a
-        // background Cloudflare /touch request from that interaction. The next
-        // explicit Refresh performs session renewal before syncing.
-        const target = event.target;
-        const cacheDeleteAction = target && target.closest && target.closest("#clear-cache");
-        registerActivity({ renewServer: !cacheDeleteAction });
-      }, { passive: true });
+        // Only genuine user input resets the local inactivity clock. This is
+        // entirely browser-side and never calls the analytics Worker.
+        if (!event.isTrusted) return;
+        registerActivity();
+      }, { passive: true, capture: true });
     });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) enforceIdleTimeout();
+    });
+    window.addEventListener("focus", enforceIdleTimeout);
+    window.addEventListener("pageshow", enforceIdleTimeout);
     window.addEventListener("resize", () => { if (token && currentChartDefinitions.length) drawCurrentChart(); });
     setInterval(() => { if (token && !document.hidden) updateMeta(); }, 30000); // local only
     window.addEventListener("error", event => {
@@ -2343,9 +2395,26 @@ tbody tr:last-child td { border-bottom: 0; }
     });
 
     async function restoreSession() {
-      try { token = sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { token = ""; }
-      if (!token) return;
-      showDashboard();
+      try {
+        token = sessionStorage.getItem(TOKEN_KEY) || "";
+        const savedActivity = Number(sessionStorage.getItem(LAST_ACTIVITY_KEY) || 0);
+        sessionExpiresAt = Number(sessionStorage.getItem(SESSION_EXPIRY_KEY) || 0);
+        if (!token) return;
+        // Older sessions do not carry the current absolute-expiry marker. Require
+        // one fresh sign-in rather than guessing their remaining lifetime.
+        if (!Number.isSafeInteger(sessionExpiresAt) || sessionExpiresAt <= Date.now()) {
+          lockDashboard("Your admin session reached its 8-hour limit. Sign in again to continue.");
+          return;
+        }
+        if (!Number.isSafeInteger(savedActivity) || savedActivity <= 0 || Date.now() - savedActivity >= IDLE_MS || savedActivity > Date.now() + 30000) {
+          lockDashboard("Your admin session expired. Sign in again to continue.");
+          return;
+        }
+        if (!showDashboard(savedActivity, sessionExpiresAt)) return;
+      } catch (_) {
+        lockDashboard("Please sign in again to start a secure local session.");
+        return;
+      }
       await loadCacheAndRender();            // local only; no analytics-table reads until Refresh
     }
 
