@@ -4103,6 +4103,8 @@ const SITE_CONFIG = {
     const endpoint = "https://kidsgastro-booking-analytics.drnitinmohanpaedsgastro.workers.dev/api/v1/click";
     const deviceStorageKey = "kg_booking_analytics_device_v1";
     let tabDeviceId = "";
+    let lastContinueBookingClickAt = 0;
+    const clickDeduplicationWindowMs = 1000;
 
     if (!endpoint.startsWith("https://") || endpoint.includes("REPLACE-WITH-YOUR-ANALYTICS-WORKER")) return;
 
@@ -4141,13 +4143,14 @@ const SITE_CONFIG = {
     }
 
     function recordContinueBookingClick() {
-      let payload;
+      let body;
       try {
-        payload = JSON.stringify({ event_id: makeUuid(), device_id: getBrowserId() });
+        const payload = JSON.stringify({ event_id: makeUuid(), device_id: getBrowserId() });
+        body = new Blob([payload], { type: "text/plain;charset=UTF-8" });
       } catch (_) {
+        // UUID, storage or Blob failures must never affect the booking form.
         return;
       }
-      const body = new Blob([payload], { type: "text/plain;charset=UTF-8" });
       try {
         if (navigator.sendBeacon && navigator.sendBeacon(endpoint, body)) return;
       } catch (_) {
@@ -4174,6 +4177,9 @@ const SITE_CONFIG = {
         ? event.target.closest("#booking-submit")
         : null;
       if (!button || button.disabled) return;
+      const now = Date.now();
+      if (now - lastContinueBookingClickAt < clickDeduplicationWindowMs) return;
+      lastContinueBookingClickAt = now;
       recordContinueBookingClick();
     }, true);
   }
