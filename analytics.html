@@ -237,6 +237,8 @@ permalink: /analytics/
     .records-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; color: var(--muted); font-size: .74rem; }
     .row-action { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--blue-dark); font-size: .68rem; font-weight: 700; }
     .row-action:hover { background: #edf5fc; }
+    #click-chart { cursor: crosshair; touch-action: pan-y; }
+    .chart-interaction-hint { margin: 4px 0 0; color: var(--muted); font-size: .68rem; }
     @media (max-width: 850px) { .filters { grid-template-columns: repeat(2, minmax(130px, 1fr)); } }
   </style>
 </head>
@@ -284,31 +286,31 @@ permalink: /analytics/
         <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
         <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
       </div>
-      <p class="auto-interval-note">Chart spacing adjusts automatically: hourly for short periods, daily for recent weeks, and monthly for longer history. Changing the date range only filters saved data; it does not contact Cloudflare.</p>
+      <p class="auto-interval-note">Chart spacing adjusts automatically. Changing dates uses saved data only—no Cloudflare request.</p>
       <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
       <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
       <div class="action-row" style="margin-top:9px">
-        <span class="action-caption">Use Refresh to check for new activity.</span>
+        <span class="action-caption">Press Refresh to get the latest activity.</span>
         <button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copies a short technical report from this browser. No Cloudflare request is made.">Copy diagnostic report</button>
         <span id="diagnostic-copy-status" class="diagnostic-copy-status" role="status" aria-live="polite"></span>
       </div>
       <details class="maintenance-details">
-        <summary>Saved data — what should I do?</summary>
+        <summary>Saved data help</summary>
         <div class="maintenance-actions">
           <div class="maintenance-option">
             <button id="full-rescan" class="linkbtn" type="button" title="Downloads all saved history again from Cloudflare and replaces this device's saved copy">Download all history again</button>
-            <p class="cost-warning">Uses more Cloudflare D1 reads. Only use if some records look missing or wrong.</p>
+            <p class="cost-warning">Full download; uses more D1 reads. Use only if data looks incomplete.</p>
           </div>
           <div class="maintenance-option">
             <button id="clear-cache" class="linkbtn" type="button" title="Deletes the saved copy from this device only; Cloudflare records remain untouched">Delete saved data on this device</button>
-            <p class="maintenance-note">Use only if you want to erase visitor history from this computer. Does not delete Cloudflare records.</p>
+            <p class="maintenance-note">Deletes this device’s copy only. Cloudflare records stay safe.</p>
           </div>
         </div>
         <div class="help-content">
-          <p><strong>For normal use:</strong> Keep the saved data. Just press <strong>Refresh</strong> when you want to check for new activity. Changing dates, cards or filters uses the saved data and costs no D1 reads.</p>
-          <p><strong>If numbers or records look wrong:</strong> Choose <strong>Download all history again</strong>. It downloads the full history and replaces the saved copy only after the download succeeds. This uses more D1 reads than Refresh.</p>
-          <p><strong>If you want to erase visitor history from this computer:</strong> Choose <strong>Delete saved data on this device</strong>. Cloudflare records are not deleted. The next Refresh will download the full history again.</p>
-          <p class="local-note"><strong>Will it disappear when I log out?</strong> No. It stays after logout and the 20-minute inactivity lock. It may disappear if you clear this website's browser data, use a private/incognito window, or the browser removes stored data.</p>
+          <p><strong>Normal use:</strong> Keep saved data. Press <strong>Refresh</strong> for new activity. Changing dates, cards or filters is free.</p>
+          <p><strong>Data looks incomplete?</strong> Choose <strong>Download all history again</strong>. It replaces the saved copy after a successful download and uses more D1 reads.</p>
+          <p><strong>Want to erase this device’s copy?</strong> Choose <strong>Delete saved data on this device</strong>. Cloudflare records remain. The next Refresh downloads all history again.</p>
+          <p class="local-note">Saved data stays after logout and inactivity lock. It can disappear if you clear browser data, use private browsing, or the browser removes stored data.</p>
         </div>
       </details>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
@@ -341,7 +343,8 @@ permalink: /analytics/
         </div>
       </div>
       <div class="conversion-line"><span>Booking conversion</span><strong id="conversion-value">—</strong><span id="conversion-detail">Share of unique Home visitors who also clicked Continue Booking.</span></div>
-      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Line chart showing the selected analytics metrics"></canvas></div>
+      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Interactive line chart. Hover, click or tap a time point to inspect its values."></canvas></div>
+      <p class="chart-interaction-hint">Hover, click or tap a point to inspect its exact values. Tap the same point again to hide the detail.</p>
       <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
       <div class="chart-actions"><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
     </section>
@@ -350,6 +353,7 @@ permalink: /analytics/
       <div class="panel-head"><h2 id="records-title">Event records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
       <div class="records-controls">
         <div class="control"><label for="record-filter">Event type</label><select id="record-filter"><option value="all">All activity</option><option value="b">Booking clicks</option><option value="v">Home visits</option></select></div>
+        <div class="control"><label for="record-sort">Arrange records</label><select id="record-sort"><option value="newest">Newest activity first</option><option value="oldest">Oldest activity first</option><option value="active">Most active browsers first</option><option value="browser">Browser ID (A–Z)</option></select></div>
         <label class="inline-check"><input id="group-toggle" type="checkbox"><span>Combine activity by browser</span></label>
       </div>
       <div class="table-wrap"><table><thead id="records-head"></thead><tbody id="records-body"></tbody></table></div>
@@ -398,6 +402,8 @@ permalink: /analytics/
     let currentChartSeries = [];
     let currentChartDefinitions = [];
     let currentGroupBy = "day";
+    let chartHoverIndex = null;
+    let chartPinnedIndex = null;
     let chartType = "line";
     let preset = "today";
     let syncing = false;
@@ -837,7 +843,109 @@ permalink: /analytics/
       return bucket;
     }
 
-    function drawCanvasChart(targetCanvas, series, groupBy, seriesDefinitions, emptyMessage) {
+    function tooltipBucketLabel(bucket, groupBy) {
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      if (groupBy === "month") {
+        const [y, m] = bucket.split("-").map(Number);
+        return `${months[m - 1]} ${y}`;
+      }
+      const clean = bucket.startsWith("W ") ? bucket.slice(2) : bucket;
+      const [datePart, hourPart] = clean.split("T");
+      const [y, m, d] = datePart.split("-").map(Number);
+      const date = `${d} ${months[m - 1]} ${y}`;
+      if (groupBy === "hour" && hourPart) return `${date} · ${hourPart.slice(0, 5)} IST`;
+      if (bucket.startsWith("W ")) return `Week of ${date}`;
+      return date;
+    }
+
+    function drawChartFocus(ctx, series, index, groupBy, definitions, dimensions) {
+      if (!Number.isInteger(index) || index < 0 || index >= series.length || !definitions.length) return;
+      const { width, left, right, top, plotWidth, plotHeight, xFor, yFor } = dimensions;
+      const item = series[index];
+      const x = xFor(index);
+      const bottomY = top + plotHeight;
+      ctx.save();
+
+      // Google Search Console-style vertical guide line.
+      ctx.beginPath();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.25;
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottomY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Emphasise the selected value on every visible series.
+      definitions.forEach(definition => {
+        const y = yFor(Number(item[definition.key] || 0));
+        ctx.beginPath();
+        ctx.fillStyle = definition.color;
+        ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      });
+
+      const title = tooltipBucketLabel(item.bucket, groupBy);
+      ctx.font = "12px Arial";
+      const labelWidth = Math.max(...definitions.map(d => ctx.measureText(d.label).width), 70);
+      const valueWidth = Math.max(...definitions.map(d => ctx.measureText(fmt(d.key in item ? item[d.key] : 0)).width), 20);
+      const tooltipWidth = Math.min(Math.max(190, 24 + labelWidth + valueWidth + 38), Math.max(190, width - 20));
+      const pad = 11;
+      const rowHeight = 21;
+      const tooltipHeight = 34 + definitions.length * rowHeight + 8;
+      let tooltipX = x + 13;
+      if (tooltipX + tooltipWidth > width - right) tooltipX = x - tooltipWidth - 13;
+      tooltipX = Math.max(8, Math.min(width - tooltipWidth - 8, tooltipX));
+      const tooltipY = top + 8;
+
+      ctx.shadowColor = "rgba(15, 35, 55, .18)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = "rgba(255,255,255,.98)";
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") ctx.roundRect(tooltipX, tooltipY, tooltipWidth, tooltipHeight, 7);
+      else ctx.rect(tooltipX, tooltipY, tooltipWidth, tooltipHeight);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = "#d5e0e9";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#18384d";
+      ctx.font = "bold 12px Arial";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, tooltipX + pad, tooltipY + 17);
+      ctx.strokeStyle = "#e7edf2";
+      ctx.beginPath();
+      ctx.moveTo(tooltipX + pad, tooltipY + 29);
+      ctx.lineTo(tooltipX + tooltipWidth - pad, tooltipY + 29);
+      ctx.stroke();
+
+      definitions.forEach((definition, i) => {
+        const y = tooltipY + 41 + i * rowHeight;
+        ctx.fillStyle = definition.color;
+        ctx.beginPath();
+        ctx.arc(tooltipX + pad + 3, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#52697b";
+        ctx.font = "11px Arial";
+        ctx.textAlign = "left";
+        ctx.fillText(definition.label, tooltipX + pad + 12, y);
+        ctx.fillStyle = "#18384d";
+        ctx.font = "bold 11px Arial";
+        ctx.textAlign = "right";
+        ctx.fillText(fmt(item[definition.key] || 0), tooltipX + tooltipWidth - pad, y);
+      });
+      ctx.restore();
+    }
+
+    function drawCanvasChart(targetCanvas, series, groupBy, seriesDefinitions, emptyMessage, focusIndex = null) {
       const targetContext = targetCanvas.getContext("2d");
       const widthCss = Math.max(320, targetCanvas.clientWidth || 900);
       const heightCss = window.matchMedia("(max-width: 600px)").matches ? 330 : 380;
@@ -961,6 +1069,10 @@ permalink: /analytics/
         targetContext.fillText(label, 0, 0);
         targetContext.restore();
       });
+
+      drawChartFocus(targetContext, series, focusIndex, groupBy, seriesDefinitions, {
+        width: widthCss, left, right, top, plotWidth, plotHeight, xFor, yFor
+      });
     }
 
     function renderLegend(definitions) {
@@ -985,7 +1097,8 @@ permalink: /analytics/
       let emptyMessage = "No activity was recorded in this reporting period.";
       if (!Object.values(seriesVisibility).some(Boolean)) emptyMessage = "Select at least one metric above to display it.";
       else if (!allEvents.length) emptyMessage = "No saved activity yet. Press Refresh to download the existing records from Cloudflare.";
-      drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions, emptyMessage);
+      const focusIndex = chartHoverIndex !== null ? chartHoverIndex : chartPinnedIndex;
+      drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions, emptyMessage, focusIndex);
     }
 
     /* ---------- rendering ---------- */
@@ -1011,6 +1124,8 @@ permalink: /analytics/
     }
 
     function render() {
+      chartHoverIndex = null;
+      chartPinnedIndex = null;
       let range;
       try { range = computeRange(); }
       catch (error) { $("dashboard-status").textContent = error.message; return; }
@@ -1061,10 +1176,22 @@ permalink: /analytics/
       $("records-body").append(row);
     }
 
+    function sortEventRows(rows) {
+      const mode = $("record-sort").value;
+      const browserCounts = new Map();
+      for (const row of rows) browserCounts.set(row.b, (browserCounts.get(row.b) || 0) + 1);
+      return [...rows].sort((a, b) => {
+        if (mode === "oldest") return a.t - b.t || a.b.localeCompare(b.b);
+        if (mode === "active") return (browserCounts.get(b.b) || 0) - (browserCounts.get(a.b) || 0) || b.t - a.t;
+        if (mode === "browser") return a.b.localeCompare(b.b) || b.t - a.t;
+        return b.t - a.t || a.b.localeCompare(b.b);
+      });
+    }
+
     function renderRecords() {
       const body = $("records-body");
       body.replaceChildren();
-      const rows = recordRows();
+      const rows = sortEventRows(recordRows());
       const grouped = $("group-toggle").checked;
       let total = rows.length;
       if (grouped) {
@@ -1076,7 +1203,13 @@ permalink: /analytics/
           g.first = Math.min(g.first, r.t); g.last = Math.max(g.last, r.t);
           m.set(r.b, g);
         }
-        const groups = [...m.values()].sort((a, b) => b.last - a.last);
+        const sortMode = $("record-sort").value;
+        const groups = [...m.values()].sort((a, b) => {
+          if (sortMode === "oldest") return a.first - b.first || a.b.localeCompare(b.b);
+          if (sortMode === "active") return (b.v + b.c) - (a.v + a.c) || b.last - a.last;
+          if (sortMode === "browser") return a.b.localeCompare(b.b);
+          return b.last - a.last || a.b.localeCompare(b.b);
+        });
         total = groups.length;
         for (const g of groups.slice(0, recordLimit)) {
           const f = istParts(new Date(g.first).toISOString()), l = istParts(new Date(g.last).toISOString());
@@ -1368,7 +1501,7 @@ permalink: /analytics/
       if (!allEvents.length) {
         $("dashboard-status").textContent = "No saved activity on this device yet. Press Refresh to download the existing records from Cloudflare.";
       } else {
-        $("dashboard-status").textContent = "Showing saved activity from this device. Press Refresh to check for newer events.";
+        $("dashboard-status").textContent = "Showing saved data. Press Refresh for new activity.";
       }
     }
 
@@ -1415,7 +1548,7 @@ permalink: /analytics/
       try {
         sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
           chartType, preset, seriesVisibility, interval: $("group-by").value,
-          recordFilter: $("record-filter").value, grouped: $("group-toggle").checked
+          recordFilter: $("record-filter").value, recordSort: $("record-sort").value, grouped: $("group-toggle").checked
         }));
       } catch (_) { /* optional */ }
     }
@@ -1426,6 +1559,7 @@ permalink: /analytics/
         if (["today", "7days", "30days", "lifetime", "custom"].includes(s.preset) && s.preset !== "custom") preset = s.preset;
         $("group-by").value = "auto";
         if (["all", "b", "v"].includes(s.recordFilter)) $("record-filter").value = s.recordFilter;
+        if (["newest", "oldest", "active", "browser"].includes(s.recordSort)) $("record-sort").value = s.recordSort;
         if (typeof s.grouped === "boolean") $("group-toggle").checked = s.grouped;
         if (s.seriesVisibility && typeof s.seriesVisibility === "object") {
           Object.keys(seriesVisibility).forEach(key => { if (typeof s.seriesVisibility[key] === "boolean") seriesVisibility[key] = s.seriesVisibility[key]; });
@@ -1447,7 +1581,7 @@ permalink: /analytics/
       catch (_) { $("dashboard-status").textContent = "This browser could not export the chart. Try another browser or take a screenshot."; }
     }
     function downloadCsv() {
-      const rows = recordRows();
+      const rows = sortEventRows(recordRows());
       if (!rows.length) { $("dashboard-status").textContent = "There are no records to export for this period and filter."; return; }
       const out = [["Date (IST)", "Time (IST)", "Event", "Anonymous browser ID", "Recorded at (UTC)"]];
       for (const r of rows) {
@@ -1480,7 +1614,47 @@ permalink: /analytics/
       seriesVisibility[input.dataset.seriesKey] = input.checked;
       saveViewState(); render();
     });
+    function chartIndexAtPointer(event) {
+      if (!currentChartSeries.length) return null;
+      const rect = canvas.getBoundingClientRect();
+      const widthCss = Math.max(320, canvas.clientWidth || rect.width || 900);
+      const cssX = (event.clientX - rect.left) * (widthCss / Math.max(1, rect.width));
+      const left = 58, right = 20;
+      const plotWidth = widthCss - left - right;
+      if (cssX < left || cssX > widthCss - right || plotWidth <= 0) return null;
+      const raw = ((cssX - left) / plotWidth) * currentChartSeries.length - 0.5;
+      return Math.max(0, Math.min(currentChartSeries.length - 1, Math.round(raw)));
+    }
+
+    canvas.addEventListener("pointermove", event => {
+      if (event.pointerType === "touch") return;
+      const index = chartIndexAtPointer(event);
+      if (index !== chartHoverIndex) {
+        chartHoverIndex = index;
+        drawCurrentChart();
+      }
+    });
+    canvas.addEventListener("pointerleave", () => {
+      if (chartHoverIndex !== null) {
+        chartHoverIndex = null;
+        drawCurrentChart();
+      }
+    });
+    canvas.addEventListener("pointerdown", event => {
+      const index = chartIndexAtPointer(event);
+      if (index === null) return;
+      if (chartPinnedIndex === index) {
+        chartPinnedIndex = null;
+        chartHoverIndex = null;
+      } else {
+        chartPinnedIndex = index;
+        chartHoverIndex = index;
+      }
+      drawCurrentChart();
+    });
+
     $("record-filter").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
+    $("record-sort").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
     $("group-toggle").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
     $("show-more").addEventListener("click", () => { recordLimit += RECORD_PAGE; renderRecords(); });
     $("records-body").addEventListener("click", event => {
