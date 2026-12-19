@@ -92,7 +92,7 @@ permalink: /analytics/
     .chart-control-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 18px 24px; }
     .series-selector-section { margin: 0 0 16px; }
     .series-selector-heading { margin: 0 0 8px; color: #425d72; font-size: .74rem; font-weight: 800; }
-    .series-selector { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: 13px; }
+    .series-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: 13px; }
     .series-card { display: flex; min-width: 0; min-height: 112px; flex-direction: column; justify-content: space-between; gap: 13px; padding: 15px 16px; color: #fff; cursor: pointer; transition: opacity .16s, filter .16s; }
     .series-card[hidden] { display: none; }
     .series-card--booking-total { background: #005EB8; }
@@ -190,6 +190,29 @@ permalink: /analytics/
       .panel { padding: 14px; }
       #click-chart { height: 310px; }
     }
+
+    #show-more[hidden] { display:none; }
+    .action-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px 13px; }
+    .action-caption { color:var(--muted); font-size:.7rem; line-height:1.45; }
+    .button-with-note { display:inline-grid; justify-items:start; gap:4px; }
+    .cost-warning { margin:0; color:#a3261d; font-size:.64rem; font-weight:650; line-height:1.35; max-width:250px; }
+    .maintenance-details { margin-top:11px; }
+    .maintenance-details summary { color:#52697b; cursor:pointer; font-size:.74rem; font-weight:750; }
+    .maintenance-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px 18px; margin-top:10px; }
+    .maintenance-option { display:grid; justify-items:start; align-content:start; gap:5px; min-width:0; }
+    .maintenance-note { margin:0; color:#607487; font-size:.66rem; line-height:1.4; max-width:280px; }
+    .help-content { display:grid; gap:8px; margin-top:12px; color:#52697b; font-size:.74rem; line-height:1.55; }
+    .help-content p { margin:0; }
+    .help-content strong { color:#294860; }
+    .local-note { padding:10px 12px; border-radius:9px; background:#f1f7fc; color:#38566d; }
+    .auto-interval-note { margin:10px 0 0; color:var(--muted); font-size:.72rem; }
+    .diagnostic-copy-status { color:var(--green); font-size:.7rem; }
+    .series-card:nth-child(2) { border-right:0; }
+    .series-card:nth-child(3), .series-card:nth-child(4) { border-top:1px solid rgba(255,255,255,.16); }
+    .series-card:nth-child(4) { border-right:0; }
+    @media (max-width:850px) { .series-card:nth-child(odd) { border-right:1px solid rgba(255,255,255,.16); } }
+    @media (max-width:600px) { .action-row { align-items:flex-start; } }
+
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; transition-duration: .01ms; animation-duration: .01ms; } }
   
     .control[hidden] { display: none; }
@@ -228,7 +251,7 @@ permalink: /analytics/
       <form id="login-form" autocomplete="off">
         <div class="field"><label for="analytics-username">Login ID</label><input id="analytics-username" name="analytics-login-id" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required></div>
         <div class="field"><label for="analytics-password">Password</label><div class="password-input-wrap"><input id="analytics-password" name="analytics-access-code" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" required><button id="toggle-analytics-password" class="password-visibility-toggle" type="button" aria-label="Press and hold to show password" aria-pressed="false" title="Press and hold to show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-        <button id="login-button" class="primary login-submit" type="submit">Proceed</button>
+        <button id="login-button" class="primary login-submit" type="submit">Sign in</button>
         <p id="login-message" class="message" role="alert" aria-live="polite"></p>
       </form>
     </section>
@@ -246,59 +269,79 @@ permalink: /analytics/
       </div>
       <div class="top-actions">
         <a class="portal-link portal-link--compact" href="/">← Back to KidsGastro</a>
-        <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Fetch only the new events since the last sync and merge them into the local cache"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh</span></button>
+        <div class="button-with-note">
+          <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Connects to Cloudflare and retrieves events newer than the saved cursor"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh now</span></button>
+          <p class="cost-warning">Uses Cloudflare D1 reads to check for new activity.</p>
+        </div>
         <button id="logout-button" class="primary" type="button">Log out</button>
       </div>
     </header>
 
     <section class="panel" aria-labelledby="filters-title">
-      <div class="panel-head"><h2 id="filters-title">Reporting period</h2></div>
+      <div class="panel-head"><h2 id="filters-title">Choose what to view</h2></div>
       <div class="filters">
-        <div class="control"><label for="period-preset">Range</label><select id="period-preset"><option value="today">Today</option><option value="7days">Last 7 days</option><option value="30days">Last 30 days</option><option value="lifetime">Lifetime</option><option value="custom">Custom dates</option></select></div>
+        <div class="control"><label for="period-preset">Date range</label><select id="period-preset"><option value="today">Today</option><option value="7days">Past 7 days</option><option value="30days">Past 30 days</option><option value="lifetime">All saved history</option><option value="custom">Choose dates</option></select></div>
         <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
         <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
       </div>
-      <details class="advanced-controls">
-        <summary>Advanced chart interval</summary>
-        <div class="control"><label for="group-by">Interval override</label><select id="group-by"><option value="auto">Auto (recommended)</option><option value="hour">Hourly</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select></div>
+      <p class="auto-interval-note">Chart spacing adjusts automatically: hourly for short periods, daily for recent weeks, and monthly for longer history. Changing the date range only filters saved data; it does not contact Cloudflare.</p>
+      <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
+      <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
+      <div class="action-row" style="margin-top:9px">
+        <span class="action-caption">Use Refresh to check for new activity.</span>
+        <button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copies a short technical report from this browser. No Cloudflare request is made.">Copy diagnostic report</button>
+        <span id="diagnostic-copy-status" class="diagnostic-copy-status" role="status" aria-live="polite"></span>
+      </div>
+      <details class="maintenance-details">
+        <summary>Saved data — what should I do?</summary>
+        <div class="maintenance-actions">
+          <div class="maintenance-option">
+            <button id="full-rescan" class="linkbtn" type="button" title="Downloads all saved history again from Cloudflare and replaces this device's saved copy">Download all history again</button>
+            <p class="cost-warning">Uses more Cloudflare D1 reads. Only use if some records look missing or wrong.</p>
+          </div>
+          <div class="maintenance-option">
+            <button id="clear-cache" class="linkbtn" type="button" title="Deletes the saved copy from this device only; Cloudflare records remain untouched">Delete saved data on this device</button>
+            <p class="maintenance-note">Use only if you want to erase visitor history from this computer. Does not delete Cloudflare records.</p>
+          </div>
+        </div>
+        <div class="help-content">
+          <p><strong>For normal use:</strong> Keep the saved data. Just press <strong>Refresh</strong> when you want to check for new activity. Changing dates, cards or filters uses the saved data and costs no D1 reads.</p>
+          <p><strong>If numbers or records look wrong:</strong> Choose <strong>Download all history again</strong>. It downloads the full history and replaces the saved copy only after the download succeeds. This uses more D1 reads than Refresh.</p>
+          <p><strong>If you want to erase visitor history from this computer:</strong> Choose <strong>Delete saved data on this device</strong>. Cloudflare records are not deleted. The next Refresh will download the full history again.</p>
+          <p class="local-note"><strong>Will it disappear when I log out?</strong> No. It stays after logout and the 20-minute inactivity lock. It may disappear if you clear this website's browser data, use a private/incognito window, or the browser removes stored data.</p>
+        </div>
       </details>
-      <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span><button id="full-rescan" class="linkbtn" type="button" title="Re-download every event from Cloudflare and replace the local cache">Full rescan (expensive)</button><button id="clear-cache" class="linkbtn" type="button">Clear local cache</button><button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copy a technical diagnostic report. No D1 query is made.">Copy diagnostic report</button><span id="diagnostic-copy-status" class="lifetime-toggle-note" role="status" aria-live="polite"></span></p>
       <p id="dashboard-status" class="status-line" role="status" aria-live="polite"></p>
     </section>
 
     <section id="chart-panel" class="panel" aria-labelledby="chart-title">
       <div class="panel-head">
-        <div><h2 id="chart-title">Booking and homepage analytics</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
-        <div class="chart-control-stack">
-          <div class="chart-controls" role="group" aria-label="Chart display style">
-            <button id="line-chart-button" class="chart-mode" type="button" aria-pressed="true">Line chart</button>
-            <button id="histogram-button" class="chart-mode" type="button" aria-pressed="false">Bar chart</button>
-          </div>
-        </div>
+        <div><h2 id="chart-title">Booking and Home visits</h2><span id="chart-subtitle" class="stat-foot">—</span></div>
+        <span class="action-caption">Line chart · updates automatically when you change the date range or selected metrics.</span>
       </div>
       <div class="series-selector-section">
-        <p class="series-selector-heading">Tap a card to show or hide its metric. This never contacts Cloudflare.</p>
+        <p class="series-selector-heading">Tap any card to add or remove that metric from the line chart. These choices are saved on this device and do not contact Cloudflare.</p>
         <div id="series-selector" class="series-selector" role="group" aria-label="Show or hide chart metrics">
-          <label class="series-card series-card--booking-total is-selected" data-series-card="booking_total">
-            <span class="series-card-top"><input type="checkbox" data-series-key="booking_total" aria-label="Show total booking clicks" checked><span class="series-card-label">Total Continue Booking clicks</span></span>
-            <strong id="series-value-booking-total" class="series-card-value">—</strong>
-          </label>
           <label class="series-card series-card--booking-unique is-selected" data-series-card="booking_unique">
             <span class="series-card-top"><input type="checkbox" data-series-key="booking_unique" aria-label="Show unique booking browsers" checked><span class="series-card-label">Unique booking browsers</span></span>
             <strong id="series-value-booking-unique" class="series-card-value">—</strong>
           </label>
-          <label class="series-card series-card--visit-total is-selected" data-series-card="visit_total">
-            <span class="series-card-top"><input type="checkbox" data-series-key="visit_total" aria-label="Show total homepage views" checked><span class="series-card-label">Total homepage views</span></span>
-            <strong id="series-value-visit-total" class="series-card-value">—</strong>
-          </label>
           <label class="series-card series-card--visit-unique is-selected" data-series-card="visit_unique">
-            <span class="series-card-top"><input type="checkbox" data-series-key="visit_unique" aria-label="Show unique homepage browsers" checked><span class="series-card-label">Unique homepage browsers</span></span>
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_unique" aria-label="Show unique Home visitors" checked><span class="series-card-label">Unique Home visitors</span></span>
             <strong id="series-value-visit-unique" class="series-card-value">—</strong>
+          </label>
+          <label class="series-card series-card--booking-total is-selected" data-series-card="booking_total">
+            <span class="series-card-top"><input type="checkbox" data-series-key="booking_total" aria-label="Show total Continue Booking clicks" checked><span class="series-card-label">Total Continue Booking clicks</span></span>
+            <strong id="series-value-booking-total" class="series-card-value">—</strong>
+          </label>
+          <label class="series-card series-card--visit-total is-selected" data-series-card="visit_total">
+            <span class="series-card-top"><input type="checkbox" data-series-key="visit_total" aria-label="Show total Home visits" checked><span class="series-card-label">Total Home visits</span></span>
+            <strong id="series-value-visit-total" class="series-card-value">—</strong>
           </label>
         </div>
       </div>
-      <div class="conversion-line"><span>Booking conversion</span><strong id="conversion-value">—</strong><span id="conversion-detail">Homepage browsers who also clicked Continue Booking, as a share of unique homepage browsers.</span></div>
-      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Chart showing selected analytics activity"></canvas></div>
+      <div class="conversion-line"><span>Booking conversion</span><strong id="conversion-value">—</strong><span id="conversion-detail">Share of unique Home visitors who also clicked Continue Booking.</span></div>
+      <div class="chart-wrap"><canvas id="click-chart" role="img" aria-label="Line chart showing the selected analytics metrics"></canvas></div>
       <div id="chart-legend" class="chart-legend" aria-label="Chart legend"></div>
       <div class="chart-actions"><button id="download-jpeg" class="secondary" type="button">Download graph as JPEG</button></div>
     </section>
@@ -306,12 +349,12 @@ permalink: /analytics/
     <section id="records-panel" class="panel" aria-labelledby="records-title">
       <div class="panel-head"><h2 id="records-title">Event records</h2><button id="download-csv" class="secondary" type="button">Export records as CSV</button></div>
       <div class="records-controls">
-        <div class="control"><label for="record-filter">Show</label><select id="record-filter"><option value="all">All events</option><option value="b">Booking clicks</option><option value="v">Homepage visits</option></select></div>
-        <label class="inline-check"><input id="group-toggle" type="checkbox"><span>Group by browser</span></label>
+        <div class="control"><label for="record-filter">Event type</label><select id="record-filter"><option value="all">All activity</option><option value="b">Booking clicks</option><option value="v">Home visits</option></select></div>
+        <label class="inline-check"><input id="group-toggle" type="checkbox"><span>Combine activity by browser</span></label>
       </div>
       <div class="table-wrap"><table><thead id="records-head"></thead><tbody id="records-body"></tbody></table></div>
-      <div class="records-foot"><button id="show-more" class="secondary" type="button" hidden>Show more</button><span id="excluded-note"></span><button id="restore-excluded" class="linkbtn" type="button" hidden>Restore all hidden browsers</button></div>
-      <p class="status-line">Only openings of the exact homepage https://drnitinmohan.com/ are recorded. Each reload is a separate view. Unique counts represent anonymous browsers, not verified individual people. Hidden browsers are excluded locally on this device only.</p>
+      <div class="records-foot"><button id="show-more" class="secondary" type="button" hidden>Show more</button><span id="excluded-note"></span><button id="restore-excluded" class="linkbtn" type="button" hidden>Show hidden browsers again</button></div>
+      <p class="status-line">Only visits to the main Home page at https://drnitinmohan.com/ are recorded. Each page load counts as one visit. Unique counts represent browsers, not confirmed individual people. Hidden browsers are excluded only on this device.</p>
     </section>
   </main>
 
@@ -364,10 +407,10 @@ permalink: /analytics/
     const seriesVisibility = { booking_total: true, booking_unique: true, visit_total: true, visit_unique: true };
 
     const DEFS = [
-      { key: "booking_total", label: "Total Continue Booking clicks", color: "#005EB8" },
       { key: "booking_unique", label: "Unique booking browsers", color: "#B45309" },
-      { key: "visit_total", label: "Total homepage views", color: "#15803D" },
-      { key: "visit_unique", label: "Unique homepage browsers", color: "#7C3AED" }
+      { key: "visit_unique", label: "Unique Home visitors", color: "#7C3AED" },
+      { key: "booking_total", label: "Total Continue Booking clicks", color: "#005EB8" },
+      { key: "visit_total", label: "Total Home visits", color: "#15803D" }
     ];
 
     /* ---------- password reveal (unchanged) ---------- */
@@ -507,7 +550,7 @@ permalink: /analytics/
 
     /* ============================================================
      * Local cache + incremental sync (IndexedDB)
-     * Only explicit Refresh/full-rescan sync() reads analytics tables from Cloudflare.
+     * Only Refresh and Rebuild saved data read analytics event rows from Cloudflare.
      * Login and stateless session renewal are auth-only requests with zero D1 reads.
      * ============================================================ */
     const KGSync = (() => {
@@ -638,7 +681,7 @@ permalink: /analytics/
             throw new Error("Booking sync pagination did not advance. The previous cache has been preserved.");
           }
           if (moreV && (!r.visits.length || (pos.v.t === previousV.t && pos.v.id === previousV.id))) {
-            throw new Error("Homepage sync pagination did not advance. The previous cache has been preserved.");
+            throw new Error("Home visit sync pagination did not advance. The previous cache has been preserved.");
           }
         }
 
@@ -941,7 +984,7 @@ permalink: /analytics/
     function drawCurrentChart() {
       let emptyMessage = "No activity was recorded in this reporting period.";
       if (!Object.values(seriesVisibility).some(Boolean)) emptyMessage = "Select at least one metric above to display it.";
-      else if (!allEvents.length) emptyMessage = "No data cached yet. Press Refresh to download your analytics.";
+      else if (!allEvents.length) emptyMessage = "No saved activity yet. Press Refresh to download the existing records from Cloudflare.";
       drawCanvasChart(canvas, currentChartSeries, currentGroupBy, currentChartDefinitions, emptyMessage);
     }
 
@@ -950,7 +993,7 @@ permalink: /analytics/
 
     function rangeLabel(range, start) {
       if (preset === "today") return "Today · 12:00 AM to now · IST";
-      if (preset === "lifetime") return `Lifetime · through ${istDateTimeLabel(new Date(range.to - 1))} IST`;
+      if (preset === "lifetime") return `All saved history · through ${istDateTimeLabel(new Date(range.to - 1))} IST`;
       const f = new Date(range.from), t = new Date(range.to - 1);
       const d = date => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(date);
       return `${d(f)} to ${d(t)} · IST`;
@@ -990,8 +1033,8 @@ permalink: /analytics/
 
       $("conversion-value").textContent = view.conversionPct === null ? "—" : `${view.conversionPct.toFixed(view.conversionPct % 1 ? 1 : 0)}%`;
       $("conversion-detail").textContent = view.conversionPct === null
-        ? "No homepage visits in this period yet."
-        : `${fmt(view.convertedCount)} of ${fmt(view.totals.visit_unique)} homepage browsers also clicked Continue Booking.`;
+        ? "No Home visits in this period yet."
+        : `${fmt(view.convertedCount)} of ${fmt(view.totals.visit_unique)} unique Home visitors also clicked Continue Booking.`;
       renderRecords();
     }
 
@@ -1025,7 +1068,7 @@ permalink: /analytics/
       const grouped = $("group-toggle").checked;
       let total = rows.length;
       if (grouped) {
-        setHead(["Anonymous browser ID", "Homepage visits", "Booking clicks", "First seen (IST)", "Last seen (IST)", ""]);
+        setHead(["Anonymous browser ID", "Home visits", "Booking clicks", "First seen (IST)", "Last seen (IST)", ""]);
         const m = new Map();
         for (const r of rows) {
           const g = m.get(r.b) || { b: r.b, v: 0, c: 0, first: r.t, last: r.t };
@@ -1043,13 +1086,13 @@ permalink: /analytics/
         setHead(["Date (IST)", "Time (IST)", "Event", "Anonymous browser ID", ""]);
         for (const r of rows.slice(0, recordLimit)) {
           const p = istParts(new Date(r.t).toISOString());
-          addRow([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Homepage view", `Browser-${String(r.b).toUpperCase()}`], r.b);
+          addRow([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Home visit", `Browser-${String(r.b).toUpperCase()}`], r.b);
         }
       }
       if (!total) {
         const row = document.createElement("tr"), cell = document.createElement("td");
         cell.colSpan = 6; cell.className = "empty";
-        cell.textContent = allEvents.length ? "No records match this period and filter." : "No data cached yet. Press Refresh.";
+        cell.textContent = allEvents.length ? "No records match this period and filter." : "No saved activity yet. Press Refresh to download the existing records.";
         row.append(cell); body.append(row);
       }
       $("show-more").hidden = total <= recordLimit;
@@ -1071,7 +1114,7 @@ permalink: /analytics/
       try {
         const s = await KGSync.status();
         $("sync-meta-text").textContent =
-          `Updated ${s.lastSync ? agoLabel(Date.now() - s.lastSync) : "never"} · Dashboard reads today: ${fmt(s.readsToday)} D1 rows (this browser; not total Cloudflare usage) · ${fmt(allEvents.length)} cached events`;
+          `Last updated ${s.lastSync ? agoLabel(Date.now() - s.lastSync) : "never"} · ${fmt(s.readsToday)} D1 rows read today on this device · ${fmt(allEvents.length)} events saved here`;
       } catch (_) { $("sync-meta-text").textContent = "Local cache unavailable in this browser."; }
     }
 
@@ -1082,7 +1125,7 @@ permalink: /analytics/
       // Keep the control enabled; runSync() safely ignores duplicate clicks while active.
       button.classList.toggle("is-refreshing", on);
       button.setAttribute("aria-busy", String(on));
-      $("refresh-label").textContent = on ? (full ? "Full rescan…" : "Refreshing…") : "Refresh";
+      $("refresh-label").textContent = on ? (full ? "Rebuilding…" : "Refreshing…") : "Refresh now";
       $("full-rescan").disabled = on;
       $("clear-cache").disabled = on;
     }
@@ -1146,8 +1189,8 @@ permalink: /analytics/
         });
         saveDiagnosticHistory(attempt);
         $("dashboard-status").textContent = full
-          ? `Full rescan complete: ${fmt(result.fetched)} events downloaded · ${fmt(result.reads)} rows read.`
-          : `Refreshed: ${fmt(result.fetched)} event${result.fetched === 1 ? "" : "s"} fetched (includes a 60-second safety overlap) · ${fmt(result.reads)} rows read.`;
+          ? `Saved data rebuilt: ${fmt(result.fetched)} events checked · ${fmt(result.newEventsAdded || 0)} new events saved · ${fmt(result.reads)} D1 rows read.`
+          : `Refresh complete: ${fmt(result.newEventsAdded || 0)} new events saved; ${fmt(result.alreadyCached || 0)} already-saved events checked · ${fmt(result.reads)} D1 rows read.`;
       } catch (error) {
         attempt.status = "failed";
         attempt.endedAt = Date.now();
@@ -1214,8 +1257,8 @@ permalink: /analytics/
         "KIDSGASTRO ANALYTICS — DIAGNOSTIC",
         `Generated: ${diagnosticTime(now)}`,
         `Build: incremental-v2 | cache v2 | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
-        `View: ${rangeLabel} | interval ${$("group-by").value} (effective ${currentGroupBy}) | chart ${chartType} | metrics ${Object.keys(seriesVisibility).filter(key => seriesVisibility[key]).join(",") || "none"}`,
-        `Cache: ${allEvents.length} events (booking ${counts.booking}, homepage ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, homepage ${visitBrowsers.size}`,
+        `View: ${rangeLabel} | interval automatic (${currentGroupBy}) | chart line | metrics ${Object.keys(seriesVisibility).filter(key => seriesVisibility[key]).join(",") || "none"}`,
+        `Cache: ${allEvents.length} events (booking ${counts.booking}, Home visits ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, Home visitors ${visitBrowsers.size}`,
         `Newest cached event: ${diagnosticTime(newest)} | oldest: ${diagnosticTime(oldest)}`,
         `Last successful sync: ${diagnosticTime(status.lastSync)} | D1 rows read today (this browser): ${status.readsToday}`,
         "Recent syncs (latest first):",
@@ -1323,9 +1366,9 @@ permalink: /analytics/
       }
       await updateMeta();
       if (!allEvents.length) {
-        $("dashboard-status").textContent = "No local event cache yet. Press Refresh to download the retained history.";
+        $("dashboard-status").textContent = "No saved activity on this device yet. Press Refresh to download the existing records from Cloudflare.";
       } else {
-        $("dashboard-status").textContent = "Showing saved local data. Press Refresh to sync newer events.";
+        $("dashboard-status").textContent = "Showing saved activity from this device. Press Refresh to check for newer events.";
       }
     }
 
@@ -1356,7 +1399,7 @@ permalink: /analytics/
         token = "";
       } finally {
         loginButton.disabled = false;
-        loginButton.textContent = "Proceed";
+        loginButton.textContent = "Sign in";
       }
     });
 
@@ -1379,9 +1422,9 @@ permalink: /analytics/
     function restoreViewState() {
       try {
         const s = JSON.parse(sessionStorage.getItem(VIEW_STATE_KEY) || "{}");
-        if (s.chartType === "line" || s.chartType === "histogram") chartType = s.chartType;
+        chartType = "line";
         if (["today", "7days", "30days", "lifetime", "custom"].includes(s.preset) && s.preset !== "custom") preset = s.preset;
-        if (["auto", "hour", "day", "week", "month"].includes(s.interval)) $("group-by").value = s.interval;
+        $("group-by").value = "auto";
         if (["all", "b", "v"].includes(s.recordFilter)) $("record-filter").value = s.recordFilter;
         if (typeof s.grouped === "boolean") $("group-toggle").checked = s.grouped;
         if (s.seriesVisibility && typeof s.seriesVisibility === "object") {
@@ -1409,7 +1452,7 @@ permalink: /analytics/
       const out = [["Date (IST)", "Time (IST)", "Event", "Anonymous browser ID", "Recorded at (UTC)"]];
       for (const r of rows) {
         const iso = new Date(r.t).toISOString(), p = istParts(iso);
-        out.push([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Homepage view", `Browser-${String(r.b).toUpperCase()}`, iso]);
+        out.push([`${p.day}/${p.month}/${p.year}`, `${p.hour}:${p.minute}:${p.second}`, r.k === "b" ? "Booking click" : "Home visit", `Browser-${String(r.b).toUpperCase()}`, iso]);
       }
       const csv = out.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
       const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
@@ -1431,22 +1474,12 @@ permalink: /analytics/
       applyPresetUi(); saveViewState(); render();
     });
     ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { render(); }));
-    $("group-by").addEventListener("change", () => { saveViewState(); render(); });
     $("series-selector").addEventListener("change", event => {
       const input = event.target.closest("input[data-series-key]");
       if (!input || !Object.prototype.hasOwnProperty.call(seriesVisibility, input.dataset.seriesKey)) return;
       seriesVisibility[input.dataset.seriesKey] = input.checked;
       saveViewState(); render();
     });
-    $("line-chart-button").addEventListener("click", () => setChartType("line"));
-    $("histogram-button").addEventListener("click", () => setChartType("histogram"));
-    function setChartType(type) {
-      chartType = type;
-      saveViewState();
-      $("line-chart-button").setAttribute("aria-pressed", String(type === "line"));
-      $("histogram-button").setAttribute("aria-pressed", String(type === "histogram"));
-      drawCurrentChart();
-    }
     $("record-filter").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
     $("group-toggle").addEventListener("change", () => { recordLimit = RECORD_PAGE; saveViewState(); renderRecords(); });
     $("show-more").addEventListener("click", () => { recordLimit += RECORD_PAGE; renderRecords(); });
@@ -1461,13 +1494,13 @@ permalink: /analytics/
     $("refresh-button").addEventListener("click", () => runSync());
     $("copy-diagnostic-report").addEventListener("click", copyDiagnosticReport);
     $("full-rescan").addEventListener("click", () => {
-      if (window.confirm("Full rescan re-reads every event from Cloudflare and uses many more D1 reads than a normal Refresh. Your current data stays in place until the download finishes. Continue?")) runSync({ full: true });
+      if (window.confirm("Download all saved history again from Cloudflare? This uses more D1 reads than Refresh. Your current saved data will stay in place unless the download finishes successfully.")) runSync({ full: true });
     });
     $("clear-cache").addEventListener("click", async () => {
-      if (!window.confirm("Clear the local cache on this device? The next Refresh will download the full history again.")) return;
+      if (!window.confirm("Delete the saved booking and Home visit history from this computer? Cloudflare records will NOT be deleted. The next Refresh will download all history again and use more D1 reads.")) return;
       try { await KGSync.clearCache(); } catch (_) {}
       allEvents = []; render(); updateMeta();
-      $("dashboard-status").textContent = "Local cache cleared. Press Refresh to download the history again.";
+      $("dashboard-status").textContent = "Saved data deleted from this computer. Press Refresh to download all history again from Cloudflare.";
     });
     $("download-jpeg").addEventListener("click", downloadJpeg);
     $("download-csv").addEventListener("click", downloadCsv);
@@ -1508,8 +1541,7 @@ permalink: /analytics/
     loadExcluded();
     restoreViewState();
     applyPresetUi();
-    $("line-chart-button").setAttribute("aria-pressed", String(chartType === "line"));
-    $("histogram-button").setAttribute("aria-pressed", String(chartType === "histogram"));
+    chartType = "line";
     $("group-toggle").checked = $("group-toggle").checked;
     render();
     restoreSession();
