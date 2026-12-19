@@ -87,6 +87,15 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
 .panel h2 { margin: 0; color: #143B59; font-size: 1.05rem; font-weight: 800; letter-spacing: -.015em; }
 .filters { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 13px; align-items: end; }
+.period-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px; }
+.period-toolbar .filters > .control:first-child { grid-column: 1 / -1; }
+.period-refresh-tools { display: grid; justify-items: end; gap: 6px; min-width: 0; }
+.period-refresh-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.period-refresh-actions .primary, .period-refresh-actions .secondary { min-height: 44px; }
+.period-refresh-note { max-width: 330px; margin: 0; color: #718293; font-size: .64rem; line-height: 1.35; text-align: right; }
+.period-refresh-actions button:disabled { cursor: progress; opacity: .68; }
+#refresh-latest-button.is-refreshing .refresh-spinner--button { display: inline-block; }
+#refresh-latest-button.is-refreshing { gap: 8px; }
 .control { display: grid; gap: 7px; min-width: 0; }
 .control label { color: #526B7E; font-size: .72rem; font-weight: 800; }
 .control select, .control input { min-height: 44px; font-size: .82rem; }
@@ -130,7 +139,7 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .coverage-meter-key--missing { background: #D34B44; }
 .coverage-meter-legend-item[hidden] { display: none; }
 .coverage-meter-value { color: #294860; font-weight: 800; font-variant-numeric: tabular-nums; }
-.coverage-meter-note { margin: 0; color: #8493A0; font-size: .63rem; line-height: 1.4; }
+.coverage-meter-note { display: none; }
 @media (max-width: 520px) {
   .coverage-indicator { padding: 12px; gap: 10px; }
   .coverage-indicator-head { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
@@ -210,6 +219,10 @@ tbody tr:last-child td { border-bottom: 0; }
   .page { width: min(100% - 30px, 1160px); }
   .topbar { align-items: flex-start; }
   .top-actions { gap: 8px; }
+  .period-toolbar { grid-template-columns: 1fr; gap: 10px; }
+  .period-refresh-tools { justify-items: start; }
+  .period-refresh-actions { justify-content: flex-start; }
+  .period-refresh-note { max-width: none; text-align: left; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .series-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -271,20 +284,25 @@ tbody tr:last-child td { border-bottom: 0; }
       </div>
       <div class="top-actions">
         <a class="portal-link portal-link--compact" href="/" aria-label="Back to KidsGastro homepage">← Back to KidsGastro</a>
-        <div class="button-with-note">
-          <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Connects to Cloudflare and retrieves events newer than the saved cursor"><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh now</span></button>
-          <p id="refresh-cost-note" class="cost-warning">Refresh contacts Cloudflare and reads only the selected period's missing records.</p>
-        </div>
         <button id="logout-button" class="primary" type="button">Log out</button>
       </div>
     </header>
 
     <section class="panel" aria-labelledby="filters-title">
       <div class="panel-head"><h2 id="filters-title">Reporting period</h2></div>
-      <div class="filters">
-        <div class="control"><label for="period-preset">Date range</label><select id="period-preset"><option value="today">Midnight to now (IST)</option><option value="24hours">Past 24 hours</option><option value="7days">Past 7 days</option><option value="30days">Past 30 days</option><option value="lifetime">Lifetime</option><option value="custom">Choose dates</option></select></div>
-        <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
-        <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
+      <div class="period-toolbar">
+        <div class="filters">
+          <div class="control"><label for="period-preset">Date range</label><select id="period-preset"><option value="today">Midnight to now (IST)</option><option value="24hours">Past 24 hours</option><option value="7days">Past 7 days</option><option value="30days">Past 30 days</option><option value="lifetime">Lifetime</option><option value="custom">Choose dates</option></select></div>
+          <div class="control" id="from-control" hidden><label for="date-from">From (IST)</label><input id="date-from" type="date"></div>
+          <div class="control" id="to-control" hidden><label for="date-to">To (IST)</label><input id="date-to" type="date"></div>
+        </div>
+        <div class="period-refresh-tools">
+          <div class="period-refresh-actions">
+            <button id="refresh-button" class="primary refresh-current-button" type="button" aria-busy="false" title="Fill every unchecked red portion in the selected period."><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-label">Refresh missing</span></button>
+            <button id="refresh-latest-button" class="secondary" type="button" aria-busy="false" title="Refresh only the newest 24 hours of the selected period. Older historical gaps are left untouched."><span class="refresh-spinner refresh-spinner--button" aria-hidden="true"></span><span id="refresh-latest-label">Latest 24h</span></button>
+          </div>
+          <p id="refresh-cost-note" class="period-refresh-note">Refresh missing fills all red gaps · Latest 24h skips older gaps.</p>
+        </div>
       </div>
       <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
       <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
@@ -300,11 +318,10 @@ tbody tr:last-child td { border-bottom: 0; }
             <div id="coverage-meter" class="coverage-meter" role="meter" aria-label="Coverage of the available analytics history" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 percent of available history verified"></div>
           </div>
           <div class="coverage-meter-legend">
-            <span id="coverage-unavailable-legend" class="coverage-meter-legend-item" hidden><i class="coverage-meter-key coverage-meter-key--unavailable" aria-hidden="true"></i><span>Before first recorded activity <strong id="coverage-unavailable-label" class="coverage-meter-value">—</strong></span></span>
-            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--saved" aria-hidden="true"></i><span>Verified &amp; saved <strong id="coverage-saved-label" class="coverage-meter-value">0%</strong></span></span>
-            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--missing" aria-hidden="true"></i><span>Not yet checked <strong id="coverage-missing-label" class="coverage-meter-value">100%</strong></span></span>
+            <span id="coverage-unavailable-legend" class="coverage-meter-legend-item" hidden><i class="coverage-meter-key coverage-meter-key--unavailable" aria-hidden="true"></i><span>Before first record <strong id="coverage-unavailable-label" class="coverage-meter-value">—</strong></span></span>
+            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--saved" aria-hidden="true"></i><span>Saved <strong id="coverage-saved-label" class="coverage-meter-value">0%</strong></span></span>
+            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--missing" aria-hidden="true"></i><span>To refresh <strong id="coverage-missing-label" class="coverage-meter-value">100%</strong></span></span>
           </div>
-          <p id="coverage-meter-note" class="coverage-meter-note">Green and red use locally saved coverage data and add 0 Cloudflare D1 reads.</p>
         </div>
       </div>
       <div class="action-row" style="margin-top:9px">
@@ -390,7 +407,7 @@ tbody tr:last-child td { border-bottom: 0; }
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
     const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
-    const DIAGNOSTIC_BUILD = "selective-range-sync-v1 | diagnostic-v4-lifetime-boundary";
+    const DIAGNOSTIC_BUILD = "selective-range-sync-v1 | latest-only-v1 | diagnostic-v4-lifetime-boundary";
     const SYNC_FAILED_KEY = "kg_analytics_last_sync_failed_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
@@ -423,6 +440,7 @@ tbody tr:last-child td { border-bottom: 0; }
     let chartType = "line";
     let preset = "today";
     let syncing = false;
+    let syncingLatestOnly = false;
     let recordLimit = RECORD_PAGE;
     let excluded = new Set();
     let cacheClearPromise = Promise.resolve();
@@ -727,7 +745,7 @@ tbody tr:last-child td { border-bottom: 0; }
       // Sync only the uncovered pieces of the selected [from,to) range.
       // Rebuild is a deliberate full-history replacement. Every page is date-bounded
       // and uses the timestamp+event_id covering indexes through /sync-range.
-      async function sync({ full = false, range, fetchJson, onProgress = () => {} }) {
+      async function sync({ full = false, latestOnly = false, range, fetchJson, onProgress = () => {} }) {
         const started = Date.now();
         const target = full ? { from: 0, to: Date.now() + 1 } : { from: Number(range && range.from), to: Number(range && range.to) };
         if (!Number.isSafeInteger(target.from) || !Number.isSafeInteger(target.to) || target.from < 0 || target.to <= target.from) {
@@ -736,12 +754,22 @@ tbody tr:last-child td { border-bottom: 0; }
         const oldStatus = await status();
         const oldIntervals = full ? [] : oldStatus.coverageIntervals;
         const missing = full ? [{ from: 0, to: target.to }] : gaps(oldIntervals, target.from, target.to);
-        const segments = missing.map(gap => {
-          // Apply the one-minute safety overlap only at a trailing edge adjacent
-          // to already-covered data. Leading historical gaps are fetched exactly.
+        const latestWindowMs = 24 * 60 * 60 * 1000;
+        const latestWindowFrom = Math.max(target.from, target.to - latestWindowMs);
+        // Latest-only refresh is bounded to the newest 24 hours of this selection.
+        // Older red gaps are intentionally not queried or marked as covered.
+        const latestMissing = latestOnly ? gaps(oldIntervals, latestWindowFrom, target.to) : missing;
+        let segments = latestMissing.map(gap => {
           const adjacent = !full && gap.to === target.to && oldIntervals.some(x => x.to === gap.from);
-          return { from: adjacent ? Math.max(target.from, gap.from - OVERLAP_MS) : gap.from, to: gap.to };
+          return { from: adjacent ? Math.max(latestWindowFrom, gap.from - OVERLAP_MS) : gap.from, to: gap.to };
         });
+        // Recheck a tiny trailing overlap when the latest 24h is already covered,
+        // so late-arriving events are caught without a historical backfill.
+        if (latestOnly && !segments.length) {
+          segments = [{ from: Math.max(latestWindowFrom, target.to - OVERLAP_MS), to: target.to }];
+        }
+        const queriedMissingMs = latestMissing.reduce((sum, gap) => sum + gap.to - gap.from, 0);
+        const skippedHistoricalMs = latestOnly ? Math.max(0, missing.reduce((sum, gap) => sum + gap.to - gap.from, 0) - queriedMissingMs) : 0;
 
         let pagesAttempted = 0, pagesSucceeded = 0, bookingFetched = 0, visitFetched = 0, reads = 0;
         const rows = [];
@@ -801,8 +829,13 @@ tbody tr:last-child td { border-bottom: 0; }
         }
         const newEventsAdded = full ? incomingSeen.size : Math.max(0, incomingSeen.size - alreadyCached);
         const now = Date.now();
-        const mergedCoverage = full ? [{ from: target.from, to: target.to }] : mergeIntervals(oldIntervals, { from: target.from, to: target.to });
-        const completeNow = mergedCoverage.some(x => x.from <= target.from && x.to >= target.to);
+        let mergedCoverage = full ? [{ from: 0, to: target.to }] : oldIntervals;
+        if (!full) {
+          // Only segments actually queried become verified. This is essential
+          // for latest-only mode because older red gaps must remain red.
+          for (const segment of segments) mergedCoverage = mergeIntervals(mergedCoverage, segment);
+        }
+        const completeNow = !gaps(mergedCoverage, target.from, target.to).length;
         const db = await open();
         try {
           const tx = db.transaction(["events", "meta"], "readwrite");
@@ -823,8 +856,9 @@ tbody tr:last-child td { border-bottom: 0; }
           fetched: rows.length, reads, pagesAttempted, pagesSucceeded,
           bookingFetched, visitFetched, alreadyCached, newEventsAdded,
           duplicateWithinSync, durationMs: Date.now() - started,
-          segmentsFetched: segments.length, requestedFrom: target.from, requestedTo: target.to,
+          segmentsFetched: segments.length, requestedFrom: latestOnly ? latestWindowFrom : target.from, requestedTo: target.to,
           missingMs: missing.reduce((sum,x) => sum + x.to - x.from, 0),
+          latestOnly, latestWindowFrom: latestOnly ? latestWindowFrom : null, skippedHistoricalMs,
           coverageComplete: !gaps(mergedCoverage, target.from, target.to).length
         };
       }
@@ -1413,40 +1447,15 @@ tbody tr:last-child td { border-bottom: 0; }
     function updateRangeFetchNotice() {
       const note = $("refresh-cost-note");
       if (!note) return;
-      if (syncing) { note.textContent = "Downloading only the missing dates."; return; }
-      const { range, availableFrom, gaps } = selectedRangeGaps();
+      if (syncing) {
+        note.textContent = syncingLatestOnly ? "Newest 24 hours only · older gaps skipped." : "Filling unchecked portions of this period.";
+        return;
+      }
+      const { range, gaps } = selectedRangeGaps();
       if (!range) { note.textContent = "Choose valid dates."; return; }
-      const intervals = coverageState.intervals || [];
-      const cached = intervals.length > 0 || allEvents.length > 0;
-      const cutoff = preset === "lifetime" && availableFrom > range.from ? availableFrom : 0;
-      const cutoffNote = cutoff ? `No earlier records are present before ${coverageTimeLabel(cutoff)}. ` : "";
-
-      // The oldest-record boundary avoids querying empty dates before the first stored event.
-      if (!cached && preset === "lifetime") {
-        note.textContent = cutoff ? `${cutoffNote}First load queries only the available history · D1 reads.` : "";
-        return;
-      }
-      if (!cached) {
-        note.textContent = `First download: only ${selectedCoverageLabel().toLowerCase()} will be loaded · Cloudflare D1 reads.`;
-        return;
-      }
-      if (!gaps.length) {
-        note.textContent = `${cutoffNote}Already saved. Refresh checks for newer activity only.`;
-        return;
-      }
-
-      // Exclude the latest adjacent gap: it is routine new activity since the last check.
-      // Earlier gaps are historic data not yet cached and should trigger a clear cost warning.
-      const lastGap = gaps[gaps.length - 1];
-      const hasAdjacentTrailingGap = lastGap && lastGap.to === range.to &&
-        intervals.some(interval => interval.to === lastGap.from);
-      const historicalGaps = hasAdjacentTrailingGap ? gaps.slice(0, -1) : gaps;
-      const missingMs = historicalGaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
-      if (missingMs > 0) {
-        note.textContent = `${cutoffNote}More available history not yet checked: about ${formatMissingSpan(missingMs)}. Refresh queries only red gaps and the newest edge · extra D1 reads.`;
-      } else {
-        note.textContent = `${cutoffNote}Refresh queries only the red newest edge · Cloudflare D1 reads.`;
-      }
+      const missingMs = gaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
+      if (!missingMs) note.textContent = "Up to date · Latest 24h rechecks only the newest edge.";
+      else note.textContent = `${formatMissingSpan(missingMs)} unchecked · Refresh missing fills all gaps; Latest 24h skips older gaps.`;
     }
     function coverageTimeLabel(ms) {
       if (!ms) return "unknown time";
@@ -1465,7 +1474,6 @@ tbody tr:last-child td { border-bottom: 0; }
       const unavailableLegend = $("coverage-unavailable-legend");
       const unavailableLabel = $("coverage-unavailable-label");
       const savedLabel = $("coverage-saved-label"), missingLabel = $("coverage-missing-label");
-      const meterNote = $("coverage-meter-note");
       const setState = (state, label) => {
         box.dataset.state = state;
         if (stateLabel) stateLabel.textContent = label;
@@ -1488,9 +1496,6 @@ tbody tr:last-child td { border-bottom: 0; }
         }
         if (unavailableLegend) unavailableLegend.hidden = !hasBoundary;
         if (unavailableLabel) unavailableLabel.textContent = hasBoundary ? `before ${coverageTimeLabel(displayFrom)}` : "—";
-        if (meterNote) meterNote.textContent = hasBoundary
-          ? "Grey marks dates before the oldest record currently in Cloudflare. Green/red are proportional to the available history window; the boundary check adds one indexed D1 SELECT, cached locally for 24 hours."
-          : "Green/red show verified versus unchecked time. This bar uses local coverage data and adds 0 Cloudflare D1 reads.";
 
         // For Lifetime, the bar is scaled to the actual data window. The grey cap
         // marks pre-history without letting decades of empty time crush the useful bar.
@@ -1550,9 +1555,7 @@ tbody tr:last-child td { border-bottom: 0; }
       if (syncing) {
         setState("checking", "Checking");
         title.textContent = `Checking ${rangeText.toLowerCase()}…`;
-        detail.textContent = earliest
-          ? `Checking available records from ${coverageTimeLabel(earliest)} onward. Earlier dates are skipped; only red portions are sent to Cloudflare.`
-          : "The red portions are being checked. Only unverified time ranges are sent to Cloudflare; saved data stays available.";
+        detail.textContent = syncingLatestOnly ? "Newest 24 hours only · older gaps skipped." : (earliest ? `Available since ${coverageTimeLabel(earliest)} · older dates skipped.` : "Checking red portions only · saved data stays available.");
         return;
       }
       const visibleCount = view && Array.isArray(view.records) ? view.records.length : 0;
@@ -1560,39 +1563,37 @@ tbody tr:last-child td { border-bottom: 0; }
         setState(allEvents.length ? "warning" : "empty", allEvents.length ? "Incomplete" : "Not checked");
         title.textContent = allEvents.length ? `${rangeText} not fully verified` : `No ${rangeText.toLowerCase()} coverage saved`;
         detail.textContent = earliest
-          ? `Oldest recorded activity: ${coverageTimeLabel(earliest)}. The red portion covers only available history; earlier dates are not queried.`
-          : "The red portion has not been checked against Cloudflare yet. Refresh requests only this selected period.";
+          ? `Records from ${coverageTimeLabel(earliest)} · choose Refresh missing or Latest 24h.`
+          : "Choose Refresh missing to check this period, or Latest 24h for recent activity.";
         return;
       }
       if (meaningfulGaps.length) {
         const missingMs = meaningfulGaps.reduce((sum, g) => sum + g.to - g.from, 0);
         const through = getContinuousSavedThrough(range, selected.availableFrom);
         const savedText = through && meaningfulGaps.length === 1 && meaningfulGaps[0].to === range.to
-          ? `Saved through ${coverageTimeLabel(through)}`
-          : coverage.savedMs > 0
-            ? `${formatMissingSpan(coverage.savedMs)} verified and saved across available history`
-            : "No part of the available history is verified yet";
+          ? `Saved to ${coverageTimeLabel(through)}`
+          : `${coverage.savedPct.toFixed(1)}% saved`;
         setState("warning", "Partly loaded");
         title.textContent = `${rangeText} partly loaded`;
-        detail.textContent = `${earliest ? `Records begin ${coverageTimeLabel(earliest)} · ` : ""}${savedText} · ${formatMissingSpan(missingMs)} not yet checked. Refresh queries only red portions; earlier dates are skipped.`;
+        detail.textContent = `${earliest ? `Records from ${coverageTimeLabel(earliest)} · ` : ""}${savedText} · ${formatMissingSpan(missingMs)} unchecked.`;
         return;
       }
       if (failed) {
         setState("warning", "Refresh failed");
         title.textContent = "Last refresh failed · saved data shown";
-        detail.textContent = `${fmt(visibleCount)} events · Last successful update ${checkedAt ? coverageTimeLabel(checkedAt) : "unknown"}.`;
+        detail.textContent = `Last successful update ${checkedAt ? coverageTimeLabel(checkedAt) : "unknown"}.`;
         return;
       }
       setState("complete", "Fully loaded");
       if (preset === "lifetime") {
         title.textContent = earliest ? "Available lifetime history verified" : "Lifetime history checked";
-        detail.textContent = `${fmt(visibleCount)} events · ${earliest ? `Oldest recorded activity ${coverageTimeLabel(earliest)} · ` : ""}Verified through ${coverageTimeLabel(checkedAt)}.`;
+        detail.textContent = `${earliest ? `Records from ${coverageTimeLabel(earliest)} · ` : ""}Verified through ${coverageTimeLabel(checkedAt)}.`;
       } else if (preset === "custom") {
         title.textContent = "Selected dates fully verified";
-        detail.textContent = `${rangeText} · ${fmt(visibleCount)} events · Checked ${coverageTimeLabel(checkedAt)}.`;
+        detail.textContent = `Checked ${coverageTimeLabel(checkedAt)}.`;
       } else {
         title.textContent = `${rangeText} fully verified`;
-        detail.textContent = `${fmt(visibleCount)} events · Verified through ${coverageTimeLabel(checkedAt)}.`;
+        detail.textContent = `Verified through ${coverageTimeLabel(checkedAt)}.`;
       }
     }
 
@@ -1610,8 +1611,9 @@ tbody tr:last-child td { border-bottom: 0; }
         $("sync-meta-text").textContent =
           `${s.lastSync ? `Last updated ${agoLabel(Date.now() - s.lastSync)}` : "No saved history yet"} · ${fmt(s.readsToday)} D1 rows read today on this device · ${fmt(allEvents.length)} events saved here`;
         if (!syncing) {
-          $("refresh-label").textContent = hasSavedHistory ? "Refresh now" : "Load selected period";
-          $("refresh-button").title = "Downloads only missing records within the selected date range, plus a small safety overlap at the newest edge.";
+          $("refresh-label").textContent = hasSavedHistory ? "Refresh missing" : "Load missing";
+          $("refresh-button").title = "Fills every unchecked red portion in the selected period.";
+          $("refresh-latest-button").title = "Refreshes only the newest 24 hours of the selected period. Older historical gaps are left untouched.";
         }
         updateRangeFetchNotice();
         renderCoverageIndicator();
@@ -1619,18 +1621,27 @@ tbody tr:last-child td { border-bottom: 0; }
     }
 
     /* ---------- sync: fetch only missing data in the selected period ---------- */
-    function setSyncing(on, full, initial = false) {
+    function setSyncing(on, full, initial = false, latestOnly = false) {
       syncing = on;
-      const button = $("refresh-button");
+      syncingLatestOnly = on && latestOnly;
       renderCoverageIndicator();
-      button.classList.toggle("is-refreshing", on);
-      button.setAttribute("aria-busy", String(on));
-      $("refresh-label").textContent = on ? (full ? "Rebuilding…" : initial ? "Loading selected period…" : "Refreshing…") : "Refresh now";
+      const button = $("refresh-button");
+      const latestButton = $("refresh-latest-button");
+      button.classList.toggle("is-refreshing", on && !latestOnly);
+      button.setAttribute("aria-busy", String(on && !latestOnly));
+      latestButton.classList.toggle("is-refreshing", on && latestOnly);
+      latestButton.setAttribute("aria-busy", String(on && latestOnly));
+      $("refresh-label").textContent = on && !latestOnly ? (full ? "Rebuilding…" : "Refreshing…") : "Refresh missing";
+      $("refresh-latest-label").textContent = on && latestOnly ? "Updating…" : "Latest 24h";
+      button.disabled = on;
+      latestButton.disabled = on;
       $("full-rescan").disabled = on;
       $("clear-cache").disabled = on;
       if (on) $("refresh-cost-note").textContent = full
-        ? "Downloading all retained history · higher D1 reads."
-        : "Retrieving only missing records in the selected date range.";
+        ? "Rebuilding all retained history · higher D1 reads."
+        : latestOnly
+          ? "Newest 24 hours only · older gaps are not queried."
+          : "Filling all unchecked portions of the selected period.";
       else updateRangeFetchNotice();
     }
 
@@ -1654,7 +1665,7 @@ tbody tr:last-child td { border-bottom: 0; }
     }
     function saveCurrentDiagnostic(entry) { try { localStorage.setItem(DIAGNOSTIC_CURRENT_KEY, JSON.stringify(entry)); } catch (_) {} }
 
-    async function runSync({ full = false } = {}) {
+    async function runSync({ full = false, latestOnly = false } = {}) {
       if (!token || syncing) return;
       let initial = false, range;
       if (preset === "lifetime") {
@@ -1670,11 +1681,11 @@ tbody tr:last-child td { border-bottom: 0; }
       if (preset === "lifetime" && coverageState.dataBounds && coverageState.dataBounds.earliestAvailableAt !== null && coverageState.dataBounds.earliestAvailableAt !== undefined && Number.isSafeInteger(Number(coverageState.dataBounds.earliestAvailableAt))) {
         range.from = Math.max(range.from, Number(coverageState.dataBounds.earliestAvailableAt));
       }
-      setSyncing(true, full, initial);
+      setSyncing(true, full, initial, latestOnly);
       const startedAt = Date.now();
       const attempt = {
-        kind: full ? "full_rescan" : "range_refresh", initial,
-        selectedRange: preset, rangeFrom: range.from, rangeTo: range.to,
+        kind: full ? "full_rescan" : latestOnly ? "latest_refresh" : "range_refresh", initial, latestOnly,
+        selectedRange: preset, rangeFrom: latestOnly ? Math.max(range.from, range.to - 24 * 60 * 60 * 1000) : range.from, rangeTo: range.to,
         status: "running", phase: "starting", endpoint: null, startedAt, endedAt: null,
         pagesAttempted: 0, pagesSucceeded: 0,
         bookingFetched: 0, visitFetched: 0, fetched: 0, rowsRead: 0
@@ -1682,9 +1693,11 @@ tbody tr:last-child td { border-bottom: 0; }
       saveCurrentDiagnostic(attempt);
       $("dashboard-status").textContent = full
         ? "Rebuilding all saved history. Your current copy stays available until the download succeeds."
-        : initial
-          ? "Downloading only the selected date range."
-          : "Checking the selected date range and downloading only missing records…";
+        : latestOnly
+          ? "Refreshing the newest 24 hours only. Older historical gaps are skipped."
+          : initial
+            ? "Downloading the selected period."
+            : "Checking the selected period and downloading all missing portions…";
       try {
         attempt.phase = "authentication/session-check";
         saveCurrentDiagnostic(attempt);
@@ -1699,7 +1712,7 @@ tbody tr:last-child td { border-bottom: 0; }
         attempt.endpoint = "/api/v1/sync-range";
         saveCurrentDiagnostic(attempt);
         const result = await KGSync.sync({
-          full, range,
+          full, latestOnly, range,
           fetchJson: path => api(path, { method: "GET" }),
           onProgress: progress => { Object.assign(attempt, progress); saveCurrentDiagnostic(attempt); }
         });
@@ -1713,6 +1726,8 @@ tbody tr:last-child td { border-bottom: 0; }
         try { localStorage.removeItem(SYNC_FAILED_KEY); } catch (_) {}
         if (full) {
           $("dashboard-status").textContent = `All history downloaded: ${fmt(result.fetched)} events downloaded · ${fmt(result.reads)} D1 rows read.`;
+        } else if (latestOnly) {
+          $("dashboard-status").textContent = `Latest 24h refreshed: ${fmt(result.newEventsAdded || 0)} new events saved · ${fmt(result.alreadyCached || 0)} duplicates ignored · ${fmt(result.reads)} D1 rows read. Older gaps left untouched.`;
         } else if (result.missingMs === 0 && result.reads === 0) {
           $("dashboard-status").textContent = "This selected period was already saved. No event rows needed to be downloaded.";
         } else {
@@ -1731,7 +1746,7 @@ tbody tr:last-child td { border-bottom: 0; }
         try { localStorage.setItem(SYNC_FAILED_KEY, "1"); } catch (_) {}
         if (token) $("dashboard-status").textContent = `Refresh failed: ${error.message || "Unable to retrieve analytics."} Your previously saved data is unchanged.`;
       } finally {
-        setSyncing(false, full, initial);
+        setSyncing(false, full, initial, latestOnly);
         if (token) { render(); await updateMeta(); }
       }
     }
@@ -1802,7 +1817,7 @@ tbody tr:last-child td { border-bottom: 0; }
           : "";
         const rangeNames = { today: "today", "24hours": "past 24 hours", "7days": "past 7 days", "30days": "past 30 days", lifetime: "lifetime", custom: "custom range" };
         const selectedRangeName = rangeNames[String(item.selectedRange || "").toLowerCase()] || "selected range";
-        const kind = item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${selectedRangeName})` : "Refresh";
+        const kind = item.kind === "full_rescan" ? "Full rebuild" : item.kind === "latest_refresh" ? `Latest 24h refresh (${selectedRangeName})` : item.kind === "range_refresh" ? `Selected-range refresh (${selectedRangeName})` : "Refresh";
         const statusLabel = item.status === "success" ? "SUCCESS" : item.status === "failed" ? "FAILED" : "UNKNOWN";
         return `${index + 1}. ${kind}: ${statusLabel}${rangeSpan} | ${segmentCount} uncovered segment(s) | ${pagesOk}/${pagesTried} API pages | ${d1Detail} | ${duration(item.durationMs)}${extra}`;
       };
@@ -2113,6 +2128,7 @@ tbody tr:last-child td { border-bottom: 0; }
     $("restore-excluded").addEventListener("click", () => { excluded.clear(); saveExcluded(); render(); });
 
     $("refresh-button").addEventListener("click", () => runSync());
+    $("refresh-latest-button").addEventListener("click", () => runSync({ latestOnly: true }));
     $("copy-diagnostic-report").addEventListener("click", copyDiagnosticReport);
     $("full-rescan").addEventListener("click", () => {
       if (window.confirm("Download all retained history again? This uses more D1 reads. Your current saved copy stays available unless the full download succeeds.")) runSync({ full: true });
