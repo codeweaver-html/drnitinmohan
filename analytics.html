@@ -92,10 +92,11 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .control select, .control input { min-height: 44px; font-size: .82rem; }
 .control[hidden] { display: none; }
 .sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin: 13px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.45; }
-.coverage-indicator { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 13px 0 2px; padding: 13px 15px; border: 1px solid #DCE8DF; border-left: 4px solid #16834A; border-radius: 13px; background: #FFFFFF; color: #245B39; box-shadow: 0 3px 10px rgba(17, 55, 86, .035); }
+.coverage-indicator { display: grid; gap: 12px; margin: 13px 0 2px; padding: 14px 15px; border: 1px solid #DCE8DF; border-left: 4px solid #16834A; border-radius: 13px; background: #FFFFFF; color: #245B39; box-shadow: 0 3px 10px rgba(17, 55, 86, .035); }
 .coverage-indicator[data-state="warning"] { border-color: #E9DFC9; border-left-color: #C27A12; color: #73500F; }
 .coverage-indicator[data-state="checking"] { border-color: #D6E4F1; border-left-color: #2476B9; color: #174F80; }
 .coverage-indicator[data-state="empty"] { border-color: #E1E7EC; border-left-color: #94A3B8; color: #586979; }
+.coverage-indicator-head { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .coverage-indicator-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #EAF6EE; }
 .coverage-indicator[data-state="warning"] .coverage-indicator-icon { background: #FFF5E4; }
 .coverage-indicator[data-state="checking"] .coverage-indicator-icon { background: #EAF3FB; }
@@ -112,10 +113,30 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .coverage-indicator[data-state="warning"] .coverage-indicator-state { border-color: #F0DDB8; background: #FFF8EA; color: #80540D; }
 .coverage-indicator[data-state="checking"] .coverage-indicator-state { border-color: #D3E3F2; background: #F1F7FC; color: #245F91; }
 .coverage-indicator[data-state="empty"] .coverage-indicator-state { border-color: #DFE5EA; background: #F5F7F9; color: #647384; }
-@media (max-width: 430px) {
-  .coverage-indicator { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 11px 12px; }
+.coverage-meter-area { display: grid; gap: 8px; min-width: 0; }
+.coverage-meter-shell { display: flex; align-items: stretch; gap: 5px; width: 100%; min-width: 0; height: 16px; }
+.coverage-history-marker { display: block; flex: 0 0 11px; height: 16px; border: 1px solid #AAB4BE; border-radius: 999px; background: linear-gradient(180deg, #AAB4BE, #778491); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 1px 2px rgba(24,56,77,.12); }
+.coverage-history-marker[hidden] { display: none; }
+.coverage-meter { display: flex; flex: 1 1 auto; width: auto; min-width: 0; height: 16px; overflow: hidden; border: 1px solid #E1E8EF; border-radius: 999px; background: #FCE9E7; box-shadow: inset 0 1px 2px rgba(20, 40, 60, .06), 0 1px 2px rgba(24,56,77,.04); }
+.coverage-meter-segment { display: block; height: 100%; flex: 0 0 auto; transition: width .28s ease; }
+.coverage-meter-segment--saved { background: linear-gradient(90deg, #137A43, #219653); }
+.coverage-meter-segment--missing { background: linear-gradient(90deg, #C83D37, #E05A52); }
+.coverage-indicator[data-state="checking"] .coverage-meter-segment--missing { background: repeating-linear-gradient(135deg, #C83D37 0, #C83D37 7px, #DE625B 7px, #DE625B 14px); }
+.coverage-meter-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 14px; color: #52697B; font-size: .68rem; line-height: 1.4; }
+.coverage-meter-legend-item { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.coverage-meter-key { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 3px; }
+.coverage-meter-key--unavailable { background: #8995A1; }
+.coverage-meter-key--saved { background: #19864B; }
+.coverage-meter-key--missing { background: #D34B44; }
+.coverage-meter-legend-item[hidden] { display: none; }
+.coverage-meter-value { color: #294860; font-weight: 800; font-variant-numeric: tabular-nums; }
+.coverage-meter-note { margin: 0; color: #8493A0; font-size: .63rem; line-height: 1.4; }
+@media (max-width: 520px) {
+  .coverage-indicator { padding: 12px; gap: 10px; }
+  .coverage-indicator-head { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
   .coverage-indicator-icon { width: 30px; height: 30px; }
-  .coverage-indicator-state { grid-column: 2; justify-self: start; margin-top: 1px; }
+  .coverage-indicator-state { grid-column: 2; justify-self: start; margin-top: -2px; }
+  .coverage-meter-legend { justify-content: flex-start; gap: 5px 12px; }
 }
 .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; margin-top: 9px; }
 .linkbtn { padding: 3px 0; border: 0; background: transparent; color: var(--blue); font-size: .73rem; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
@@ -268,9 +289,23 @@ tbody tr:last-child td { border-bottom: 0; }
       <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
       <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
       <div id="coverage-indicator" class="coverage-indicator" data-state="empty" role="status" aria-live="polite">
-        <span class="coverage-indicator-icon" aria-hidden="true"><span class="coverage-indicator-dot"></span></span>
-        <span class="coverage-indicator-copy"><strong id="coverage-title" class="coverage-indicator-title">Data coverage not checked</strong><span id="coverage-detail" class="coverage-indicator-detail">Press Refresh to download and verify the available history.</span></span>
-        <span id="coverage-state-label" class="coverage-indicator-state">Not checked</span>
+        <div class="coverage-indicator-head">
+          <span class="coverage-indicator-icon" aria-hidden="true"><span class="coverage-indicator-dot"></span></span>
+          <span class="coverage-indicator-copy"><strong id="coverage-title" class="coverage-indicator-title">Data coverage not checked</strong><span id="coverage-detail" class="coverage-indicator-detail">Press Refresh to check this period. Only unverified time ranges are requested.</span></span>
+          <span id="coverage-state-label" class="coverage-indicator-state">Not checked</span>
+        </div>
+        <div class="coverage-meter-area">
+          <div class="coverage-meter-shell">
+            <span id="coverage-history-marker" class="coverage-history-marker" hidden aria-label="Before the earliest recorded activity"></span>
+            <div id="coverage-meter" class="coverage-meter" role="meter" aria-label="Coverage of the available analytics history" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 percent of available history verified"></div>
+          </div>
+          <div class="coverage-meter-legend">
+            <span id="coverage-unavailable-legend" class="coverage-meter-legend-item" hidden><i class="coverage-meter-key coverage-meter-key--unavailable" aria-hidden="true"></i><span>Before first recorded activity <strong id="coverage-unavailable-label" class="coverage-meter-value">—</strong></span></span>
+            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--saved" aria-hidden="true"></i><span>Verified &amp; saved <strong id="coverage-saved-label" class="coverage-meter-value">0%</strong></span></span>
+            <span class="coverage-meter-legend-item"><i class="coverage-meter-key coverage-meter-key--missing" aria-hidden="true"></i><span>Not yet checked <strong id="coverage-missing-label" class="coverage-meter-value">100%</strong></span></span>
+          </div>
+          <p id="coverage-meter-note" class="coverage-meter-note">Green and red use locally saved coverage data and add 0 Cloudflare D1 reads.</p>
+        </div>
       </div>
       <div class="action-row" style="margin-top:9px">
         <button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copies a short technical report from this browser. No Cloudflare request is made.">Copy diagnostic report</button>
@@ -355,7 +390,7 @@ tbody tr:last-child td { border-bottom: 0; }
     const EXCLUDE_KEY = "kg_excluded_browsers_v1";
     const DIAGNOSTIC_HISTORY_KEY = "kg_analytics_diagnostic_history_v1";
     const DIAGNOSTIC_CURRENT_KEY = "kg_analytics_diagnostic_current_v1";
-    const DIAGNOSTIC_BUILD = "selective-range-sync-v1 | diagnostic-v2";
+    const DIAGNOSTIC_BUILD = "selective-range-sync-v1 | diagnostic-v4-lifetime-boundary";
     const SYNC_FAILED_KEY = "kg_analytics_last_sync_failed_v1";
     const IDLE_MS = 20 * 60 * 1000;
     const SERVER_RENEW_INTERVAL_MS = 15 * 60 * 1000;
@@ -391,7 +426,7 @@ tbody tr:last-child td { border-bottom: 0; }
     let recordLimit = RECORD_PAGE;
     let excluded = new Set();
     let cacheClearPromise = Promise.resolve();
-    let coverageState = { intervals: [], checkedAt: 0 };
+    let coverageState = { intervals: [], checkedAt: 0, dataBounds: null };
     const seriesVisibility = { booking_total: false, booking_unique: false, visit_total: false, visit_unique: false };
 
     const DEFS = [
@@ -637,12 +672,13 @@ tbody tr:last-child td { border-bottom: 0; }
       }
       async function status() {
         const db = await open();
-        let lastSync, completeValue, checkedAt, coverageValue;
+        let lastSync, completeValue, checkedAt, coverageValue, dataBoundsValue;
         try {
           const store = db.transaction("meta", "readonly").objectStore("meta");
-          [lastSync, completeValue, checkedAt, coverageValue] = await Promise.all([
+          [lastSync, completeValue, checkedAt, coverageValue, dataBoundsValue] = await Promise.all([
             req(store.get("last_sync")), req(store.get("history_complete")),
-            req(store.get("coverage_checked_at")), req(store.get("coverage_intervals"))
+            req(store.get("coverage_checked_at")), req(store.get("coverage_intervals")),
+            req(store.get("data_bounds"))
           ]);
         } finally { db.close(); }
         // Upgrade old complete caches to an explicit [beginning, last checked] interval.
@@ -664,8 +700,17 @@ tbody tr:last-child td { border-bottom: 0; }
           readsToday: readsToday(),
           historyComplete: legacyComplete,
           coverageCheckedAt: Number(checkedAt || lastSync || 0) || null,
-          coverageIntervals: intervals
+          coverageIntervals: intervals,
+          dataBounds: dataBoundsValue && typeof dataBoundsValue === "object" ? dataBoundsValue : null
         };
+      }
+      async function saveDataBounds(value) {
+        const db = await open();
+        try {
+          const tx = db.transaction("meta", "readwrite");
+          tx.objectStore("meta").put(value, "data_bounds");
+          await done(tx);
+        } finally { db.close(); }
       }
       async function clearCache() {
         const db = await open();
@@ -756,8 +801,8 @@ tbody tr:last-child td { border-bottom: 0; }
         }
         const newEventsAdded = full ? incomingSeen.size : Math.max(0, incomingSeen.size - alreadyCached);
         const now = Date.now();
-        const mergedCoverage = full ? [{ from: 0, to: target.to }] : mergeIntervals(oldIntervals, { from: target.from, to: target.to });
-        const completeNow = mergedCoverage.some(x => x.from <= 0 && x.to >= target.to);
+        const mergedCoverage = full ? [{ from: target.from, to: target.to }] : mergeIntervals(oldIntervals, { from: target.from, to: target.to });
+        const completeNow = mergedCoverage.some(x => x.from <= target.from && x.to >= target.to);
         const db = await open();
         try {
           const tx = db.transaction(["events", "meta"], "readwrite");
@@ -783,7 +828,7 @@ tbody tr:last-child td { border-bottom: 0; }
           coverageComplete: !gaps(mergedCoverage, target.from, target.to).length
         };
       }
-      return { sync, loadEvents, status, clearCache, gaps, mergeIntervals, cacheVersion: CACHE_VERSION, pageSize: PAGE, overlapMs: OVERLAP_MS };
+      return { sync, loadEvents, status, saveDataBounds, recordRowsRead: addRowsRead, clearCache, gaps, mergeIntervals, cacheVersion: CACHE_VERSION, pageSize: PAGE, overlapMs: OVERLAP_MS };
     })();
 
     /* ============================================================
@@ -1312,11 +1357,51 @@ tbody tr:last-child td { border-bottom: 0; }
       return "Selected period";
     }
 
+    function lifetimeAvailableFrom(range) {
+      const earliest = Number(coverageState.dataBounds && coverageState.dataBounds.earliestAvailableAt || 0);
+      if (preset !== "lifetime" || !range || !Number.isSafeInteger(earliest) || earliest <= range.from) return range ? range.from : 0;
+      return Math.min(range.to, earliest);
+    }
     function selectedRangeGaps() {
       try {
         const range = computeRange();
-        return { range, gaps: KGSync.gaps(coverageState.intervals || [], range.from, range.to) };
-      } catch (_) { return { range: null, gaps: [] }; }
+        const availableFrom = lifetimeAvailableFrom(range);
+        return { range, availableFrom, gaps: KGSync.gaps(coverageState.intervals || [], availableFrom, range.to) };
+      } catch (_) { return { range: null, availableFrom: 0, gaps: [] }; }
+    }
+    const DATA_BOUNDS_CACHE_MS = 24 * 60 * 60 * 1000;
+    const DATA_BOUNDS_FAILURE_RETRY_MS = 10 * 60 * 1000;
+    let dataBoundsRequest = null;
+    async function ensureLifetimeBounds() {
+      if (preset !== "lifetime" || !token) return;
+      const cached = coverageState.dataBounds;
+      const checkedAt = Number(cached && cached.checkedAt || 0);
+      const ttl = cached && cached.lookupFailed ? DATA_BOUNDS_FAILURE_RETRY_MS : DATA_BOUNDS_CACHE_MS;
+      if (checkedAt && Date.now() - checkedAt < ttl) return;
+      if (dataBoundsRequest) return dataBoundsRequest;
+      dataBoundsRequest = (async () => {
+        try {
+          const payload = await api("/api/v1/data-bounds", { method: "GET" });
+          if (!payload || payload.ok !== true) throw new Error("Lifetime boundary metadata was unavailable.");
+          const candidates = [payload.earliest_booking_ms, payload.earliest_visit_ms]
+            .filter(value => value !== null && value !== undefined && value !== "")
+            .map(Number).filter(value => Number.isSafeInteger(value) && value >= 0);
+          const earliest = candidates.length ? Math.min(...candidates) : null;
+          const rowsRead = Number(payload.rows_read || 0);
+          if (Number.isSafeInteger(rowsRead) && rowsRead > 0) KGSync.recordRowsRead(rowsRead);
+          const value = { earliestAvailableAt: earliest, checkedAt: Date.now(), lookupFailed: false };
+          await KGSync.saveDataBounds(value);
+          coverageState.dataBounds = value;
+        } catch (error) {
+          const cachedEarliest = cached && cached.earliestAvailableAt !== null && cached.earliestAvailableAt !== undefined
+            ? Number(cached.earliestAvailableAt) : null;
+          const value = { earliestAvailableAt: Number.isSafeInteger(cachedEarliest) && cachedEarliest >= 0 ? cachedEarliest : null, checkedAt: Date.now(), lookupFailed: true };
+          try { await KGSync.saveDataBounds(value); } catch (_) {}
+          coverageState.dataBounds = value;
+          if (error && error.httpStatus === 401) return;
+        }
+      })().finally(() => { dataBoundsRequest = null; });
+      return dataBoundsRequest;
     }
     function formatMissingSpan(ms) {
       const minutes = Math.max(1, Math.round(ms / 60000));
@@ -1329,19 +1414,24 @@ tbody tr:last-child td { border-bottom: 0; }
       const note = $("refresh-cost-note");
       if (!note) return;
       if (syncing) { note.textContent = "Downloading only the missing dates."; return; }
-      const { range, gaps } = selectedRangeGaps();
+      const { range, availableFrom, gaps } = selectedRangeGaps();
       if (!range) { note.textContent = "Choose valid dates."; return; }
       const intervals = coverageState.intervals || [];
       const cached = intervals.length > 0 || allEvents.length > 0;
+      const cutoff = preset === "lifetime" && availableFrom > range.from ? availableFrom : 0;
+      const cutoffNote = cutoff ? `No earlier records are present before ${coverageTimeLabel(cutoff)}. ` : "";
 
-      // A first Lifetime download is an intentional full-history choice: do not show an extra warning.
-      if (!cached && preset === "lifetime") { note.textContent = ""; return; }
+      // The oldest-record boundary avoids querying empty dates before the first stored event.
+      if (!cached && preset === "lifetime") {
+        note.textContent = cutoff ? `${cutoffNote}First load queries only the available history · D1 reads.` : "";
+        return;
+      }
       if (!cached) {
         note.textContent = `First download: only ${selectedCoverageLabel().toLowerCase()} will be loaded · Cloudflare D1 reads.`;
         return;
       }
       if (!gaps.length) {
-        note.textContent = "Already saved. Refresh checks for newer activity only.";
+        note.textContent = `${cutoffNote}Already saved. Refresh checks for newer activity only.`;
         return;
       }
 
@@ -1353,9 +1443,9 @@ tbody tr:last-child td { border-bottom: 0; }
       const historicalGaps = hasAdjacentTrailingGap ? gaps.slice(0, -1) : gaps;
       const missingMs = historicalGaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
       if (missingMs > 0) {
-        note.textContent = `More history needed: about ${formatMissingSpan(missingMs)}. Refresh downloads only this gap · extra D1 reads.`;
+        note.textContent = `${cutoffNote}More available history not yet checked: about ${formatMissingSpan(missingMs)}. Refresh queries only red gaps and the newest edge · extra D1 reads.`;
       } else {
-        note.textContent = "Refresh checks for newer activity · Cloudflare D1 reads.";
+        note.textContent = `${cutoffNote}Refresh queries only the red newest edge · Cloudflare D1 reads.`;
       }
     }
     function coverageTimeLabel(ms) {
@@ -1370,36 +1460,121 @@ tbody tr:last-child td { border-bottom: 0; }
       const box = $("coverage-indicator");
       if (!box) return;
       const title = $("coverage-title"), detail = $("coverage-detail"), stateLabel = $("coverage-state-label");
+      const meter = $("coverage-meter");
+      const historyMarker = $("coverage-history-marker");
+      const unavailableLegend = $("coverage-unavailable-legend");
+      const unavailableLabel = $("coverage-unavailable-label");
+      const savedLabel = $("coverage-saved-label"), missingLabel = $("coverage-missing-label");
+      const meterNote = $("coverage-meter-note");
       const setState = (state, label) => {
         box.dataset.state = state;
         if (stateLabel) stateLabel.textContent = label;
       };
+      const setMeter = (range, gaps, availableFrom) => {
+        const displayFrom = range ? Math.min(range.to, Math.max(range.from, Number(availableFrom || range.from))) : 0;
+        const span = range ? Math.max(0, Number(range.to) - displayFrom) : 0;
+        const missingMs = span > 0 ? Math.min(span, Math.max(0, gaps.reduce((sum, gap) => {
+          const a = Math.max(displayFrom, gap.from), b = Math.min(range.to, gap.to);
+          return sum + Math.max(0, b - a);
+        }, 0))) : 0;
+        const savedMs = Math.max(0, span - missingMs);
+        const savedPct = span > 0 ? Math.round((savedMs / span) * 1000) / 10 : 0;
+        const missingPct = span > 0 ? Math.max(0, 100 - savedPct) : 0;
+        const hasBoundary = preset === "lifetime" && displayFrom > (range ? range.from : 0);
+
+        if (historyMarker) {
+          historyMarker.hidden = !hasBoundary;
+          if (hasBoundary) historyMarker.title = `No earlier records currently present before ${coverageTimeLabel(displayFrom)}. This marker identifies the boundary; the green/red bar is scaled to the available history window.`;
+        }
+        if (unavailableLegend) unavailableLegend.hidden = !hasBoundary;
+        if (unavailableLabel) unavailableLabel.textContent = hasBoundary ? `before ${coverageTimeLabel(displayFrom)}` : "—";
+        if (meterNote) meterNote.textContent = hasBoundary
+          ? "Grey marks dates before the oldest record currently in Cloudflare. Green/red are proportional to the available history window; the boundary check adds one indexed D1 SELECT, cached locally for 24 hours."
+          : "Green/red show verified versus unchecked time. This bar uses local coverage data and adds 0 Cloudflare D1 reads.";
+
+        // For Lifetime, the bar is scaled to the actual data window. The grey cap
+        // marks pre-history without letting decades of empty time crush the useful bar.
+        if (meter) {
+          const fragment = document.createDocumentFragment();
+          let cursor = displayFrom;
+          const addSegment = (from, to, state) => {
+            const duration = Math.max(0, to - from);
+            if (!duration || !span) return;
+            const segment = document.createElement("span");
+            segment.className = `coverage-meter-segment coverage-meter-segment--${state}`;
+            segment.style.width = `${(duration / span) * 100}%`;
+            segment.title = `${state === "saved" ? "Verified and saved" : "Not yet checked"}: ${coverageTimeLabel(from)} to ${coverageTimeLabel(to)}`;
+            segment.setAttribute("aria-hidden", "true");
+            fragment.appendChild(segment);
+          };
+          if (range && span > 0) {
+            for (const gap of gaps) {
+              const gapFrom = Math.max(displayFrom, gap.from);
+              const gapTo = Math.min(range.to, gap.to);
+              if (gapFrom > cursor) addSegment(cursor, gapFrom, "saved");
+              if (gapTo > Math.max(cursor, gapFrom)) addSegment(Math.max(cursor, gapFrom), gapTo, "missing");
+              cursor = Math.max(cursor, gapTo);
+            }
+            if (cursor < range.to) addSegment(cursor, range.to, "saved");
+          }
+          meter.replaceChildren(fragment);
+          meter.setAttribute("aria-valuenow", String(Math.round(savedPct)));
+          meter.setAttribute("aria-valuetext", `${savedPct.toFixed(1)} percent of available history verified and saved; ${missingPct.toFixed(1)} percent not yet checked`);
+        }
+        if (savedLabel) savedLabel.textContent = `${savedPct.toFixed(1)}%${savedMs > 0 ? ` · ${formatMissingSpan(savedMs)}` : ""}`;
+        if (missingLabel) missingLabel.textContent = `${missingPct.toFixed(1)}%${missingMs > 0 ? ` · ${formatMissingSpan(missingMs)}` : ""}`;
+        return { span, savedMs, missingMs, savedPct, missingPct, displayFrom, hasBoundary };
+      };
+      const getContinuousSavedThrough = (range, from) => {
+        if (!range) return 0;
+        let cursor = from;
+        const intervals = (coverageState.intervals || []).slice().sort((a, b) => a.from - b.from);
+        for (const interval of intervals) {
+          if (interval.to <= cursor) continue;
+          if (interval.from > cursor) break;
+          cursor = Math.max(cursor, interval.to);
+          if (cursor >= range.to) break;
+        }
+        return cursor > from ? Math.min(cursor, range.to) : 0;
+      };
       const failed = (() => { try { return localStorage.getItem(SYNC_FAILED_KEY) === "1"; } catch (_) { return false; } })();
       const checkedAt = Number(coverageState.checkedAt || 0);
       const rangeText = selectedCoverageLabel();
+      const selected = selectedRangeGaps();
+      const range = selected.range;
+      const gaps = selected.gaps;
+      const meaningfulGaps = gaps;
+      const coverage = setMeter(range, meaningfulGaps, selected.availableFrom);
+      const earliest = coverage && coverage.hasBoundary ? coverage.displayFrom : 0;
+
       if (syncing) {
         setState("checking", "Checking");
-        title.textContent = `Loading ${rangeText.toLowerCase()}…`;
-        detail.textContent = "Saved data remains available.";
+        title.textContent = `Checking ${rangeText.toLowerCase()}…`;
+        detail.textContent = earliest
+          ? `Checking available records from ${coverageTimeLabel(earliest)} onward. Earlier dates are skipped; only red portions are sent to Cloudflare.`
+          : "The red portions are being checked. Only unverified time ranges are sent to Cloudflare; saved data stays available.";
         return;
       }
-      const { range, gaps } = selectedRangeGaps();
       const visibleCount = view && Array.isArray(view.records) ? view.records.length : 0;
       if (!range || !(coverageState.intervals || []).length) {
-        setState(allEvents.length ? "warning" : "empty", allEvents.length ? "Incomplete" : "No saved data");
-        title.textContent = allEvents.length ? `${rangeText} not fully loaded` : `No ${rangeText.toLowerCase()} data saved`;
-        detail.textContent = allEvents.length ? "Refresh to download the missing dates." : "Press Refresh to load this date range.";
+        setState(allEvents.length ? "warning" : "empty", allEvents.length ? "Incomplete" : "Not checked");
+        title.textContent = allEvents.length ? `${rangeText} not fully verified` : `No ${rangeText.toLowerCase()} coverage saved`;
+        detail.textContent = earliest
+          ? `Oldest recorded activity: ${coverageTimeLabel(earliest)}. The red portion covers only available history; earlier dates are not queried.`
+          : "The red portion has not been checked against Cloudflare yet. Refresh requests only this selected period.";
         return;
       }
-      const meaningfulGaps = gaps.filter(g => {
-        const tinyTrailingEdge = g.to === range.to && (g.to - g.from) <= 60000 && (coverageState.intervals || []).some(x => x.to === g.from);
-        return !tinyTrailingEdge;
-      });
       if (meaningfulGaps.length) {
         const missingMs = meaningfulGaps.reduce((sum, g) => sum + g.to - g.from, 0);
+        const through = getContinuousSavedThrough(range, selected.availableFrom);
+        const savedText = through && meaningfulGaps.length === 1 && meaningfulGaps[0].to === range.to
+          ? `Saved through ${coverageTimeLabel(through)}`
+          : coverage.savedMs > 0
+            ? `${formatMissingSpan(coverage.savedMs)} verified and saved across available history`
+            : "No part of the available history is verified yet";
         setState("warning", "Partly loaded");
         title.textContent = `${rangeText} partly loaded`;
-        detail.textContent = `${formatMissingSpan(missingMs)} missing · Refresh to fill the gap.`;
+        detail.textContent = `${earliest ? `Records begin ${coverageTimeLabel(earliest)} · ` : ""}${savedText} · ${formatMissingSpan(missingMs)} not yet checked. Refresh queries only red portions; earlier dates are skipped.`;
         return;
       }
       if (failed) {
@@ -1408,24 +1583,29 @@ tbody tr:last-child td { border-bottom: 0; }
         detail.textContent = `${fmt(visibleCount)} events · Last successful update ${checkedAt ? coverageTimeLabel(checkedAt) : "unknown"}.`;
         return;
       }
-      setState("complete", "Up to date");
+      setState("complete", "Fully loaded");
       if (preset === "lifetime") {
-        title.textContent = "Lifetime data complete";
-        detail.textContent = `${fmt(visibleCount)} events · Updated ${coverageTimeLabel(checkedAt)}.`;
+        title.textContent = earliest ? "Available lifetime history verified" : "Lifetime history checked";
+        detail.textContent = `${fmt(visibleCount)} events · ${earliest ? `Oldest recorded activity ${coverageTimeLabel(earliest)} · ` : ""}Verified through ${coverageTimeLabel(checkedAt)}.`;
       } else if (preset === "custom") {
-        title.textContent = "Selected dates fully loaded";
+        title.textContent = "Selected dates fully verified";
         detail.textContent = `${rangeText} · ${fmt(visibleCount)} events · Checked ${coverageTimeLabel(checkedAt)}.`;
       } else {
-        title.textContent = `${rangeText} data loaded up to ${coverageTimeLabel(checkedAt)}`;
-        detail.textContent = `${fmt(visibleCount)} events visible.`;
+        title.textContent = `${rangeText} fully verified`;
+        detail.textContent = `${fmt(visibleCount)} events · Verified through ${coverageTimeLabel(checkedAt)}.`;
       }
     }
 
     async function updateMeta() {
       if (!token) return;
       try {
-        const s = await KGSync.status();
-        coverageState = { intervals: s.coverageIntervals || [], checkedAt: Number(s.coverageCheckedAt || s.lastSync || 0) };
+        let s = await KGSync.status();
+        coverageState = { intervals: s.coverageIntervals || [], checkedAt: Number(s.coverageCheckedAt || s.lastSync || 0), dataBounds: s.dataBounds || null };
+        if (preset === "lifetime") {
+          await ensureLifetimeBounds();
+          s = await KGSync.status(); // Local IndexedDB read only; reflects the metadata query's D1 row counter.
+          coverageState.dataBounds = s.dataBounds || coverageState.dataBounds;
+        }
         const hasSavedHistory = Boolean(s.lastSync || allEvents.length);
         $("sync-meta-text").textContent =
           `${s.lastSync ? `Last updated ${agoLabel(Date.now() - s.lastSync)}` : "No saved history yet"} · ${fmt(s.readsToday)} D1 rows read today on this device · ${fmt(allEvents.length)} events saved here`;
@@ -1477,12 +1657,19 @@ tbody tr:last-child td { border-bottom: 0; }
     async function runSync({ full = false } = {}) {
       if (!token || syncing) return;
       let initial = false, range;
+      if (preset === "lifetime") {
+        await ensureLifetimeBounds();
+        if (!token) return;
+      }
       try {
         const before = await KGSync.status();
         initial = !before.lastSync && allEvents.length === 0;
       } catch (_) { initial = allEvents.length === 0; }
       try { range = full ? { from: 0, to: Date.now() + 1 } : computeRange(); }
       catch (error) { $("dashboard-status").textContent = error.message || "Choose a valid date range."; return; }
+      if (preset === "lifetime" && coverageState.dataBounds && coverageState.dataBounds.earliestAvailableAt !== null && coverageState.dataBounds.earliestAvailableAt !== undefined && Number.isSafeInteger(Number(coverageState.dataBounds.earliestAvailableAt))) {
+        range.from = Math.max(range.from, Number(coverageState.dataBounds.earliestAvailableAt));
+      }
       setSyncing(true, full, initial);
       const startedAt = Date.now();
       const attempt = {
@@ -1661,8 +1848,9 @@ tbody tr:last-child td { border-bottom: 0; }
 
       lines.push(
         "Sync model: only uncovered portions of the selected date range are requested; a 60-second overlap is used at an adjacent newest edge and duplicate rows are discarded locally.",
-        "D1 accounting: successful sync pages confirm two batched SELECT statements; rows_read is taken from Cloudflare response metadata. Failed pages without a response may not report row counts.",
-        "Local controls: date filters, metric visibility, chart interaction, record sorting/filtering and exports use the browser cache and do not request event rows from Cloudflare.",
+        "D1 accounting: each successful sync page uses two batched SELECTs; Lifetime boundary lookup uses one metadata-only SELECT with indexed MIN(timestamp) lookups and is cached locally for 24 hours. rows_read is taken from Cloudflare response metadata.",
+        `Lifetime availability boundary: ${coverageState.dataBounds ? (coverageState.dataBounds.earliestAvailableAt !== null && coverageState.dataBounds.earliestAvailableAt !== undefined ? `oldest current event ${diagnosticTime(coverageState.dataBounds.earliestAvailableAt)}` : "no recorded events in either source table") + ` | checked ${diagnosticTime(coverageState.dataBounds.checkedAt)}` : "not checked on this device"}.`, 
+        "Local controls: the coverage bar, date filters, metric visibility, chart interaction, record sorting/filtering and exports use the browser cache and add 0 D1 reads.",
         "Privacy: this report contains technical status only. It excludes visitor and booking totals, unique-browser counts, browser IDs/hashes, event IDs, raw event records, email addresses, passwords, session tokens, IP addresses, and raw exception/API response text."
       );
       return lines.join("\n");
@@ -1864,6 +2052,7 @@ tbody tr:last-child td { border-bottom: 0; }
       preset = event.target.value;
       if (preset === "custom" && !$("date-from").value) { $("date-from").value = $("date-to").value = todayIstString(); }
       applyPresetUi(); saveViewState(); render(); updateRangeFetchNotice();
+      if (preset === "lifetime") updateMeta().then(() => { if (token) { render(); updateRangeFetchNotice(); } });
     });
     ["date-from", "date-to"].forEach(id => $(id).addEventListener("change", () => { render(); updateRangeFetchNotice(); }));
     $("series-selector").addEventListener("change", event => {
@@ -1933,7 +2122,7 @@ tbody tr:last-child td { border-bottom: 0; }
       try {
         await KGSync.clearCache();
         try { localStorage.removeItem(SYNC_FAILED_KEY); } catch (_) {}
-        coverageState = { intervals: [], checkedAt: 0 };
+        coverageState = { intervals: [], checkedAt: 0, dataBounds: null };
         allEvents = [];
         render();
         await updateMeta();
