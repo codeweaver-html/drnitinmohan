@@ -92,18 +92,31 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .control select, .control input { min-height: 44px; font-size: .82rem; }
 .control[hidden] { display: none; }
 .sync-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin: 13px 0 0; color: var(--muted); font-size: .72rem; line-height: 1.45; }
-.coverage-indicator { display: flex; align-items: flex-start; gap: 10px; margin: 13px 0 2px; padding: 12px 14px; border: 1px solid #CDE7D4; border-radius: 12px; background: #F2FAF4; color: #185C32; }
-.coverage-indicator[data-state="warning"] { border-color: #EED9AE; background: #FFFAF0; color: #81520C; }
-.coverage-indicator[data-state="checking"] { border-color: #C9DEF2; background: #F2F8FE; color: #174F80; }
-.coverage-indicator[data-state="empty"] { border-color: var(--line); background: #F7F9FB; color: var(--muted); }
-.coverage-indicator-dot { width: 9px; height: 9px; flex: 0 0 9px; margin-top: 4px; border-radius: 50%; background: #16834A; }
-.coverage-indicator[data-state="warning"] .coverage-indicator-dot { background: #C27A12; }
-.coverage-indicator[data-state="checking"] .coverage-indicator-dot { background: #2476B9; animation: kg-analytics-pulse 1.15s ease-in-out infinite; }
-.coverage-indicator[data-state="empty"] .coverage-indicator-dot { background: #94A3B8; }
+.coverage-indicator { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 13px 0 2px; padding: 13px 15px; border: 1px solid #DCE8DF; border-left: 4px solid #16834A; border-radius: 13px; background: #FFFFFF; color: #245B39; box-shadow: 0 3px 10px rgba(17, 55, 86, .035); }
+.coverage-indicator[data-state="warning"] { border-color: #E9DFC9; border-left-color: #C27A12; color: #73500F; }
+.coverage-indicator[data-state="checking"] { border-color: #D6E4F1; border-left-color: #2476B9; color: #174F80; }
+.coverage-indicator[data-state="empty"] { border-color: #E1E7EC; border-left-color: #94A3B8; color: #586979; }
+.coverage-indicator-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #EAF6EE; }
+.coverage-indicator[data-state="warning"] .coverage-indicator-icon { background: #FFF5E4; }
+.coverage-indicator[data-state="checking"] .coverage-indicator-icon { background: #EAF3FB; }
+.coverage-indicator[data-state="empty"] .coverage-indicator-icon { background: #F0F3F6; }
+.coverage-indicator-dot { width: 10px; height: 10px; border-radius: 50%; background: #16834A; box-shadow: 0 0 0 4px rgba(22, 131, 74, .12); }
+.coverage-indicator[data-state="warning"] .coverage-indicator-dot { background: #C27A12; box-shadow: 0 0 0 4px rgba(194, 122, 18, .13); }
+.coverage-indicator[data-state="checking"] .coverage-indicator-dot { background: #2476B9; box-shadow: 0 0 0 4px rgba(36, 118, 185, .12); animation: kg-analytics-pulse 1.15s ease-in-out infinite; }
+.coverage-indicator[data-state="empty"] .coverage-indicator-dot { background: #94A3B8; box-shadow: 0 0 0 4px rgba(148, 163, 184, .13); }
 @keyframes kg-analytics-pulse { 50% { opacity: .42; } }
-.coverage-indicator-copy { display: grid; gap: 3px; min-width: 0; }
-.coverage-indicator-title { font-size: .79rem; font-weight: 800; line-height: 1.35; }
-.coverage-indicator-detail { font-size: .71rem; line-height: 1.45; overflow-wrap: anywhere; }
+.coverage-indicator-copy { display: grid; gap: 4px; min-width: 0; }
+.coverage-indicator-title { font-size: .82rem; font-weight: 850; line-height: 1.3; letter-spacing: -.01em; }
+.coverage-indicator-detail { color: #617487; font-size: .73rem; line-height: 1.45; overflow-wrap: anywhere; }
+.coverage-indicator-state { align-self: center; padding: 5px 8px; border: 1px solid #D8E9DD; border-radius: 999px; background: #F1F8F3; color: #27623D; font-size: .59rem; font-weight: 850; letter-spacing: .07em; line-height: 1.2; text-align: center; text-transform: uppercase; white-space: nowrap; }
+.coverage-indicator[data-state="warning"] .coverage-indicator-state { border-color: #F0DDB8; background: #FFF8EA; color: #80540D; }
+.coverage-indicator[data-state="checking"] .coverage-indicator-state { border-color: #D3E3F2; background: #F1F7FC; color: #245F91; }
+.coverage-indicator[data-state="empty"] .coverage-indicator-state { border-color: #DFE5EA; background: #F5F7F9; color: #647384; }
+@media (max-width: 430px) {
+  .coverage-indicator { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 11px 12px; }
+  .coverage-indicator-icon { width: 30px; height: 30px; }
+  .coverage-indicator-state { grid-column: 2; justify-self: start; margin-top: 1px; }
+}
 .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 13px; margin-top: 9px; }
 .linkbtn { padding: 3px 0; border: 0; background: transparent; color: var(--blue); font-size: .73rem; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
 .linkbtn:hover { color: var(--blue-dark); }
@@ -136,8 +149,10 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .series-card .series-card-label::before { content: "○ "; font-weight: 850; }
 .series-card.is-selected .series-card-label::before { content: "✓ "; }
 .series-card-value { display: block; overflow: hidden; font-size: clamp(1.65rem, 3.3vw, 2.2rem); font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
-.series-card:not(.is-selected) { opacity: .56; filter: saturate(.5); }
-.series-card.is-unavailable { opacity: .38; cursor: not-allowed; filter: saturate(.4); }
+.series-card:not(.is-selected) { border-color: #DCE3E9; background: #E9EDF1; color: #5C6874; opacity: 1; filter: grayscale(1); }
+.series-card:not(.is-selected) .series-card-label::before { color: #77838E; }
+.series-card:not(.is-selected) .series-card-value { color: #596672; }
+.series-card.is-unavailable { opacity: .48; cursor: not-allowed; filter: grayscale(1); }
 .series-card:focus-within { outline: 3px solid rgba(0, 94, 184, .28); outline-offset: -3px; }
 .conversion-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 15px; padding: 13px 15px; border: 1px solid #D8E7F3; border-radius: 12px; background: #F4F9FD; }
 .conversion-line span:first-child { color: #294F6B; font-size: .76rem; font-weight: 800; }
@@ -157,6 +172,7 @@ h1 { margin-bottom: 8px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 
 .records-controls .control { min-width: 185px; }
 .inline-check { display: inline-flex; align-items: center; gap: 8px; min-height: 43px; color: #294860; font-size: .78rem; font-weight: 750; cursor: pointer; }
 .inline-check input { width: 17px; height: 17px; margin: 0; accent-color: var(--blue); }
+.inline-check input:not(:checked) { accent-color: #AEB8C2; filter: grayscale(1); }
 .table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E8EEF4; border-radius: 11px; }
 table { width: 100%; border-collapse: collapse; min-width: 540px; }
 th, td { padding: 12px 13px; border-bottom: 1px solid #EDF1F5; text-align: left; font-size: .76rem; white-space: nowrap; }
@@ -252,8 +268,9 @@ tbody tr:last-child td { border-bottom: 0; }
       <select id="group-by" hidden aria-hidden="true"><option value="auto" selected>Automatic</option></select>
       <p class="sync-meta"><span id="sync-meta-text">Not synced yet</span></p>
       <div id="coverage-indicator" class="coverage-indicator" data-state="empty" role="status" aria-live="polite">
-        <span class="coverage-indicator-dot" aria-hidden="true"></span>
+        <span class="coverage-indicator-icon" aria-hidden="true"><span class="coverage-indicator-dot"></span></span>
         <span class="coverage-indicator-copy"><strong id="coverage-title" class="coverage-indicator-title">Data coverage not checked</strong><span id="coverage-detail" class="coverage-indicator-detail">Press Refresh to download and verify the available history.</span></span>
+        <span id="coverage-state-label" class="coverage-indicator-state">Not checked</span>
       </div>
       <div class="action-row" style="margin-top:9px">
         <button id="copy-diagnostic-report" class="linkbtn" type="button" title="Copies a short technical report from this browser. No Cloudflare request is made.">Copy diagnostic report</button>
@@ -467,7 +484,7 @@ tbody tr:last-child td { border-bottom: 0; }
       let payload = {};
       try { payload = await response.json(); } catch (_) { /* Use status-based error below. */ }
       if (response.status === 401 && token) {
-        lockDashboard("Your admin session has expired. Your Cloudflare records are safe. Sign in again; then press Refresh to load any history not saved on this device.");
+        lockDashboard("Your admin session has expired. Your Cloudflare records are safe.");
         const sessionError = new Error("Session expired.");
         sessionError.httpStatus = 401;
         sessionError.errorCode = payload.error_code || "SESSION_EXPIRED";
@@ -1352,12 +1369,16 @@ tbody tr:last-child td { border-bottom: 0; }
     function renderCoverageIndicator() {
       const box = $("coverage-indicator");
       if (!box) return;
-      const title = $("coverage-title"), detail = $("coverage-detail");
+      const title = $("coverage-title"), detail = $("coverage-detail"), stateLabel = $("coverage-state-label");
+      const setState = (state, label) => {
+        box.dataset.state = state;
+        if (stateLabel) stateLabel.textContent = label;
+      };
       const failed = (() => { try { return localStorage.getItem(SYNC_FAILED_KEY) === "1"; } catch (_) { return false; } })();
       const checkedAt = Number(coverageState.checkedAt || 0);
       const rangeText = selectedCoverageLabel();
       if (syncing) {
-        box.dataset.state = "checking";
+        setState("checking", "Checking");
         title.textContent = `Loading ${rangeText.toLowerCase()}…`;
         detail.textContent = "Saved data remains available.";
         return;
@@ -1365,7 +1386,7 @@ tbody tr:last-child td { border-bottom: 0; }
       const { range, gaps } = selectedRangeGaps();
       const visibleCount = view && Array.isArray(view.records) ? view.records.length : 0;
       if (!range || !(coverageState.intervals || []).length) {
-        box.dataset.state = allEvents.length ? "warning" : "empty";
+        setState(allEvents.length ? "warning" : "empty", allEvents.length ? "Incomplete" : "No saved data");
         title.textContent = allEvents.length ? `${rangeText} not fully loaded` : `No ${rangeText.toLowerCase()} data saved`;
         detail.textContent = allEvents.length ? "Refresh to download the missing dates." : "Press Refresh to load this date range.";
         return;
@@ -1376,18 +1397,18 @@ tbody tr:last-child td { border-bottom: 0; }
       });
       if (meaningfulGaps.length) {
         const missingMs = meaningfulGaps.reduce((sum, g) => sum + g.to - g.from, 0);
-        box.dataset.state = "warning";
+        setState("warning", "Partly loaded");
         title.textContent = `${rangeText} partly loaded`;
         detail.textContent = `${formatMissingSpan(missingMs)} missing · Refresh to fill the gap.`;
         return;
       }
       if (failed) {
-        box.dataset.state = "warning";
+        setState("warning", "Refresh failed");
         title.textContent = "Last refresh failed · saved data shown";
         detail.textContent = `${fmt(visibleCount)} events · Last successful update ${checkedAt ? coverageTimeLabel(checkedAt) : "unknown"}.`;
         return;
       }
-      box.dataset.state = "complete";
+      setState("complete", "Up to date");
       if (preset === "lifetime") {
         title.textContent = "Lifetime data complete";
         detail.textContent = `${fmt(visibleCount)} events · Updated ${coverageTimeLabel(checkedAt)}.`;
@@ -1531,57 +1552,41 @@ tbody tr:last-child td { border-bottom: 0; }
     function diagnosticTime(ms) {
       return ms ? istDateTimeLabel(new Date(ms)) + " IST" : null;
     }
+    function diagnosticReportCode(value) {
+      const code = String(value == null ? "" : value).trim().toUpperCase();
+      return /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(code) && code.length <= 80 ? code : null;
+    }
+    function diagnosticReportPhase(value) {
+      const phase = String(value == null ? "" : value).trim().toLowerCase();
+      const allowed = new Set([
+        "starting", "authentication/session-check", "event-data-sync",
+        "authentication", "network", "worker-response", "frontend", "unhandled-promise"
+      ]);
+      return allowed.has(phase) ? phase : "unknown";
+    }
+    function diagnosticReportEndpoint(value) {
+      const endpoint = String(value == null ? "" : value).trim();
+      return /^\/api\/v1\/[a-z0-9-]{1,50}$/i.test(endpoint) ? endpoint : "endpoint unknown";
+    }
     function buildDiagnosticReport(status) {
       const now = Date.now();
-      const counts = { booking: 0, visits: 0 };
-      const bookingBrowsers = new Set(), visitBrowsers = new Set();
-      let oldest = null, newest = null;
-      for (const event of allEvents) {
-        if (event.k === "b") { counts.booking++; bookingBrowsers.add(event.b); }
-        else if (event.k === "v") { counts.visits++; visitBrowsers.add(event.b); }
-        if (oldest === null || event.t < oldest) oldest = event.t;
-        if (newest === null || event.t > newest) newest = event.t;
-      }
-
       let range = null, rangeLabel = selectedCoverageLabel();
       try {
         range = computeRange();
         rangeLabel += ` (${diagnosticTime(range.from)} to ${diagnosticTime(Math.max(range.from, range.to - 1))})`;
-      } catch (error) {
-        rangeLabel += `; invalid: ${diagnosticSafeText(error.message, 100)}`;
+      } catch (_) {
+        rangeLabel += " (date range unavailable)";
       }
 
       const intervals = Array.isArray(status.coverageIntervals) ? status.coverageIntervals : [];
       const gaps = range ? KGSync.gaps(intervals, range.from, range.to) : [];
-      const lastGap = gaps[gaps.length - 1] || null;
-      const trailingGap = lastGap && lastGap.to >= range.to - 1 &&
-        intervals.some(interval => Number(interval.to) === Number(lastGap.from)) ? lastGap : null;
-      const historicalGaps = trailingGap ? gaps.slice(0, -1) : gaps;
-      const historicalMissingMs = historicalGaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
-      const trailingPendingMs = trailingGap ? trailingGap.to - trailingGap.from : 0;
-      const intervalText = intervals.length
-        ? intervals.slice(0, 5).map(x => `${Number(x.from) <= 0 ? "start of history" : diagnosticTime(x.from)} → ${diagnosticTime(x.to)}`).join("; ") + (intervals.length > 5 ? `; +${intervals.length - 5} more` : "")
-        : "none";
-      let coverageSummary = "not checked";
-      if (!range || !intervals.length) {
-        coverageSummary = "no verified coverage for this range";
-      } else if (historicalMissingMs > 0) {
-        coverageSummary = `PARTIAL · ${formatMissingSpan(historicalMissingMs)} of earlier/middle history missing`;
-        if (trailingPendingMs > 0) coverageSummary += ` · latest ${formatMissingSpan(trailingPendingMs)} awaits Refresh`;
-      } else if (trailingPendingMs > 0) {
-        coverageSummary = `saved through ${diagnosticTime(trailingGap.from)} · latest ${formatMissingSpan(trailingPendingMs)} awaits Refresh`;
-      } else {
-        coverageSummary = `COMPLETE through ${diagnosticTime(range.to - 1)}`;
-      }
+      const missingMs = gaps.reduce((sum, gap) => sum + gap.to - gap.from, 0);
+      let coverageSummary = "not verified";
+      if (!range || !intervals.length) coverageSummary = "no verified cache coverage for this range";
+      else if (missingMs > 0) coverageSummary = `partial · ${formatMissingSpan(missingMs)} missing`;
+      else coverageSummary = "complete for the selected range";
 
-      const selectedRecords = view && Array.isArray(view.records) ? view.records : [];
-      const selectedCounts = { booking: 0, visits: 0 };
-      for (const event of selectedRecords) {
-        if (event.k === "b") selectedCounts.booking++;
-        else if (event.k === "v") selectedCounts.visits++;
-      }
-      const selectedMetrics = DEFS.filter(def => seriesVisibility[def.key]).map(def => def.label);
-      const history = readDiagnosticHistory();
+      const history = readDiagnosticHistory().filter(item => item && typeof item === "object" && !Array.isArray(item));
       const syncAttempts = history
         .filter(item => item.kind === "full_rescan" || item.kind === "incremental_refresh" || item.kind === "range_refresh")
         .slice(-5);
@@ -1590,45 +1595,41 @@ tbody tr:last-child td { border-bottom: 0; }
         .slice(-3);
       const duration = ms => Number.isFinite(Number(ms)) ? `${Math.max(0, Math.round(Number(ms)))} ms` : "unknown";
       const attemptLine = (item, index) => {
-        const returned = Number(item.fetched ?? ((item.bookingFetched || 0) + (item.visitFetched || 0)));
-        const reads = Number(item.rowsRead ?? item.reads ?? 0);
-        const added = item.newEventsAdded == null ? "not tracked" : String(item.newEventsAdded);
-        const replayed = item.alreadyCached == null ? "not tracked" : String(item.alreadyCached);
-        const pagesOk = Number(item.pagesSucceeded || 0), pagesTried = Number(item.pagesAttempted || 0);
-        const statementsConfirmed = pagesOk * 2; // Each successful /sync-range page batches two D1 SELECT statements.
+        const pagesOk = Number(item.pagesSucceeded || 0);
+        const pagesTried = Number(item.pagesAttempted || 0);
+        const rowsRead = Number(item.rowsRead ?? item.reads ?? 0);
+        const statementsConfirmed = pagesOk * 2;
+        const segmentCount = Number(item.segmentsFetched ?? item.segmentsTotal ?? 0);
         const rangeSpan = item.rangeFrom != null && item.rangeTo != null
           ? ` | range ${diagnosticTime(item.rangeFrom)} → ${diagnosticTime(Math.max(item.rangeFrom, item.rangeTo - 1))}` : "";
-        const noNetwork = pagesTried === 0 && reads === 0;
         const failedPages = Math.max(0, pagesTried - pagesOk);
         const rejectedBeforeD1 = [400, 401, 403].includes(Number(item.httpStatus));
         const failedPageDetail = !failedPages ? "" : rejectedBeforeD1
-          ? ` · ${failedPages} page(s) rejected before D1`
-          : ` · ${failedPages} failed page(s): D1 usage unconfirmed`;
-        const d1Detail = noNetwork
-          ? "0 D1 statements (local cache hit)"
-          : `${statementsConfirmed} D1 SELECTs confirmed · ${reads} rows read${failedPageDetail}`;
+          ? ` · ${failedPages} rejected before D1`
+          : ` · ${failedPages} failed; D1 usage unconfirmed`;
+        const d1Detail = pagesTried === 0
+          ? "no range pages sent"
+          : `${statementsConfirmed} D1 SELECTs confirmed · ${rowsRead} rows read${failedPageDetail}`;
         const extra = item.status === "failed"
-          ? ` | phase ${diagnosticSafeText(item.phase || "unknown", 60)} | ${diagnosticSafeText(item.endpoint || "endpoint unknown", 80)}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${item.errorCode ? ` | ${diagnosticSafeText(item.errorCode, 80)}` : ""}`
+          ? ` | phase ${diagnosticReportPhase(item.phase)} | ${diagnosticReportEndpoint(item.endpoint)}${item.httpStatus ? ` | HTTP ${Number(item.httpStatus)}` : ""}${diagnosticReportCode(item.errorCode) ? ` | ${diagnosticReportCode(item.errorCode)}` : ""}`
           : "";
-        const segments = Number(item.segmentsFetched ?? item.segmentsTotal ?? 0);
-        const duplicateWithin = Number(item.duplicateWithinSync || 0);
-        return `${index + 1}. ${item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${item.selectedRange || "range"})` : "Refresh"}: ${String(item.status || "unknown").toUpperCase()}${rangeSpan} | ${segments} date gap(s) | ${returned} returned (booking ${item.bookingFetched || 0}, Home visits ${item.visitFetched || 0}) | ${added} new, ${replayed} already cached${duplicateWithin ? `, ${duplicateWithin} duplicates within download` : ""} | ${pagesOk}/${pagesTried} API pages | ${d1Detail} | ${duration(item.durationMs)}${extra}`;
+        const rangeNames = { today: "today", "24hours": "past 24 hours", "7days": "past 7 days", "30days": "past 30 days", lifetime: "lifetime", custom: "custom range" };
+        const selectedRangeName = rangeNames[String(item.selectedRange || "").toLowerCase()] || "selected range";
+        const kind = item.kind === "full_rescan" ? "Full rebuild" : item.kind === "range_refresh" ? `Selected-range refresh (${selectedRangeName})` : "Refresh";
+        const statusLabel = item.status === "success" ? "SUCCESS" : item.status === "failed" ? "FAILED" : "UNKNOWN";
+        return `${index + 1}. ${kind}: ${statusLabel}${rangeSpan} | ${segmentCount} uncovered segment(s) | ${pagesOk}/${pagesTried} API pages | ${d1Detail} | ${duration(item.durationMs)}${extra}`;
       };
 
       const latestSyncAge = status.lastSync ? agoLabel(Math.max(0, now - status.lastSync)) : "never";
       const lines = [
-        "KIDSGASTRO ANALYTICS — DIAGNOSTIC",
+        "KIDSGASTRO ANALYTICS — TECHNICAL DIAGNOSTIC",
         `Generated: ${diagnosticTime(now)}`,
         `Build: ${DIAGNOSTIC_BUILD} | cache v${KGSync.cacheVersion} | ${navigator.onLine ? "online" : "offline"} | IndexedDB ${window.indexedDB ? "available" : "unavailable"}`,
-        `View: ${rangeLabel} | interval ${currentGroupBy} | chart ${chartType} | metrics ${selectedMetrics.length ? selectedMetrics.join(", ") : "none selected"}`,
-        `Cache: ${allEvents.length} events (booking ${counts.booking}, Home visits ${counts.visits}) | unique browsers: booking ${bookingBrowsers.size}, Home visitors ${visitBrowsers.size} | locally hidden browsers ${excluded.size}`,
-        `Cache event-time span: ${diagnosticTime(oldest)} → ${diagnosticTime(newest)}`,
+        `Selected period: ${rangeLabel}`,
         `Selected-range coverage: ${coverageSummary}`,
-        `Verified cache intervals: ${intervalText}`,
-        `Last successful data sync: ${diagnosticTime(status.lastSync)} (${latestSyncAge} ago) | last coverage check: ${diagnosticTime(status.coverageCheckedAt)}`,
-        `Selected-range events after local exclusions: ${selectedRecords.length} (booking ${selectedCounts.booking}, Home visits ${selectedCounts.visits})`,
-        `D1 rows read today (this browser): ${status.readsToday} | sync page size ${KGSync.pageSize} | overlap ${KGSync.overlapMs / 1000}s | 2 D1 SELECTs per successful API page`,
-        "Recent syncs (latest first):",
+        `Last successful sync: ${status.lastSync ? diagnosticTime(status.lastSync) : "never"} (${latestSyncAge}) | last coverage check: ${status.coverageCheckedAt ? diagnosticTime(status.coverageCheckedAt) : "not checked"}`,
+        `D1 usage today (this browser): ${Number(status.readsToday || 0)} rows reported | sync page size ${KGSync.pageSize} | overlap ${KGSync.overlapMs / 1000}s | 2 D1 SELECTs per successful API page`,
+        "Recent sync attempts (latest first):",
         ...(syncAttempts.length ? syncAttempts.slice().reverse().map(attemptLine) : ["None recorded in this browser yet."])
       ];
 
@@ -1638,24 +1639,31 @@ tbody tr:last-child td { border-bottom: 0; }
         currentAttempt = raw ? JSON.parse(raw) : null;
       } catch (_) {}
       if (currentAttempt && currentAttempt.status === "running") {
-        lines.push(`Current operation: RUNNING ${currentAttempt.kind} | phase ${currentAttempt.phase || "unknown"} | ${currentAttempt.pagesSucceeded || 0}/${currentAttempt.pagesAttempted || 0} pages | ${currentAttempt.rowsRead || 0} rows read so far`);
+        lines.push(`Current operation: RUNNING ${currentAttempt.kind === "full_rescan" ? "full rebuild" : "selected-range refresh"} | phase ${diagnosticReportPhase(currentAttempt.phase)} | ${Number(currentAttempt.pagesSucceeded || 0)}/${Number(currentAttempt.pagesAttempted || 0)} pages | ${Number(currentAttempt.rowsRead || 0)} D1 rows read so far`);
       }
-      if (recentErrors.length) {
-        lines.push("Recent errors:");
+
+      lines.push("Recent errors:");
+      if (!recentErrors.length) {
+        lines.push("- None recorded.");
+      } else {
         for (const item of recentErrors.slice().reverse()) {
           const when = diagnosticTime(item.endedAt || item.startedAt);
-          const source = item.source ? ` | ${diagnosticSafeText(item.source, 100)}:${item.line || 0}${item.column ? `:${item.column}` : ""}` : "";
-          lines.push(`- ${when}: ${diagnosticSafeText(item.error || item.errorCode || item.kind, 220)}${item.phase ? ` | ${diagnosticSafeText(item.phase, 60)}` : ""}${item.endpoint ? ` | ${diagnosticSafeText(item.endpoint, 80)}` : ""}${item.httpStatus ? ` | HTTP ${item.httpStatus}` : ""}${source}`);
+          if (item.kind === "frontend_error") {
+            lines.push(`- ${when}: Front-end JavaScript error captured | line ${Number(item.line || 0)}${item.column ? `, column ${Number(item.column)}` : ""}`);
+          } else if (item.kind === "unhandled_promise_rejection") {
+            lines.push(`- ${when}: Unhandled promise rejection captured | phase ${diagnosticReportPhase(item.phase)}`);
+          } else {
+            const code = diagnosticReportCode(item.errorCode);
+            lines.push(`- ${when}: Sync request failed | phase ${diagnosticReportPhase(item.phase)} | ${diagnosticReportEndpoint(item.endpoint)}${item.httpStatus ? ` | HTTP ${Number(item.httpStatus)}` : ""}${code ? ` | ${code}` : ""}`);
+          }
         }
-      } else {
-        lines.push("Recent errors: none recorded.");
       }
+
       lines.push(
-        `Dashboard message: ${diagnosticSafeText($("dashboard-status").textContent || "none", 180)}`,
-        "Fetch model: only uncovered parts of the selected date range are downloaded; the 60-second overlap is applied at an adjacent newest edge and duplicates are discarded.",
-        "D1 accounting: rows_read comes from D1 response metadata. Each successful sync page executes two batched SELECTs (booking + Home visits). Failed pages without a response may not return rows_read metadata.",
-        "Local controls: date range, metric cards, chart interaction/style, record sorting/filtering and CSV/JPEG export use the browser cache and should add 0 D1 reads.",
-        "Privacy: no password, session token, event ID, browser ID/hash, or raw event record is included."
+        "Sync model: only uncovered portions of the selected date range are requested; a 60-second overlap is used at an adjacent newest edge and duplicate rows are discarded locally.",
+        "D1 accounting: successful sync pages confirm two batched SELECT statements; rows_read is taken from Cloudflare response metadata. Failed pages without a response may not report row counts.",
+        "Local controls: date filters, metric visibility, chart interaction, record sorting/filtering and exports use the browser cache and do not request event rows from Cloudflare.",
+        "Privacy: this report contains technical status only. It excludes visitor and booking totals, unique-browser counts, browser IDs/hashes, event IDs, raw event records, email addresses, passwords, session tokens, IP addresses, and raw exception/API response text."
       );
       return lines.join("\n");
     }
